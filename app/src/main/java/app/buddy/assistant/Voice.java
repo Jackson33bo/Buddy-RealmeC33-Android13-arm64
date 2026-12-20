@@ -798,7 +798,7 @@ final class Voice {
      * for it (in the user's region: pt-BR, not pt-PT, issue #84). Buddy never picks a voice itself: that overrode the
      * user's, which is how Marmalade's own alias/per-app voice was lost.
      */
-    private static void say(String text) {
+    static void say(String text) {
         final Context c = appCtx;
         new Thread(() -> {
             java.util.Locale loc = c == null ? null : detectLanguage(c, text);
@@ -858,6 +858,11 @@ final class Voice {
     /** Buddy is reading something aloud (phone voice or ChatGPT's). */
     static boolean isSpeaking() {
         return CodexSpeech.active() || ElevenLabs.active() || (tts != null && ttsReady && tts.isSpeaking());
+    }
+
+    /** Local TTS is speaking. */
+    static boolean speaking() {
+        return isSpeaking();
     }
 
     static void stopSpeaking() {

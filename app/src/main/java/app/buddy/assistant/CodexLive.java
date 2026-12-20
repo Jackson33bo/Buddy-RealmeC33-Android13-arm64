@@ -438,12 +438,8 @@ final class CodexLive {
             if (!say.isEmpty()) {
                 audible = true;
                 status();
-                Voice.say(app, say, () -> main.post(() -> {
-                    audible = false;
-                    lastAudible = SystemClock.elapsedRealtime();
-                    status();
-                    if (localMode && ses != null && !Voice.listening()) listenLocal();
-                }));
+                Voice.say(say);
+                waitSpeakThenListen();
             } else {
                 if (localMode && ses != null && !Voice.listening()) listenLocal();
             }
@@ -656,6 +652,26 @@ final class CodexLive {
     }
 
     // ------------------------------------------------------------------ local voice mode (no Codex realtime)
+
+    private static final Runnable speakPoll = new Runnable() {
+        @Override public void run() {
+            if (!localMode || ses == null) return;
+            if (Voice.speaking()) {
+                lastActivity = SystemClock.elapsedRealtime();
+                main.postDelayed(this, 300);
+                return;
+            }
+            audible = false;
+            lastAudible = SystemClock.elapsedRealtime();
+            status();
+            if (localMode && ses != null && !Voice.listening()) listenLocal();
+        }
+    };
+
+    private static void waitSpeakThenListen() {
+        main.removeCallbacks(speakPoll);
+        main.postDelayed(speakPoll, 400);
+    }
 
     private static void listenLocal() {
         if (!localMode || ses == null || app == null) return;
