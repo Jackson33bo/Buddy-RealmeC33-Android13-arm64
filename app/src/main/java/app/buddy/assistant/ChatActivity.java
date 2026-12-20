@@ -3627,6 +3627,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     /** Go live: talk with Codex out loud in this chat (long-press the mic). */
     private void startLive() {
         liveHint.setVisibility(View.GONE);
+        if (CodexLive.on(ses)) {
+            CodexLive.end(null);
+            refresh();
+            return;
+        }
         if (!Voice.micAllowed(this)) {
             Voice.askMic(this, 4);
             return;

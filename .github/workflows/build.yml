@@ -1,4 +1,4 @@
-name: Build Buddy APK for PrimeOS x86_64
+name: Build Buddy APK (Android 13 ARM64)
 
 on:
   push:
@@ -29,29 +29,30 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           echo "NDK_PATH=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
 
-      - name: Build native libraries for x86_64
+      - name: Build native libraries for arm64-v8a
         run: |
+          sudo apt-get update && sudo apt-get install -y patchelf binutils
           export ANDROID_NDK_HOME="$NDK_PATH"
           export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
-          chmod +x native/build-x86_64.sh
-          bash native/build-x86_64.sh
+          chmod +x native/build.sh
+          bash native/build.sh
 
-      - name: Build APK (x86_64)
+      - name: Build APK (arm64-v8a, Android 13 compatible)
         run: |
           export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
           export SDK_JAR="$ANDROID_SDK_ROOT/platforms/android-36/android.jar"
-          export ABI=x86_64
+          export ABI=arm64-v8a
           chmod +x build.sh
-          ABI=x86_64 bash build.sh
+          ABI=arm64-v8a bash build.sh
 
-      - name: Verify APK contains x86_64 libraries
+      - name: Verify APK contains arm64-v8a libraries
         run: |
-          unzip -l build/buddy-release.apk | grep 'lib/x86_64/' || (echo "ERROR: APK missing x86_64 libs" && exit 1)
-          echo "x86_64 libraries found in APK:"
-          unzip -l build/buddy-release.apk | grep 'lib/x86_64/'
+          unzip -l build/buddy-release.apk | grep 'lib/arm64-v8a/' || (echo "ERROR: APK missing arm64-v8a libs" && exit 1)
+          echo "arm64-v8a libraries found in APK:"
+          unzip -l build/buddy-release.apk | grep 'lib/arm64-v8a/'
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Buddy-PrimeOS-x86_64-APK
+          name: Buddy-RealmeC33-Android13-arm64-APK
           path: build/buddy-release.apk

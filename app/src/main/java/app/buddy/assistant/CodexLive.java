@@ -105,10 +105,12 @@ final class CodexLive {
     private CodexLive() {
     }
 
-    /** Whether a chat can go live: any agent's chat, with Codex signed in (the call goes through it). */
+    /** Whether a chat can go live: any agent's chat. Prefers Codex realtime when signed in; otherwise uses local voice (mic + TTS). */
     static boolean available(Context c, Sessions.Session s) {
-        return s != null && SetupState.planSignedIn(c, "codex");
+        return s != null && (SetupState.planSignedIn(c, "codex") || Voice.micAllowed(c));
     }
+
+    private static boolean localMode; // no Codex realtime: listen with Android/engine STT and speak with TTS
 
     static boolean on() {
         return ses != null;
@@ -181,7 +183,7 @@ final class CodexLive {
 
     /** Go live in this chat (main thread). Returns an error message, or null when starting. */
     static String start(Context c, Sessions.Session s) {
-        if (!available(c, s)) return c.getString(R.string.dictation_codex_sign_in);
+        if (s == null) return c.getString(R.string.dictation_codex_sign_in);
         if (!Voice.micAllowed(c)) return c.getString(R.string.voice_mic_needed);
         if (ses != null) end(null);
         Voice.stopListening();
@@ -192,16 +194,22 @@ final class CodexLive {
         log("start: chat " + s.id);
         ses = s;
         connected = sent = awaiting = audible = false;
+        localMode = !SetupState.planSignedIn(c, "codex");
         started = lastActivity = SystemClock.elapsedRealtime();
         heard.setLength(0);
         saying.setLength(0);
         pending.clear();
-        try {
-            openPage();
-        } catch (Exception e) {
-            log("start failed: " + e);
-            ses = null;
-            return c.getString(R.string.dictation_chatgpt_start_failed, e.getMessage());
+        if (localMode) {
+            connected = true; // local STT/TTS is ready
+            log("start: local voice mode");
+        } else {
+            try {
+                openPage();
+            } catch (Exception e) {
+                log("start failed: " + e);
+                ses = null;
+                return c.getString(R.string.dictation_chatgpt_start_failed, e.getMessage());
+            }
         }
         screenOff = new BroadcastReceiver() {
             @Override
@@ -215,6 +223,7 @@ final class CodexLive {
         main.postDelayed(watchdog, 250);
         ChatHub.get(app).note(s, Bubble.Kind.STEP, app.getString(R.string.live_started, s.brainName()));
         status();
+        if (localMode) listenLocal();
         return null;
     }
 
@@ -228,7 +237,10 @@ final class CodexLive {
         log("end: " + (why == null ? "End" : why));
         ses = null;
         connected = false;
+        localMode = false;
         main.removeCallbacks(watchdog);
+        try { Voice.stopListening(); } catch (Exception ignored) {}
+        try { Voice.stopSpeaking(); } catch (Exception ignored) {}
         ChatHub hub = ChatHub.get(app);
         try {
             hub.changed(); // the live bar goes now
@@ -281,6 +293,8 @@ final class CodexLive {
         pending.clear();
         String left = clean(heard); // said but never sent: shown, not sent
         heard.setLength(0);
+        awaiting = false;
+        sent = false;
         try {
             if (hub.sessions.find(s.id) != null) {
                 if (!left.isEmpty()) hub.note(s, Bubble.Kind.USER, left);
@@ -301,8 +315,9 @@ final class CodexLive {
                 end(app.getString(R.string.dictation_chatgpt_no_connect, app.getString(R.string.dictation_stage_connecting)));
                 return;
             }
-            if (!sent && heard.length() > 0 && now - lastHeard > PAUSE_MS) utterance("pause");
+            if (!localMode && !sent && heard.length() > 0 && now - lastHeard > PAUSE_MS) utterance("pause");
             if (ses.running) lastActivity = now; // the agent working counts: its reply is still to come
+            if (localMode && (Voice.listening() || Voice.speaking())) lastActivity = now; // local voice loop is active
             if (now - lastActivity > IDLE_MS) {
                 end(app.getString(R.string.live_ended_idle));
                 return;
@@ -416,6 +431,24 @@ final class CodexLive {
 
     private static void tell(String text) {
         lastActivity = SystemClock.elapsedRealtime();
+        if (localMode) {
+            String say = text;
+            if (say.startsWith(AGENT)) say = say.substring(AGENT.length()).trim();
+            log("to voice (local): " + clip(say, 200));
+            if (!say.isEmpty()) {
+                audible = true;
+                status();
+                Voice.say(app, say, () -> main.post(() -> {
+                    audible = false;
+                    lastAudible = SystemClock.elapsedRealtime();
+                    status();
+                    if (localMode && ses != null && !Voice.listening()) listenLocal();
+                }));
+            } else {
+                if (localMode && ses != null && !Voice.listening()) listenLocal();
+            }
+            return;
+        }
         if (!connected || thread == null) {
             log("to voice (queued): " + clip(text, 200));
             pending.add(text);
@@ -620,6 +653,65 @@ final class CodexLive {
 
     private static String clean(CharSequence s) {
         return s.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    // ------------------------------------------------------------------ local voice mode (no Codex realtime)
+
+    private static void listenLocal() {
+        if (!localMode || ses == null || app == null) return;
+        if (Voice.listening() || Voice.speaking()) return;
+        lastActivity = SystemClock.elapsedRealtime();
+        status();
+        final Sessions.Session s = ses;
+        String err = Voice.listen(app, new Voice.Listener() {
+            @Override public void onPartial(String text) {
+                if (ses == null || !localMode) return;
+                heard.setLength(0);
+                heard.append(text == null ? "" : text);
+                lastHeard = SystemClock.elapsedRealtime();
+                for (Ui u : new ArrayList<>(uis)) u.onLine(text == null ? "" : text);
+                status();
+            }
+            @Override public void onFinal(String text) {
+                if (ses == null || !localMode) return;
+                String words = clean(text == null ? "" : text);
+                heard.setLength(0);
+                for (Ui u : new ArrayList<>(uis)) u.onLine("");
+                if (words.isEmpty()) { main.post(() -> listenLocal()); return; }
+                sent = awaiting = true;
+                lastActivity = SystemClock.elapsedRealtime();
+                log("to chat (local): " + clip(words, 200));
+                if (answerCard(s, words)) {
+                    awaiting = false;
+                    status();
+                    if (!Voice.speaking()) main.post(() -> listenLocal());
+                    return;
+                }
+                String err = ChatHub.get(app).send(s, words);
+                if (err != null) {
+                    awaiting = false;
+                    log("to chat failed: " + err);
+                    ChatHub.get(app).note(s, Bubble.Kind.ERROR, err);
+                    tell(AGENT + "That didn't start: " + err);
+                }
+                status();
+            }
+            @Override public void onEnd(String message) {
+                if (ses == null || !localMode) return;
+                if (message != null) log("listen end: " + message);
+                main.postDelayed(() -> {
+                    if (localMode && ses != null && !Voice.listening() && !Voice.speaking()) listenLocal();
+                }, 500);
+            }
+            @Override public void onLevel(float level) {
+                if (ses == null || !localMode) return;
+                for (Ui u : new ArrayList<>(uis)) u.onLevel(level);
+            }
+        });
+        if (err != null) {
+            log("listenLocal failed: " + err);
+            end(err);
+        }
     }
 
     // ------------------------------------------------------------------ the call (WebView)
