@@ -3752,4 +3752,42 @@
     <string name="voice_bar_hold_hint">Hold to record, release to send</string>
     <string name="voice_bar_language">Language the mic listens for: %1$s</string>
     <string name="voice_bar_too_long">Paused after %1$d minutes. Tap Resume to go on.</string>
+
+    <!-- Vision settings -->
+    <string name="settings_vision">Vision</string>
+    <string name="settings_vision_sub">Screen understanding, visual provider, and analysis limits</string>
+    <string name="vision_title">Screen vision</string>
+    <string name="vision_enabled">Enable vision</string>
+    <string name="vision_enabled_sub">Capture and understand what is on screen using LiveVision, accessibility and the vision engine.</string>
+    <string name="vision_provider">Vision provider</string>
+    <string name="vision_provider_none">Auto (first image-capable provider)</string>
+    <string name="vision_model">Vision model</string>
+    <string name="vision_model_none">Auto / provider default</string>
+    <string name="vision_interval">Analysis interval</string>
+    <string name="vision_interval_sub">Minimum time between AI vision analyses. Screen capture/change detection still runs.</string>
+    <string name="vision_max_chars">Context limit</string>
+    <string name="vision_max_chars_sub">Maximum characters of visual description injected into model context.</string>
+    <string name="vision_ocr">Local OCR</string>
+    <string name="vision_ocr_sub">Extract visible text locally before/alongside AI vision.</string>
+    <string name="vision_status">Status</string>
+    <string name="vision_status_idle">No visual analysis yet.</string>
+    <string name="vision_status_ok">Latest visual description ready.</string>
+    <string name="vision_status_stale">Latest visual description is stale.</string>
+    <string name="vision_status_no_provider">No image-capable vision provider configured.</string>
+    <string name="vision_status_provider_off">Selected vision provider is switched off.</string>
+    <string name="vision_status_no_key">Selected vision provider has no key configured.</string>
+    <string name="vision_status_no_image">Selected model is not marked as image-capable.</string>
+    <string name="vision_test">Check image support</string>
+    <string name="vision_test_running">Checking vision provider…</string>
+    <string name="vision_test_ok">Vision provider accepted an image request.</string>
+    <string name="vision_test_fail">Vision check failed: %1$s</string>
+    <string name="vision_pick_provider">Select vision provider</string>
+    <string name="vision_pick_model">Select vision model</string>
+    <string name="vision_last_update">Last update</string>
+    <string name="vision_last_app">Detected app/screen</string>
+    <string name="vision_last_source">Source</string>
+    <string name="vision_last_changes">Recent changes</string>
+    <string name="vision_memory">Visual memory</string>
+    <string name="vision_memory_empty">No visual memory yet.</string>
+    <string name="vision_seconds">%1$d s</string>
 </resources>

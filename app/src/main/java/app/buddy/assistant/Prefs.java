@@ -1052,6 +1052,65 @@ final class Prefs {
         sp(c).edit().putBoolean("term_awake", on).apply();
     }
 
+    // ------------------------------------------------------------------ vision
+
+    /** Continuous visual understanding of the screen (MediaProjection + VisionEngine). */
+    static boolean visionEnabled(Context c) {
+        return sp(c).getBoolean("vision_enabled", true);
+    }
+
+    static void setVisionEnabled(Context c, boolean on) {
+        sp(c).edit().putBoolean("vision_enabled", on).apply();
+    }
+
+    /** Provider id used for visual analysis ("" = auto: first provider with an image-capable model). */
+    static String visionProvider(Context c) {
+        return sp(c).getString("vision_provider", "");
+    }
+
+    static void setVisionProvider(Context c, String id) {
+        sp(c).edit().putString("vision_provider", id == null ? "" : id).apply();
+    }
+
+    /** Model id used for visual analysis ("" = provider default / auto). */
+    static String visionModel(Context c) {
+        return sp(c).getString("vision_model", "");
+    }
+
+    static void setVisionModel(Context c, String model) {
+        sp(c).edit().putString("vision_model", model == null ? "" : model).apply();
+    }
+
+    /** Minimum milliseconds between AI vision analyses (local change detection still runs every capture). */
+    static long visionIntervalMs(Context c) {
+        long v = sp(c).getLong("vision_interval_ms", 3000L);
+        return Math.max(1000L, Math.min(15000L, v));
+    }
+
+    static void setVisionIntervalMs(Context c, long ms) {
+        sp(c).edit().putLong("vision_interval_ms", Math.max(1000L, Math.min(15000L, ms))).apply();
+    }
+
+    /** Max characters of vision description injected into model context. */
+    static int visionMaxChars(Context c) {
+        int v = sp(c).getInt("vision_max_chars", 1800);
+        return Math.max(400, Math.min(6000, v));
+    }
+
+    static void setVisionMaxChars(Context c, int n) {
+        sp(c).edit().putInt("vision_max_chars", Math.max(400, Math.min(6000, n))).apply();
+    }
+
+    /** Use on-device OCR to enrich visual descriptions when available. */
+    static boolean visionOcr(Context c) {
+        return sp(c).getBoolean("vision_ocr", true);
+    }
+
+    static void setVisionOcr(Context c, boolean on) {
+        sp(c).edit().putBoolean("vision_ocr", on).apply();
+    }
+
+
     /**
      * Voice input engine: "phone" (Android's recognizer), "parakeet" (Parakeet on this phone), "claude" (Claude Code's
      * dictation) or "chatgpt".

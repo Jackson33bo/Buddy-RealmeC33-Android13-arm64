@@ -220,7 +220,7 @@ final class CodexLive {
         };
         app.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         notifyLive();
-        LiveVision.start(app); // continuous screen vision while Live is active
+        if (Prefs.visionEnabled(app)) LiveVision.start(app); // continuous screen vision while Live is active
         main.postDelayed(watchdog, 250);
         ChatHub.get(app).note(s, Bubble.Kind.STEP, app.getString(R.string.live_started, s.brainName()));
         status();
@@ -582,13 +582,16 @@ final class CodexLive {
         status();
     }
 
-    /** Sends a live utterance to the chat, attaching the latest live screen frame when available. */
+    /** Sends a live utterance to the chat with the latest visual description as text context. */
     private static String sendToChat(Sessions.Session s, String words) {
-        String frame = LiveVision.latestFramePath();
-        if (frame != null) {
-            String desc = LiveVision.describe();
-            String msg = (desc == null ? "" : desc + "\n\n") + "User (live voice): " + words;
-            return ChatHub.get(app).send(s, msg, java.util.Collections.singletonList(frame));
+        String desc = LiveVision.describe();
+        if (desc == null) {
+            VisionMemory.Snapshot snap = VisionMemory.get();
+            if (snap.hasDescription()) desc = VisionMemory.promptBlock(Prefs.visionMaxChars(app));
+        }
+        if (desc != null && !desc.trim().isEmpty()) {
+            String msg = desc + "\n\nUser (live voice): " + words;
+            return ChatHub.get(app).send(s, msg);
         }
         return ChatHub.get(app).send(s, words);
     }

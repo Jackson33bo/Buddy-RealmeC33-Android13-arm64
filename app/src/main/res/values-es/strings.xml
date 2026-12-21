@@ -3395,4 +3395,42 @@
     <string name="voice_bar_hold_hint">Mantén pulsado para grabar, suelta para enviar</string>
     <string name="voice_bar_language">Idioma que escucha el micro: %1$s</string>
     <string name="voice_bar_too_long">En pausa tras %1$d minutos. Toca Reanudar para seguir.</string>
+
+    <!-- Vision settings -->
+    <string name="settings_vision">Visión</string>
+    <string name="settings_vision_sub">Comprensión de pantalla, proveedor visual y límites de análisis</string>
+    <string name="vision_title">Visión de pantalla</string>
+    <string name="vision_enabled">Activar visión</string>
+    <string name="vision_enabled_sub">Captura y entiende lo que aparece en pantalla usando LiveVision, accesibilidad y el motor de visión.</string>
+    <string name="vision_provider">Proveedor visual</string>
+    <string name="vision_provider_none">Automático (primer proveedor compatible con imágenes)</string>
+    <string name="vision_model">Modelo visual</string>
+    <string name="vision_model_none">Automático / predeterminado del proveedor</string>
+    <string name="vision_interval">Intervalo de análisis</string>
+    <string name="vision_interval_sub">Tiempo mínimo entre análisis visuales con IA. La captura y detección de cambios siguen activas.</string>
+    <string name="vision_max_chars">Límite de contexto</string>
+    <string name="vision_max_chars_sub">Máximo de caracteres de la descripción visual que se envía al contexto del modelo.</string>
+    <string name="vision_ocr">OCR local</string>
+    <string name="vision_ocr_sub">Extrae texto visible localmente antes o junto con la visión IA.</string>
+    <string name="vision_status">Estado</string>
+    <string name="vision_status_idle">Todavía no hay análisis visual.</string>
+    <string name="vision_status_ok">Última descripción visual lista.</string>
+    <string name="vision_status_stale">La última descripción visual está desactualizada.</string>
+    <string name="vision_status_no_provider">No hay proveedor visual compatible con imágenes configurado.</string>
+    <string name="vision_status_provider_off">El proveedor visual seleccionado está desactivado.</string>
+    <string name="vision_status_no_key">El proveedor visual seleccionado no tiene clave configurada.</string>
+    <string name="vision_status_no_image">El modelo visual seleccionado no está marcado como compatible con imágenes.</string>
+    <string name="vision_test">Comprobar soporte de imágenes</string>
+    <string name="vision_test_running">Comprobando proveedor visual…</string>
+    <string name="vision_test_ok">El proveedor visual aceptó una solicitud con imagen.</string>
+    <string name="vision_test_fail">La comprobación visual falló: %1$s</string>
+    <string name="vision_pick_provider">Seleccionar proveedor visual</string>
+    <string name="vision_pick_model">Seleccionar modelo visual</string>
+    <string name="vision_last_update">Última actualización</string>
+    <string name="vision_last_app">App/pantalla detectada</string>
+    <string name="vision_last_source">Fuente</string>
+    <string name="vision_last_changes">Cambios recientes</string>
+    <string name="vision_memory">Memoria visual</string>
+    <string name="vision_memory_empty">Todavía no hay memoria visual.</string>
+    <string name="vision_seconds">%1$d s</string>
 </resources>

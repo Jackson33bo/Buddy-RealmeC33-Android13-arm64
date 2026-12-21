@@ -56,6 +56,10 @@ final class LiveVision {
     static void start(Context c) {
         if (c == null) return;
         final Context app = c.getApplicationContext();
+        if (!Prefs.visionEnabled(app)) {
+            stop();
+            return;
+        }
         synchronized (LOCK) {
             if (active) return;
             active = true;
@@ -112,13 +116,23 @@ final class LiveVision {
             String size = (sw > 0 && sh > 0) ? (sw + "x" + sh + " px") : "unknown size";
             long age = frameAt > 0 ? Math.max(0, SystemClock.elapsedRealtime() - frameAt) : -1;
             String acc = accessibilityContext();
-            return "Live hybrid vision is active (real screen " + size + ")."
-                    + " Source A: periodic MediaProjection capture (every 500ms, sent only when visual changes are relevant)."
-                    + " Source B: AccessibilityService (real-time UI tree/events; use read_screen/tools for precise elements)."
-                    + (age >= 0 ? " Latest visual frame age: " + age + " ms." : "")
-                    + (acc.isEmpty() ? "" : " Accessibility focus: " + acc + ".")
-                    + " Use both sources together: vision for canvas/games/graphics/animations; accessibility for actionable UI."
-                    + " To interact, use phone tools with real screen coordinates (tap/swipe/etc) and keep the cursor/actions on real targets.";
+            StringBuilder b = new StringBuilder();
+            b.append("Live hybrid vision is active (real screen ").append(size).append(").");
+            b.append(" Source A: periodic MediaProjection capture (every 500ms, analyzed only when visual changes are relevant).");
+            b.append(" Source B: AccessibilityService (real-time UI tree/events; use read_screen/tools for precise elements).");
+            if (age >= 0) b.append(" Latest visual frame age: ").append(age).append(" ms.");
+            if (!acc.isEmpty()) b.append(" Accessibility focus: ").append(acc).append(".");
+            Context c = app();
+            VisionMemory.Snapshot snap = VisionMemory.get();
+            if (snap.hasDescription()) {
+                int max = c != null ? Prefs.visionMaxChars(c) : 1800;
+                b.append("\n\n").append(VisionMemory.promptBlock(max));
+            } else {
+                b.append(" Vision engine has no textual description yet; use read_screen for UI details or screenshot for raw image.");
+            }
+            b.append("\nUse both sources together: vision for canvas/games/graphics/animations; accessibility for actionable UI.");
+            b.append(" To interact, use phone tools with real screen coordinates (tap/swipe/etc) and keep the cursor/actions on real targets.");
+            return b.toString();
         }
     }
 
@@ -178,6 +192,8 @@ final class LiveVision {
                 File f = new File(dir, "frame.jpg");
                 FileOutputStream out = new FileOutputStream(f, false);
                 try { out.write(jpg); } finally { try { out.close(); } catch (Exception ignored) {} }
+                int sw;
+                int sh;
                 synchronized (LOCK) {
                     frameFile = f;
                     frameW = ScreenCapture.width();
@@ -185,6 +201,13 @@ final class LiveVision {
                     frameAt = SystemClock.elapsedRealtime();
                     lastSignature = sig;
                     if (changed || force) lastMeaningfulAt = frameAt;
+                    sw = frameW;
+                    sh = frameH;
+                }
+                if (Prefs.visionEnabled(app)) {
+                    VisionEngine.submit(app, jpg, sw, sh, force || changed);
+                } else {
+                    VisionMemory.clear();
                 }
             } catch (Throwable t) {
                 try { CodexLive.log("live vision: capture failed: " + t); } catch (Exception ignored) {}

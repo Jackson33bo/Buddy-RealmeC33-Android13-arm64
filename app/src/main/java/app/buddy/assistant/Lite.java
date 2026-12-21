@@ -145,7 +145,7 @@ final class Lite {
             JSONObject t = all.getJSONObject(i);
             String n = t.optString("name");
             if (!CORE.contains(n) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
-            if ("read_screen".equals(n) || "screenshot".equals(n)) { // it reads its own screen, never the user's
+            if ("read_screen".equals(n) || "screenshot".equals(n) || "describe_screen".equals(n)) { // it reads its own screen, never the user's
                 t = new JSONObject(t.toString());
                 JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");
                 if (props != null) props.remove("screen");

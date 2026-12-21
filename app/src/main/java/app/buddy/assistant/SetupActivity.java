@@ -258,6 +258,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 automationSection();
                 browserSection();
                 break;
+            case "vision":
+                visionSection();
+                break;
             case "tools":
                 connectionsSection();
                 phoneToolsSection();
@@ -279,6 +282,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 {"agents", R.drawable.ms_auto_awesome, R.string.settings_agents, R.string.settings_agents_sub},
                 {"bubble", R.drawable.ms_chat_bubble, R.string.settings_bubble, R.string.settings_bubble_sub},
                 {"voice", R.drawable.ms_mic, R.string.setup_voice, R.string.settings_voice_sub},
+                {"vision", R.drawable.ms_photo_camera, R.string.settings_vision, R.string.settings_vision_sub},
                 {"safety", R.drawable.ms_shield_person, R.string.settings_safety, R.string.settings_safety_sub},
                 {"background", R.drawable.ms_layers, R.string.settings_background, R.string.settings_background_sub},
                 {"tools", R.drawable.ms_terminal, R.string.settings_tools, R.string.settings_tools_sub},
@@ -1036,6 +1040,279 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     }
 
     /** Voice: how Buddy listens and speaks, its languages, the assistant gesture, live voice. */
+    private void visionSection() {
+        LinearLayout c = card();
+        c.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
+        c.addView(title(this, getString(R.string.vision_title), 16));
+        TextView sub = text(this, getString(R.string.vision_enabled_sub), 13, MUTED);
+        sub.setPaddingRelative(0, dp(this, 4), 0, 0);
+        c.addView(sub);
+
+        // Enable toggle
+        LinearLayout tog = row(this);
+        tog.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        tog.setPaddingRelative(0, dp(this, 14), 0, dp(this, 6));
+        LinearLayout tt = column(this);
+        tt.addView(title(this, getString(R.string.vision_enabled), 15));
+        tog.addView(tt, weight1());
+        android.widget.Switch sw = new android.widget.Switch(this);
+        sw.setChecked(Prefs.visionEnabled(this));
+        sw.setOnCheckedChangeListener((b, on) -> {
+            Prefs.setVisionEnabled(this, on);
+            if (on) {
+                if (CodexLive.on()) LiveVision.start(this);
+            } else {
+                LiveVision.stop();
+            }
+            render();
+        });
+        tog.addView(sw, wrap());
+        c.addView(tog, full());
+
+        // Provider picker
+        c.addView(fieldLabel(getString(R.string.vision_provider), null), topGap(10));
+        String pid = Prefs.visionProvider(this);
+        Providers.P sel = pid == null || pid.isEmpty() ? null : Providers.find(pid);
+        String providerName = sel == null ? getString(R.string.vision_provider_none) : (sel.name == null || sel.name.isEmpty() ? sel.id : sel.name);
+        LinearLayout pr = row(this);
+        pr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        pr.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+        pr.setBackgroundResource(ripple(this, false));
+        TextView prv = title(this, providerName, 15);
+        pr.addView(prv, weight1());
+        pr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+        pr.setOnClickListener(v -> pickVisionProvider());
+        c.addView(pr, topGap(6));
+
+        // Model picker
+        c.addView(fieldLabel(getString(R.string.vision_model), null), topGap(12));
+        String vm = Prefs.visionModel(this);
+        String modelName = (vm == null || vm.trim().isEmpty()) ? getString(R.string.vision_model_none) : vm;
+        LinearLayout mr = row(this);
+        mr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        mr.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+        mr.setBackgroundResource(ripple(this, false));
+        TextView mrv = title(this, modelName, 15);
+        mr.addView(mrv, weight1());
+        mr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+        mr.setOnClickListener(v -> pickVisionModel());
+        c.addView(mr, topGap(6));
+
+        // Image support / status
+        VisionClient.Target target = VisionClient.resolve(this);
+        String status;
+        int statusColor = MUTED;
+        boolean declaredImage = target != null && target.provider != null && VisionClient.supportsImage(target.provider, target.model);
+        if (target == null) {
+            status = getString(R.string.vision_status_no_provider);
+            statusColor = WARN;
+        } else if (target.provider != null && target.provider.off) {
+            status = getString(R.string.vision_status_provider_off);
+            statusColor = ERR;
+        } else if (target.provider != null && !target.provider.local() && (Secrets.get(this, Providers.secretName(target.provider.id)) == null || Secrets.get(this, Providers.secretName(target.provider.id)).trim().isEmpty())) {
+            status = getString(R.string.vision_status_no_key);
+            statusColor = ERR;
+        } else if (target.model == null || target.model.trim().isEmpty()) {
+            status = getString(R.string.vision_status_no_provider);
+            statusColor = WARN;
+        } else if (!declaredImage) {
+            status = getString(R.string.vision_status_no_image) + " (" + target.provider.name + " / " + target.model + ")";
+            statusColor = WARN;
+        } else {
+            status = getString(R.string.vision_status_ok) + " (" + target.provider.name + " / " + target.model + ")";
+            statusColor = OK;
+        }
+        TextView st = text(this, status, 13, statusColor);
+        st.setPaddingRelative(0, dp(this, 8), 0, 0);
+        c.addView(st);
+
+        LinearLayout check = row(this);
+        check.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        check.setPaddingRelative(0, dp(this, 10), 0, dp(this, 0));
+        TextView checkT = title(this, getString(R.string.vision_test), 14);
+        checkT.setTextColor(ACCENT);
+        check.addView(checkT, weight1());
+        check.setBackgroundResource(ripple(this, false));
+        check.setOnClickListener(v -> checkVisionProvider());
+        c.addView(check, full());
+
+        // Interval
+        c.addView(fieldLabel(getString(R.string.vision_interval), null), topGap(16));
+        c.addView(text(this, getString(R.string.vision_interval_sub), 13, MUTED), topGap(4));
+        c.addView(segmented(this, new String[][]{{"1000", "1s"}, {"2000", "2s"}, {"3000", "3s"}, {"5000", "5s"}, {"8000", "8s"}},
+                String.valueOf(Prefs.visionIntervalMs(this)), false, v -> {
+                    Prefs.setVisionIntervalMs(this, Long.parseLong(v));
+                    render();
+                }), topGap(8));
+
+        // Max chars
+        c.addView(fieldLabel(getString(R.string.vision_max_chars), null), topGap(16));
+        c.addView(text(this, getString(R.string.vision_max_chars_sub), 13, MUTED), topGap(4));
+        c.addView(segmented(this, new String[][]{{"800", "800"}, {"1200", "1200"}, {"1800", "1800"}, {"3000", "3000"}},
+                String.valueOf(Prefs.visionMaxChars(this)), false, v -> {
+                    Prefs.setVisionMaxChars(this, Integer.parseInt(v));
+                    render();
+                }), topGap(8));
+
+        // OCR toggle
+        LinearLayout ocr = row(this);
+        ocr.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        ocr.setPaddingRelative(0, dp(this, 14), 0, dp(this, 0));
+        LinearLayout ot = column(this);
+        ot.addView(title(this, getString(R.string.vision_ocr), 15));
+        TextView os = text(this, getString(R.string.vision_ocr_sub), 13, MUTED);
+        os.setPaddingRelative(0, dp(this, 2), 0, 0);
+        ot.addView(os);
+        ocr.addView(ot, weight1());
+        android.widget.Switch osw = new android.widget.Switch(this);
+        osw.setChecked(Prefs.visionOcr(this));
+        osw.setOnCheckedChangeListener((b, on) -> { Prefs.setVisionOcr(this, on); });
+        ocr.addView(osw, wrap());
+        c.addView(ocr, full());
+
+        addCard(c);
+
+        // Memory / status card
+        LinearLayout m = card();
+        m.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));
+        m.addView(title(this, getString(R.string.vision_memory), 16));
+        VisionMemory.Snapshot snap = VisionMemory.get();
+        if (!snap.hasDescription()) {
+            m.addView(text(this, getString(R.string.vision_memory_empty), 13, MUTED), topGap(8));
+        } else {
+            m.addView(text(this, getString(R.string.vision_last_update) + ": " + (snap.ageMs < 0 ? "?" : (snap.ageMs / 1000) + "s") + (snap.stale ? " (" + getString(R.string.vision_status_stale) + ")" : ""), 13, snap.stale ? WARN : OK), topGap(8));
+            if (!snap.app.isEmpty()) m.addView(text(this, getString(R.string.vision_last_app) + ": " + snap.app, 13, TEXT2), topGap(4));
+            if (!snap.source.isEmpty()) m.addView(text(this, getString(R.string.vision_last_source) + ": " + snap.source, 13, TEXT2), topGap(4));
+            if (!snap.changes.isEmpty()) m.addView(text(this, getString(R.string.vision_last_changes) + ": " + snap.changes, 13, TEXT2), topGap(4));
+            TextView desc = text(this, snap.description, 13, TEXT);
+            desc.setPaddingRelative(0, dp(this, 8), 0, 0);
+            m.addView(desc);
+        }
+        addCard(m);
+    }
+
+    private void pickVisionProvider() {
+        final java.util.List<Providers.P> providers = new java.util.ArrayList<>();
+        for (Providers.P p : Providers.all()) {
+            if (p != null && !p.off) providers.add(p);
+        }
+        String[] names = new String[providers.size() + 1];
+        names[0] = getString(R.string.vision_provider_none);
+        for (int i = 0; i < providers.size(); i++) {
+            Providers.P p = providers.get(i);
+            names[i + 1] = (p.name == null || p.name.isEmpty() ? p.id : p.name) + (hasImageModel(p) ? " (image)" : "");
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vision_pick_provider)
+                .setItems(names, (d, which) -> {
+                    if (which == 0) {
+                        Prefs.setVisionProvider(this, "");
+                        Prefs.setVisionModel(this, "");
+                    } else {
+                        Providers.P p = providers.get(which - 1);
+                        Prefs.setVisionProvider(this, p.id);
+                        // auto pick image model if current not valid
+                        String cur = Prefs.visionModel(this);
+                        if (cur == null || cur.trim().isEmpty() || !VisionClient.supportsImage(p, cur)) {
+                            String pick = firstImageModel(p);
+                            Prefs.setVisionModel(this, pick == null ? "" : pick);
+                        }
+                    }
+                    render();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void pickVisionModel() {
+        String pid = Prefs.visionProvider(this);
+        Providers.P p = (pid == null || pid.isEmpty()) ? null : Providers.find(pid);
+        if (p == null) {
+            android.widget.Toast.makeText(this, getString(R.string.vision_status_no_provider), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final java.util.List<String> ids = new java.util.ArrayList<>();
+        final java.util.List<String> labels = new java.util.ArrayList<>();
+        org.json.JSONArray models = p.offered();
+        for (int i = 0; i < models.length(); i++) {
+            org.json.JSONObject m = models.optJSONObject(i);
+            if (m == null) continue;
+            String id = m.optString("id");
+            if (id == null || id.trim().isEmpty()) continue;
+            String name = m.optString("name", id);
+            boolean img = m.optBoolean("image");
+            ids.add(id);
+            labels.add(name + (img ? " [image]" : ""));
+        }
+        if (ids.isEmpty()) {
+            android.widget.Toast.makeText(this, getString(R.string.conn_check_no_model), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String[] arr = labels.toArray(new String[0]);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.vision_pick_model)
+                .setItems(arr, (d, which) -> {
+                    Prefs.setVisionModel(this, ids.get(which));
+                    render();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private boolean hasImageModel(Providers.P p) {
+        if (p == null) return false;
+        org.json.JSONArray models = p.offered();
+        for (int i = 0; i < models.length(); i++) {
+            org.json.JSONObject m = models.optJSONObject(i);
+            if (m != null && m.optBoolean("image")) return true;
+        }
+        return false;
+    }
+
+    private String firstImageModel(Providers.P p) {
+        if (p == null) return null;
+        org.json.JSONArray models = p.offered();
+        for (int i = 0; i < models.length(); i++) {
+            org.json.JSONObject m = models.optJSONObject(i);
+            if (m != null && m.optBoolean("image")) return m.optString("id");
+        }
+        return null;
+    }
+
+    private void checkVisionProvider() {
+        final VisionClient.Target target = VisionClient.resolve(this);
+        if (target == null || target.provider == null) {
+            android.widget.Toast.makeText(this, getString(R.string.vision_status_no_provider), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (target.model == null || target.model.trim().isEmpty()) {
+            android.widget.Toast.makeText(this, getString(R.string.conn_check_no_model), android.widget.Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // Allow manual check even when image support is not declared in metadata.
+        android.widget.Toast.makeText(this, getString(R.string.vision_test_running), android.widget.Toast.LENGTH_SHORT).show();
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            // tiny 1x1 red jpeg-like test is bad; use a small generated bitmap.
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            canvas.drawColor(android.graphics.Color.WHITE);
+            android.graphics.Paint paint = new android.graphics.Paint();
+            paint.setColor(android.graphics.Color.BLACK);
+            paint.setTextSize(18f);
+            canvas.drawText("OK", 10, 38, paint);
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 80, baos);
+            bmp.recycle();
+            final VisionClient.Result r = VisionClient.describe(app, baos.toByteArray(),
+                    "Responde solo con la palabra OK si puedes ver esta imagen.");
+            runOnUiThread(() -> {
+                if (r.ok) android.widget.Toast.makeText(SetupActivity.this, getString(R.string.vision_test_ok) + " (" + r.model + ")", android.widget.Toast.LENGTH_LONG).show();
+                else android.widget.Toast.makeText(SetupActivity.this, getString(R.string.vision_test_fail, r.error), android.widget.Toast.LENGTH_LONG).show();
+            });
+        }, "vision-test").start();
+    }
+
     private void voiceSection() {
         LinearLayout vc = card();
         vc.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 16));

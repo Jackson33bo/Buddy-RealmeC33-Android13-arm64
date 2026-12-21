@@ -269,6 +269,11 @@ final class Tools {
                         "Optional, instead of highlight: items in the background browser the user has to use (a "
                                 + "sign-in, a captcha, their details). Buddy opens the browser full screen with them "
                                 + "marked, and closes it once the user answers."));
+        t.put(tool("describe_screen",
+                "Devuelve la descripción visual actual de la pantalla (motor de visión + accesibilidad + OCR/memoria temporal). "
+                        + "Úsalo cuando el usuario pregunte qué ves en pantalla o cuando necesites entender contenido visual sin depender de imágenes. "
+                        + "No hace falta soporte de imagen en el modelo principal.",
+                props()));
         t.put(tool("point_out",
                 "Show the user where to look or what to do on the screen: a box, circle or arrow with a short label "
                         + "around up to 6 elements, drawn over the app without blocking their touches. When the user does "
@@ -654,8 +659,12 @@ final class Tools {
         }
         // a chat in background mode works on a display of its own: it needs no unlocked screen and no turn at it; so
         // do sessions outside Buddy when the user switched that on
+        if ("describe_screen".equals(name)) {
+            svc.onToolActivity(name, false);
+            return text(describeScreen());
+        }
         // a background chat may look at the user's real screen (read only): no hidden screen, no helper, no adb
-        boolean userScreen = ("read_screen".equals(name) || "screenshot".equals(name)) && "user".equals(a.optString("screen"));
+        boolean userScreen = ("read_screen".equals(name) || "screenshot".equals(name) || "describe_screen".equals(name)) && "user".equals(a.optString("screen"));
         // a lite chat has no "screen" choice (small models mixed the two up): while its own screen is still empty,
         // a look at "the screen" can only mean the user's ("what's on my screen?")
         if (!userScreen && ("read_screen".equals(name) || "screenshot".equals(name)) && Lite.caller(svc) != null
@@ -726,6 +735,7 @@ final class Tools {
             case "list_apps": return text(listApps());
             case "open_url": return text(openUrlChecked(a.getString("url")));
             case "screenshot": return screenshot();
+            case "describe_screen": return text(describeScreen());
             case "wait_for": return text(waitFor(a));
             case "do_steps": return text(doSteps(a.getJSONArray("steps")));
             case "routine": return text(routine(a));
@@ -3694,6 +3704,39 @@ final class Tools {
         return "Opened " + url + ". Call read_screen to see it.";
     }
 
+    private String describeScreen() {
+        StringBuilder b = new StringBuilder();
+        VisionMemory.Snapshot snap = VisionMemory.get();
+        if (snap.hasDescription()) {
+            b.append(VisionMemory.promptBlock(Prefs.visionMaxChars(svc)));
+        } else {
+            b.append("No hay descripción visual guardada todavía.");
+        }
+        String acc = VisionEngine.accessibilitySummary();
+        String app = "";
+        try {
+            BuddyService bs = BuddyService.get();
+            if (bs != null) {
+                android.view.accessibility.AccessibilityNodeInfo root = bs.getRootInActiveWindow();
+                if (root != null) {
+                    try {
+                        CharSequence pkg = root.getPackageName();
+                        app = pkg == null ? "" : pkg.toString();
+                    } finally { try { root.recycle(); } catch (Exception ignored) {} }
+                }
+            }
+        } catch (Throwable ignored) {}
+        b.append("\n\n[Contexto accesibilidad en vivo]");
+        if (!app.isEmpty()) b.append("\nApp activa: ").append(app);
+        if (!acc.isEmpty()) b.append("\nElementos/UI: ").append(acc);
+        else b.append("\nNo se pudo leer árbol de accesibilidad (puede faltar permiso o la app lo bloquea).");
+        if (LiveVision.active()) b.append("\nLiveVision: activo.");
+        else b.append("\nLiveVision: inactivo.");
+        b.append("\nMotor visual: ").append(Prefs.visionEnabled(svc) ? "activado" : "desactivado");
+        b.append(". ").append(VisionMemory.statusLine());
+        return b.toString();
+    }
+
     private JSONObject screenshot() throws Exception {
         if (background()) {
             byte[] jpg = Background.frame(svc, screenKey(), 0, 92);
@@ -3766,14 +3809,34 @@ final class Tools {
                 : full;
         ByteArrayOutputStream jpg = new ByteArrayOutputStream();
         small.compress(Bitmap.CompressFormat.JPEG, 70, jpg);
+        byte[] jpgBytes = jpg.toByteArray();
         String note = String.format(Locale.ROOT,
                 "Screenshot %dx%d (screen is %dx%d). To tap something you see, multiply image coordinates by %.3f.",
                 small.getWidth(), small.getHeight(), full.getWidth(), full.getHeight(), 1f / scale);
+
+        // Feed this frame to the vision engine (local + optional AI) and include textual vision context.
+        try {
+            if (Prefs.visionEnabled(svc)) {
+                VisionEngine.submit(svc, jpgBytes, full.getWidth(), full.getHeight(), true);
+            }
+        } catch (Exception ignored) {}
+        String vision = "";
+        try {
+            VisionMemory.Snapshot snap = VisionMemory.get();
+            if (snap.hasDescription()) {
+                vision = "\n\n" + VisionMemory.promptBlock(Prefs.visionMaxChars(svc));
+            } else {
+                // Quick local fallback so text-only models still get something useful.
+                String acc = VisionEngine.accessibilitySummary();
+                if (!acc.isEmpty()) vision = "\n\n[VISIÓN DE PANTALLA - fallback accesibilidad]\nElementos/UI detectados: " + acc;
+            }
+        } catch (Exception ignored) {}
+
         if (small != full) small.recycle();
         full.recycle();
         return new JSONObject().put("content", new JSONArray()
                 .put(new JSONObject().put("type", "image").put("mimeType", "image/jpeg")
-                        .put("data", Base64.encodeToString(jpg.toByteArray(), Base64.NO_WRAP)))
-                .put(new JSONObject().put("type", "text").put("text", note)));
+                        .put("data", Base64.encodeToString(jpgBytes, Base64.NO_WRAP)))
+                .put(new JSONObject().put("type", "text").put("text", note + vision)));
     }
 }

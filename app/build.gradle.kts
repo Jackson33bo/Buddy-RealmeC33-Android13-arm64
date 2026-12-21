@@ -78,3 +78,8 @@ android {
         buildConfig = false
     }
 }
+
+dependencies {
+    // On-device OCR for VisionEngine (bundled model, no Play Services download required at runtime).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}
