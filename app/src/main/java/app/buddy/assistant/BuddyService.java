@@ -30,6 +30,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private Bubble bubble;
+    private CursorOverlay cursor;
     private ControlIndicator control;
     /** After the user taps Stop on the control indicator, phone actions are refused until then (elapsedRealtime). */
     private volatile long revokedUntil;
@@ -115,6 +116,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         autoPause = new AutoPause(this);
         marks = new Marks(this);
         bubble = new Bubble(this);
+        cursor = new CursorOverlay(this);
         control = new ControlIndicator(this);
         ChatHub.get(this).addListener(workNotice);
         workNotice.update(); // (clears one left by a process that was killed mid-run)
@@ -141,6 +143,13 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.postDelayed(() -> RemoteSession.ensure(this), 4000);
         main.postDelayed(() -> SshServer.ensure(this), 4000);
         main.postDelayed(() -> CodexRemote.ensure(this), 4000);
+
+        // Restore MediaProjection screen capture if user already granted it (Android 13 official permission)
+        main.postDelayed(() -> {
+            if (ScreenCapture.hasSavedConsent()) {
+                CaptureService.start(BuddyService.this);
+            }
+        }, 3000);
         main.postDelayed(updateCheck, 20_000);
         Schedules.serviceStarted(this); // scheduled tasks' alarms, again after an update or a restart
         WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
@@ -699,6 +708,18 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     Bubble bubble() {
         return bubble;
+    }
+
+    CursorOverlay cursor() {
+        return cursor;
+    }
+
+    void showCursor(float x, float y) {
+        if (cursor != null) cursor.showAt(x, y);
+    }
+
+    void pulseCursor() {
+        if (cursor != null) cursor.tapPulse();
     }
 
     KeepAwake keepAwake() {

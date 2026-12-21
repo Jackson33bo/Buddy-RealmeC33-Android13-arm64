@@ -2554,6 +2554,7 @@ final class Tools {
         }
         if (n != null || hit != null) used((n != null ? n : hit).getPackageName());
         String label = Guard.buttonLabel(n != null ? n : hit);
+        svc.showCursor(x, y);
         svc.showActivity(label == null ? svc.getString(R.string.activity_tapping_plain)
                 : svc.getString(R.string.activity_tapping, label), pictureKey());
         REC_NODE.set(n != null ? n : hit);
@@ -2562,6 +2563,7 @@ final class Tools {
         String note = otherButtonNote(n, hit);
         String before = beforeAction();
         boolean ok = gesture(p, longPress ? 700 : 60);
+        if (ok) svc.pulseCursor();
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
@@ -3709,6 +3711,11 @@ final class Tools {
     }
 
     private JSONObject screenshotOnce() throws Exception {
+        // Prefer MediaProjection (official screen-capture permission) when available.
+        if (ScreenCapture.hasPermission() || ScreenCapture.ensureStarted(svc)) {
+            Bitmap full = ScreenCapture.captureBitmap();
+            if (full != null) return picture(full);
+        }
         svc.setBubblePassThrough(true);
         Thread.sleep(150);
         final CountDownLatch done = new CountDownLatch(1);

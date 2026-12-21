@@ -34,6 +34,10 @@
     <!-- the Wi-Fi network the phone is on, to pick it for a scheduled task that starts there (no prompt) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
+    <!-- Screen capture (MediaProjection) so Buddy can see the screen with official Android permission -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
     <!-- Needed on Android 11+ to see launchable apps for open_app / list_apps -->
     <queries>
         <!-- the home app, to fold the bubble panel when Recents or Home opens -->
@@ -315,6 +319,11 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_config" />
         </service>
+
+        <service
+            android:name=".CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
 
         <!-- Notification rules: sees notifications from the apps the user's rules watch (Settings → Notification rules) -->
         <service

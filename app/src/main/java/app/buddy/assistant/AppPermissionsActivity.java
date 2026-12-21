@@ -82,9 +82,46 @@ public class AppPermissionsActivity extends Screen {
 
     // ------------------------------------------------------------------ apps
 
+    private static final int REQ_CAPTURE = 9101;
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_CAPTURE) {
+            if (resultCode == RESULT_OK && data != null) {
+                ScreenCapture.onPermissionResult(this, resultCode, data);
+                CaptureService.start(this);
+                Toast.makeText(this, R.string.screen_capture_enabled, Toast.LENGTH_SHORT).show();
+            } else {
+                Toast.makeText(this, R.string.screen_capture_denied, Toast.LENGTH_SHORT).show();
+            }
+            renderApps();
+        }
+    }
+
     private void renderApps() {
         body.removeAllViews();
         body.addView(text(this, getString(R.string.perms_modes_intro), 13, MUTED), full());
+
+        // Screen capture (MediaProjection) - official Android permission so Buddy can see the screen
+        body.addView(label(getString(R.string.screen_capture_title)), gap(18));
+        body.addView(text(this, getString(R.string.screen_capture_about), 13, MUTED), gap(8));
+        LinearLayout cap = row(this);
+        cap.setGravity(Gravity.CENTER_VERTICAL);
+        TextView capStatus = text(this, getString(ScreenCapture.hasSavedConsent() ? R.string.screen_capture_on : R.string.screen_capture_off), 14, ScreenCapture.hasSavedConsent() ? ACCENT_TEXT : MUTED);
+        cap.addView(capStatus, weight1());
+        Button capBtn = outlinedButton(this, getString(ScreenCapture.hasSavedConsent() ? R.string.screen_capture_refresh : R.string.screen_capture_grant), ACCENT_TEXT);
+        capBtn.setOnClickListener(v -> ScreenCapture.request(this, REQ_CAPTURE));
+        cap.addView(capBtn);
+        if (ScreenCapture.hasSavedConsent()) {
+            Button stop = outlinedButton(this, getString(R.string.screen_capture_stop), MUTED);
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            slp.setMarginStart(dp(this, 8));
+            stop.setLayoutParams(slp);
+            stop.setOnClickListener(v -> { ScreenCapture.stop(); CaptureService.stop(this); renderApps(); });
+            cap.addView(stop);
+        }
+        body.addView(cap, gap(8));
 
         body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
         // a reviewer that isn't signed in is greyed out
