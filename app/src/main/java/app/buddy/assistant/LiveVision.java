@@ -7,21 +7,26 @@ import android.os.SystemClock;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.util.Arrays;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Continuous screen vision while Live mode is active (Gemini Live-style screen sharing).
- * Periodically captures the screen through the existing MediaProjection/ScreenCapture path,
- * keeps the latest frame for the live agent, and stops when Live mode ends.
+ * Continuous hybrid screen vision while Live mode is active.
+ * Captures periodically through MediaProjection (visual) and combines with Accessibility context.
+ * Uses cheap change detection to avoid sending unchanged frames to the AI.
  */
 final class LiveVision {
-    /** Capture cadence. Balanced for battery/RAM on Android 13 / Realme C33. */
-    private static final long INTERVAL_MS = 3000;
+    /** Capture cadence while Live is active. */
+    private static final long INTERVAL_MS = 500;
     /** Small enough for vision models and memory, large enough to read UI. */
     private static final int MAX_SHORT = 720;
-    private static final int JPEG_QUALITY = 60;
-    private static final long MIN_GAP_MS = 1200;
+    private static final int JPEG_QUALITY = 55;
+    private static final long MIN_GAP_MS = 350;
+    /** Minimum change score (0..255 avg abs diff over sampled bytes) to consider frame relevant. */
+    private static final int CHANGE_THRESHOLD = 8;
+    /** Force-refresh a frame for the AI at least this often, even if "unchanged". */
+    private static final long FORCE_FRAME_MS = 8000;
 
     private static final Object LOCK = new Object();
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -29,10 +34,13 @@ final class LiveVision {
     private static boolean active;
     private static boolean capturing;
     private static long lastCaptureAt;
+    private static long lastMeaningfulAt;
     private static File frameFile;
     private static int frameW;
     private static int frameH;
     private static long frameAt;
+    private static byte[] lastSignature;
+    private static volatile Context appCtx;
 
     private static final Runnable tick = new Runnable() {
         @Override
@@ -42,8 +50,6 @@ final class LiveVision {
             capture(app);
         }
     };
-
-    private static volatile Context appCtx;
 
     private LiveVision() {}
 
@@ -55,13 +61,15 @@ final class LiveVision {
             active = true;
             appCtx = app;
             lastCaptureAt = 0;
+            lastMeaningfulAt = 0;
+            lastSignature = null;
         }
         // Foreground service shows the required capture indicator and keeps MediaProjection alive.
         if (ScreenCapture.hasPermission() || ScreenCapture.hasSavedConsent() || ScreenCapture.wasGrantedBefore(app)) {
             try { CaptureService.start(app); } catch (Exception ignored) {}
         }
         try { ScreenCapture.ensureStarted(app); } catch (Exception ignored) {}
-        schedule(400);
+        schedule(250);
         CodexLive.log("live vision: started");
     }
 
@@ -86,7 +94,7 @@ final class LiveVision {
         synchronized (LOCK) { return active; }
     }
 
-    /** Latest captured frame as a file path (JPEG), or null if none yet / not active. */
+    /** Latest meaningful captured frame as a file path (JPEG), or null if none yet / not active. */
     static String latestFramePath() {
         synchronized (LOCK) {
             if (!active || frameFile == null || !frameFile.isFile() || frameFile.length() <= 0) return null;
@@ -94,20 +102,23 @@ final class LiveVision {
         }
     }
 
-    /** A short description for the model, including screen size for coordinate mapping. */
+    /** A short hybrid-vision description for the model, including screen size for coordinate mapping. */
     static String describe() {
         synchronized (LOCK) {
             if (!active) return null;
             int sw = ScreenCapture.width();
             int sh = ScreenCapture.height();
             if (sw <= 0 || sh <= 0) { sw = frameW; sh = frameH; }
-            if (sw <= 0 || sh <= 0) return "Live screen share is active.";
+            String size = (sw > 0 && sh > 0) ? (sw + "x" + sh + " px") : "unknown size";
             long age = frameAt > 0 ? Math.max(0, SystemClock.elapsedRealtime() - frameAt) : -1;
-            return "Live screen share is active (real screen " + sw + "x" + sh + " px)."
-                    + " The attached image is the latest periodic screen capture"
-                    + (age >= 0 ? (" from " + age + " ms ago") : "")
-                    + ". Use it to understand visual content (canvas/games/graphics/animations) that accessibility may not expose."
-                    + " To interact, use phone tools with real screen coordinates (tap/swipe/etc) and prefer read_screen for accessibility trees when possible.";
+            String acc = accessibilityContext();
+            return "Live hybrid vision is active (real screen " + size + ")."
+                    + " Source A: periodic MediaProjection capture (every 500ms, sent only when visual changes are relevant)."
+                    + " Source B: AccessibilityService (real-time UI tree/events; use read_screen/tools for precise elements)."
+                    + (age >= 0 ? " Latest visual frame age: " + age + " ms." : "")
+                    + (acc.isEmpty() ? "" : " Accessibility focus: " + acc + ".")
+                    + " Use both sources together: vision for canvas/games/graphics/animations; accessibility for actionable UI."
+                    + " To interact, use phone tools with real screen coordinates (tap/swipe/etc) and keep the cursor/actions on real targets.";
         }
     }
 
@@ -152,6 +163,16 @@ final class LiveVision {
                 if (!ScreenCapture.hasPermission()) return;
                 byte[] jpg = ScreenCapture.captureJpeg(JPEG_QUALITY, MAX_SHORT);
                 if (jpg == null || jpg.length == 0) return;
+
+                byte[] sig = signature(jpg);
+                boolean changed;
+                boolean force;
+                synchronized (LOCK) {
+                    changed = isChangedLocked(sig);
+                    force = (now - lastMeaningfulAt) > FORCE_FRAME_MS || frameFile == null;
+                }
+                if (!changed && !force) return; // no relevant visual change: don't update frame sent to AI
+
                 File dir = new File(app.getCacheDir(), "live_vision");
                 if (!dir.isDirectory()) dir.mkdirs();
                 File f = new File(dir, "frame.jpg");
@@ -162,6 +183,8 @@ final class LiveVision {
                     frameW = ScreenCapture.width();
                     frameH = ScreenCapture.height();
                     frameAt = SystemClock.elapsedRealtime();
+                    lastSignature = sig;
+                    if (changed || force) lastMeaningfulAt = frameAt;
                 }
             } catch (Throwable t) {
                 try { CodexLive.log("live vision: capture failed: " + t); } catch (Exception ignored) {}
@@ -170,5 +193,59 @@ final class LiveVision {
                 scheduleNext();
             }
         });
+    }
+
+    private static boolean isChangedLocked(byte[] sig) {
+        if (sig == null) return true;
+        if (lastSignature == null || lastSignature.length != sig.length) return true;
+        long diff = 0;
+        for (int i = 0; i < sig.length; i++) {
+            int a = lastSignature[i] & 0xff;
+            int b = sig[i] & 0xff;
+            diff += Math.abs(a - b);
+        }
+        int avg = (int) (diff / Math.max(1, sig.length));
+        return avg >= CHANGE_THRESHOLD;
+    }
+
+    /** Small sampled signature for cheap change detection (not a cryptographic hash). */
+    private static byte[] signature(byte[] jpg) {
+        if (jpg == null || jpg.length == 0) return null;
+        final int n = 96;
+        byte[] sig = new byte[n + 4];
+        int len = jpg.length;
+        sig[0] = (byte) (len & 0xff);
+        sig[1] = (byte) ((len >>> 8) & 0xff);
+        sig[2] = (byte) ((len >>> 16) & 0xff);
+        sig[3] = (byte) ((len >>> 24) & 0xff);
+        for (int i = 0; i < n; i++) {
+            int idx = (int) ((long) i * (len - 1) / Math.max(1, n - 1));
+            sig[i + 4] = jpg[idx];
+        }
+        return sig;
+    }
+
+    /** Lightweight accessibility context (no heavy dump) to combine with visual capture. */
+    private static String accessibilityContext() {
+        try {
+            BuddyService svc = BuddyService.get();
+            if (svc == null) return "";
+            android.view.accessibility.AccessibilityNodeInfo root = svc.getRootInActiveWindow();
+            if (root == null) return "";
+            try {
+                CharSequence pkg = root.getPackageName();
+                CharSequence cls = root.getClassName();
+                String p = pkg == null ? "" : pkg.toString();
+                String c = cls == null ? "" : cls.toString();
+                if (p.isEmpty() && c.isEmpty()) return "";
+                if (c.isEmpty()) return p;
+                if (p.isEmpty()) return c;
+                return p + " / " + c;
+            } finally {
+                try { root.recycle(); } catch (Exception ignored) {}
+            }
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 }

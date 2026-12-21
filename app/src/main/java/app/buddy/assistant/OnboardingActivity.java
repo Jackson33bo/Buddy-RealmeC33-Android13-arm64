@@ -26,7 +26,7 @@ import static app.buddy.assistant.Ui.*;
  * sign-in) are detected when the user comes back.
  */
 public class OnboardingActivity extends Screen implements Account.Listener {
-    static final int WELCOME = 0, BRAIN = 1, ACCESS = 2, AGENTS = 3, BACKGROUND = 4, SAFETY = 5, TRY = 6;
+    static final int WELCOME = 0, BRAIN = 1, ACCESS = 2, SCREEN = 3, AGENTS = 4, BACKGROUND = 5, SAFETY = 6, TRY = 7;
     private static final int LAST = TRY;
 
     private ScrollView scroll;
@@ -45,6 +45,12 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             // 1.x saved its step with the old numbering (it had Termux steps): resume at Accessibility instead
             if (Prefs.onboardStep(this) > BRAIN) Prefs.setOnboardStep(this, ACCESS);
             Prefs.setOnboardVersion(this, 2);
+        }
+        if (Prefs.onboardVersion(this) < 3) {
+            int s = Prefs.onboardStep(this);
+            // v2 steps: 0 welcome,1 brain,2 access,3 agents,4 background,5 safety,6 try
+            if (s >= 3) Prefs.setOnboardStep(this, Math.min(s + 1, LAST));
+            Prefs.setOnboardVersion(this, 3);
         }
         step = Math.min(Prefs.onboardStep(this), LAST);
         // opened again from Settings after setup was done: from the choice of agent, not the last step
@@ -121,6 +127,8 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         switch (step) {
             case ACCESS:
                 return SetupState.accessibilityEnabled(c);
+            case SCREEN:
+                return ScreenCapture.hasPermission() || ScreenCapture.hasSavedConsent() || ScreenCapture.wasGrantedBefore(c);
             case AGENTS:
                 for (String a : wanted(c)) if (!SetupState.signedIn(c, a)) return false;
                 return !Prefs.localSetup(c) || localServer() != null; // "Local model": its server too
@@ -207,6 +215,9 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                         secondary(getString(R.string.onboarding_app_info), v -> openAppInfo(getPackageName()));
                     }
                 }
+                break;
+            case SCREEN:
+                screen(ok);
                 break;
             case AGENTS:
                 agents(ok);
@@ -463,6 +474,24 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         body.addView(card, lp);
     }
 
+    private static final int REQ_SCREEN_CAPTURE = 41;
+
+    private void screen(boolean ok) {
+        header(R.drawable.ms_visibility, getString(R.string.onboarding_screen_title),
+                getString(ok ? R.string.onboarding_screen_done : R.string.onboarding_screen_text), ok);
+        if (!ok) {
+            numbered(getString(R.string.onboarding_screen_steps).split("\\n"));
+            note(getString(R.string.onboarding_screen_both));
+            primary(getString(R.string.onboarding_screen_grant), v -> ScreenCapture.request(this, REQ_SCREEN_CAPTURE));
+            secondary(getString(R.string.onboarding_screen_open_permissions), v ->
+                    startActivity(new Intent(this, AppPermissionsActivity.class)));
+        } else {
+            note(getString(R.string.onboarding_screen_both));
+            secondary(getString(R.string.onboarding_screen_open_permissions), v ->
+                    startActivity(new Intent(this, AppPermissionsActivity.class)));
+        }
+    }
+
     private void background(boolean ok) {
         header(R.drawable.ms_build_circle, getString(R.string.onboarding_background_title),
                 getString(ok ? R.string.onboarding_background_done : R.string.onboarding_background_text), ok);
@@ -684,6 +713,19 @@ public class OnboardingActivity extends Screen implements Account.Listener {
 
     private void openUrl(String url) {
         Ui.openLink(this, url);
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, android.content.Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == REQ_SCREEN_CAPTURE) {
+            ScreenCapture.onPermissionResult(this, result, data);
+            if (result == RESULT_OK) {
+                try { CaptureService.start(this); } catch (Exception ignored) {}
+            }
+            render();
+            checkAdvance();
+        }
     }
 
     @Override

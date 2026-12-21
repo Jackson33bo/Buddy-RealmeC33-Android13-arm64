@@ -817,6 +817,13 @@ final class Bubble implements ChatHub.Listener {
             collapse();
             return;
         }
+        // Full vision needs Accessibility + official screen capture consent.
+        if (!SetupState.accessibilityEnabled(svc)) {
+            toast(svc.getString(R.string.live_vision_needs_permissions));
+            SetupState.openAccessibilitySettings(svc);
+            collapse();
+            return;
+        }
         // Screen sharing needs official MediaProjection consent from an Activity.
         if (!ScreenCapture.hasPermission() && !ScreenCapture.hasSavedConsent()) {
             Sessions.Session s = sessions.current;

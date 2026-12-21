@@ -3638,6 +3638,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             Voice.askMic(this, 4);
             return;
         }
+        // Full vision needs Accessibility + official screen capture consent.
+        if (!SetupState.accessibilityEnabled(this)) {
+            Toast.makeText(this, R.string.live_vision_needs_permissions, Toast.LENGTH_LONG).show();
+            SetupState.openAccessibilitySettings(this);
+            return;
+        }
         // Live screen sharing (continuous vision): official MediaProjection consent when needed.
         if (!ScreenCapture.hasPermission() && !ScreenCapture.hasSavedConsent()) {
             pendingLiveAfterCapture = true;

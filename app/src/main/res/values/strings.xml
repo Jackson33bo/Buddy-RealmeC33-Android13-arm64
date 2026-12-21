@@ -88,6 +88,16 @@
     <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
     <string name="onboarding_app_info">App info</string>
 
+    <!-- Guide, step: grant official screen-capture consent for Live vision. -->
+    <string name="onboarding_screen_title">Allow screen capture (Live vision)</string>
+    <string name="onboarding_screen_done">Screen capture is ready.</string>
+    <string name="onboarding_screen_text">To let Buddy see canvas, games, animations and any visual content during Live, Android asks for official screen-capture consent (MediaProjection). Buddy captures only while Live mode is active and shows the capture indicator.</string>
+    <string name="onboarding_screen_steps">1. Tap “Grant screen capture”.\n2. In Android’s dialog, allow screen capture/sharing.\n3. The capture indicator appears while Live is active; capture stops when you leave Live.</string>
+    <string name="onboarding_screen_grant">Grant screen capture</string>
+    <string name="onboarding_screen_open_permissions">Open app permissions</string>
+    <string name="onboarding_screen_both">Full vision uses Accessibility + Screen capture together. You can reconfigure these permissions later from the app’s Permissions/Settings.</string>
+    <string name="live_vision_needs_permissions">Full Live vision needs Accessibility and Screen capture permissions. Enable both to continue.</string>
+
     <!-- Guide, step: install the agent inside Buddy and sign in. -->
     <string name="onboarding_agents_title">Install and sign in</string>
     <!-- Title once every chosen agent is installed and signed in. -->
