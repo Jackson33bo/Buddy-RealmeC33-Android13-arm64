@@ -149,7 +149,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private static final java.util.Map<String, java.util.List<String>> LINUX_CHIPS = new java.util.HashMap<>();
     private android.widget.HorizontalScrollView trayScroll;
     private LinearLayout tray;
-    private static final int REQ_CAMERA = 21, REQ_PHOTOS = 22, REQ_FILES = 23, REQ_BROWSE = 24;
+    private static final int REQ_CAMERA = 21, REQ_PHOTOS = 22, REQ_FILES = 23, REQ_BROWSE = 24, REQ_SCREEN_CAPTURE = 25;
+    private boolean pendingLiveAfterCapture;
     /** A file being sent to Linux tools (LinuxFiles): how far, with Cancel. */
     private LinearLayout sending;
     private TextView sendingText;
@@ -728,6 +729,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             bgConnectOnOpen = true; // from the bubble's dot: connect right away when it isn't
             input.postDelayed(this::backgroundSheet, 250);
         }
+        if (state == null && getIntent().getBooleanExtra("startLive", false)) input.post(this::startLive);
         java.util.ArrayList<String> files = getIntent().getStringArrayListExtra("files");
         if (state == null && files != null) {
             pending.addAll(files);
@@ -3636,6 +3638,16 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             Voice.askMic(this, 4);
             return;
         }
+        // Live screen sharing (continuous vision): official MediaProjection consent when needed.
+        if (!ScreenCapture.hasPermission() && !ScreenCapture.hasSavedConsent()) {
+            pendingLiveAfterCapture = true;
+            try {
+                ScreenCapture.request(this, REQ_SCREEN_CAPTURE);
+                return;
+            } catch (Exception ignored) {
+                pendingLiveAfterCapture = false; // fall through and start live without vision
+            }
+        }
         String err = CodexLive.start(this, ses);
         if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
         refresh();
@@ -4413,6 +4425,19 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     @Override
     protected void onActivityResult(int code, int result, android.content.Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == REQ_SCREEN_CAPTURE) {
+            ScreenCapture.onPermissionResult(this, result, data);
+            if (result == RESULT_OK) {
+                CaptureService.start(this); // shows the required capture indicator
+            }
+            if (pendingLiveAfterCapture) {
+                pendingLiveAfterCapture = false;
+                String err = CodexLive.start(this, ses);
+                if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show();
+                refresh();
+            }
+            return;
+        }
         if (code == REQ_BROWSE) { // back from Files
             // (a file deleted there can't stay named in the next message)
             for (String p : new java.util.ArrayList<>(pendingLinux)) {

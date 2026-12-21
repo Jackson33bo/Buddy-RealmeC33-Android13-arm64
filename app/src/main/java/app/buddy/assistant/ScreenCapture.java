@@ -155,9 +155,21 @@ final class ScreenCapture {
     }
 
     static byte[] captureJpeg(int quality) {
+        return captureJpeg(quality, 0);
+    }
+
+    /**
+     * Capture the screen as JPEG. maxShort (px) downscales the long side proportionally for
+     * continuous/live vision to save memory and battery; 0 keeps the capture resolution.
+     */
+    static byte[] captureJpeg(int quality, int maxShort) {
         ImageReader ir;
+        int w;
+        int h;
         synchronized (LOCK) {
             ir = reader;
+            w = width;
+            h = height;
         }
         if (ir == null) return null;
         Image image = null;
@@ -174,13 +186,24 @@ final class ScreenCapture {
             ByteBuffer buffer = planes[0].getBuffer();
             int pixelStride = planes[0].getPixelStride();
             int rowStride = planes[0].getRowStride();
-            int rowPadding = rowStride - pixelStride * width;
-            int bmpWidth = width + rowPadding / Math.max(1, pixelStride);
-            Bitmap bmp = Bitmap.createBitmap(bmpWidth, height, Bitmap.Config.ARGB_8888);
+            int rowPadding = rowStride - pixelStride * w;
+            int bmpWidth = w + rowPadding / Math.max(1, pixelStride);
+            Bitmap bmp = Bitmap.createBitmap(bmpWidth, h, Bitmap.Config.ARGB_8888);
             bmp.copyPixelsFromBuffer(buffer);
-            Bitmap cropped = (bmpWidth == width) ? bmp : Bitmap.createBitmap(bmp, 0, 0, width, height);
+            Bitmap cropped = (bmpWidth == w) ? bmp : Bitmap.createBitmap(bmp, 0, 0, w, h);
+            Bitmap outBmp = cropped;
+            if (maxShort > 0) {
+                int shortSide = Math.min(cropped.getWidth(), cropped.getHeight());
+                if (shortSide > maxShort) {
+                    float scale = (float) maxShort / shortSide;
+                    int sw = Math.max(1, Math.round(cropped.getWidth() * scale));
+                    int sh = Math.max(1, Math.round(cropped.getHeight() * scale));
+                    outBmp = Bitmap.createScaledBitmap(cropped, sw, sh, true);
+                }
+            }
             ByteArrayOutputStream out = new ByteArrayOutputStream();
-            cropped.compress(Bitmap.CompressFormat.JPEG, Math.max(40, Math.min(95, quality)), out);
+            outBmp.compress(Bitmap.CompressFormat.JPEG, Math.max(40, Math.min(95, quality)), out);
+            if (outBmp != cropped) outBmp.recycle();
             if (cropped != bmp) cropped.recycle();
             if (bmp != cropped) bmp.recycle();
             return out.toByteArray();
@@ -189,6 +212,14 @@ final class ScreenCapture {
         } finally {
             if (image != null) try { image.close(); } catch (Exception ignored) {}
         }
+    }
+
+    static int width() {
+        synchronized (LOCK) { return width; }
+    }
+
+    static int height() {
+        synchronized (LOCK) { return height; }
     }
 
     static Bitmap captureBitmap() {

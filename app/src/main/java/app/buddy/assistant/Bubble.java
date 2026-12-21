@@ -817,6 +817,17 @@ final class Bubble implements ChatHub.Listener {
             collapse();
             return;
         }
+        // Screen sharing needs official MediaProjection consent from an Activity.
+        if (!ScreenCapture.hasPermission() && !ScreenCapture.hasSavedConsent()) {
+            Sessions.Session s = sessions.current;
+            android.content.Intent i = new android.content.Intent(svc, ChatActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("startLive", true);
+            if (s != null) i.putExtra("id", s.id);
+            svc.startActivity(i);
+            collapse();
+            return;
+        }
         String err = CodexLive.start(svc, sessions.current);
         if (err != null) toast(err);
         paintLive();

@@ -220,6 +220,7 @@ final class CodexLive {
         };
         app.registerReceiver(screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF));
         notifyLive();
+        LiveVision.start(app); // continuous screen vision while Live is active
         main.postDelayed(watchdog, 250);
         ChatHub.get(app).note(s, Bubble.Kind.STEP, app.getString(R.string.live_started, s.brainName()));
         status();
@@ -238,6 +239,7 @@ final class CodexLive {
         ses = null;
         connected = false;
         localMode = false;
+        LiveVision.stop();
         main.removeCallbacks(watchdog);
         try { Voice.stopListening(); } catch (Exception ignored) {}
         try { Voice.stopSpeaking(); } catch (Exception ignored) {}
@@ -570,7 +572,7 @@ final class CodexLive {
             return;
         }
         // a new task, or a note for the one under way; cards and Guard work as always
-        String err = ChatHub.get(app).send(s, words);
+        String err = sendToChat(s, words);
         if (err != null) {
             log("to chat failed: " + err);
             awaiting = false;
@@ -578,6 +580,17 @@ final class CodexLive {
             tell(AGENT + "That didn't start: " + err);
         }
         status();
+    }
+
+    /** Sends a live utterance to the chat, attaching the latest live screen frame when available. */
+    private static String sendToChat(Sessions.Session s, String words) {
+        String frame = LiveVision.latestFramePath();
+        if (frame != null) {
+            String desc = LiveVision.describe();
+            String msg = (desc == null ? "" : desc + "\n\n") + "User (live voice): " + words;
+            return ChatHub.get(app).send(s, msg, java.util.Collections.singletonList(frame));
+        }
+        return ChatHub.get(app).send(s, words);
     }
 
     // ------------------------------------------------- answering a card out loud
@@ -703,7 +716,7 @@ final class CodexLive {
                     if (!Voice.speaking()) main.post(() -> listenLocal());
                     return;
                 }
-                String err = ChatHub.get(app).send(s, words);
+                String err = sendToChat(s, words);
                 if (err != null) {
                     awaiting = false;
                     log("to chat failed: " + err);
