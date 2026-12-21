@@ -820,7 +820,11 @@ final class Bubble implements ChatHub.Listener {
         // Full vision needs Accessibility + official screen capture consent.
         if (!SetupState.accessibilityEnabled(svc)) {
             toast(svc.getString(R.string.live_vision_needs_permissions));
-            SetupState.openAccessibilitySettings(svc);
+            try {
+                android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+                svc.startActivity(i);
+            } catch (Exception ignored) {}
             collapse();
             return;
         }

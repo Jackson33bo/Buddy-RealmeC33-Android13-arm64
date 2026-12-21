@@ -477,7 +477,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     private static final int REQ_SCREEN_CAPTURE = 41;
 
     private void screen(boolean ok) {
-        header(R.drawable.ms_visibility, getString(R.string.onboarding_screen_title),
+        header(R.drawable.ms_shield_person, getString(R.string.onboarding_screen_title),
                 getString(ok ? R.string.onboarding_screen_done : R.string.onboarding_screen_text), ok);
         if (!ok) {
             numbered(getString(R.string.onboarding_screen_steps).split("\\n"));
