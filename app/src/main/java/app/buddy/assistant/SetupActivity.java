@@ -1105,7 +1105,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         boolean declaredImage = target != null && target.provider != null && VisionClient.supportsImage(target.provider, target.model);
         if (target == null) {
             status = getString(R.string.vision_status_no_provider);
-            statusColor = WARN;
+            statusColor = 0xFFE6A23C;
         } else if (target.provider != null && target.provider.off) {
             status = getString(R.string.vision_status_provider_off);
             statusColor = ERR;
@@ -1114,10 +1114,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             statusColor = ERR;
         } else if (target.model == null || target.model.trim().isEmpty()) {
             status = getString(R.string.vision_status_no_provider);
-            statusColor = WARN;
+            statusColor = 0xFFE6A23C;
         } else if (!declaredImage) {
             status = getString(R.string.vision_status_no_image) + " (" + target.provider.name + " / " + target.model + ")";
-            statusColor = WARN;
+            statusColor = 0xFFE6A23C;
         } else {
             status = getString(R.string.vision_status_ok) + " (" + target.provider.name + " / " + target.model + ")";
             statusColor = OK;
@@ -1180,7 +1180,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         if (!snap.hasDescription()) {
             m.addView(text(this, getString(R.string.vision_memory_empty), 13, MUTED), topGap(8));
         } else {
-            m.addView(text(this, getString(R.string.vision_last_update) + ": " + (snap.ageMs < 0 ? "?" : (snap.ageMs / 1000) + "s") + (snap.stale ? " (" + getString(R.string.vision_status_stale) + ")" : ""), 13, snap.stale ? WARN : OK), topGap(8));
+            m.addView(text(this, getString(R.string.vision_last_update) + ": " + (snap.ageMs < 0 ? "?" : (snap.ageMs / 1000) + "s") + (snap.stale ? " (" + getString(R.string.vision_status_stale) + ")" : ""), 13, snap.stale ? 0xFFE6A23C : OK), topGap(8));
             if (!snap.app.isEmpty()) m.addView(text(this, getString(R.string.vision_last_app) + ": " + snap.app, 13, TEXT2), topGap(4));
             if (!snap.source.isEmpty()) m.addView(text(this, getString(R.string.vision_last_source) + ": " + snap.source, 13, TEXT2), topGap(4));
             if (!snap.changes.isEmpty()) m.addView(text(this, getString(R.string.vision_last_changes) + ": " + snap.changes, 13, TEXT2), topGap(4));
