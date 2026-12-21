@@ -1,0 +1,6 @@
+# Runtime dependencies (most are provided by system packages on Linux)
+PyGObject>=3.42
+requests>=2.31
+
+# Optional (for better STT/TTS integrations, not required for base app)
+# openai>=1.0.0

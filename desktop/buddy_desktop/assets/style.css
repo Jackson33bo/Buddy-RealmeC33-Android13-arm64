@@ -1,0 +1,67 @@
+/* Buddy Desktop - purple/blue identity */
+.buddy-root {
+  background: linear-gradient(180deg, #1a1033 0%, #0f1630 100%);
+}
+
+.buddy-header {
+  background: alpha(#1a1033, 0.85);
+  border-bottom: 1px solid alpha(#8b7dff, 0.18);
+}
+
+.buddy-title {
+  font-weight: 700;
+  color: #ede9ff;
+}
+
+.buddy-subtitle {
+  color: #b8b2da;
+  font-size: 12px;
+}
+
+.buddy-chat {
+  background: transparent;
+}
+
+.buddy-bubble {
+  border-radius: 16px;
+  padding: 10px 12px;
+  margin: 4px 8px;
+}
+
+.buddy-bubble-user {
+  background: linear-gradient(135deg, #6d4dff, #4e7dff);
+  color: white;
+}
+
+.buddy-bubble-assistant {
+  background: alpha(#2a2450, 0.92);
+  color: #efeaff;
+  border: 1px solid alpha(#8b7dff, 0.18);
+}
+
+.buddy-bubble-system {
+  background: alpha(#203055, 0.8);
+  color: #cdd8ff;
+  border: 1px solid alpha(#7aa2ff, 0.15);
+}
+
+.buddy-meta {
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.buddy-input {
+  background: alpha(#221a42, 0.95);
+  border-top: 1px solid alpha(#8b7dff, 0.18);
+  padding: 8px;
+}
+
+.buddy-accent {
+  color: #a58bff;
+}
+
+.buddy-status {
+  color: #b8b2da;
+  font-size: 12px;
+  padding: 4px 10px;
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Buddy Desktop
+Comment=Linux desktop assistant with chat, voice, vision and desktop actions
+Exec=buddy-desktop
+Icon=buddy-desktop
+Terminal=false
+Categories=Utility;Office;Accessibility;
+Keywords=assistant;chat;voice;vision;desktop;
+StartupNotify=true

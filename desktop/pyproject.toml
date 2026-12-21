@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "buddy-desktop"
+version = "0.1.0"
+description = "Buddy Linux desktop assistant (port of Buddy Android concept)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [{name = "Buddy contributors"}]
+dependencies = [
+  "PyGObject>=3.42",
+  "requests>=2.31",
+]
+
+[project.scripts]
+buddy-desktop = "buddy_desktop.app:main"
+
+[tool.setuptools]
+packages = ["buddy_desktop", "buddy_desktop.core", "buddy_desktop.providers", "buddy_desktop.voice", "buddy_desktop.vision", "buddy_desktop.desktop_integration", "buddy_desktop.ui", "buddy_desktop.assets"]
+
+[tool.setuptools.package-data]
+buddy_desktop = ["assets/*.css", "assets/*.svg", "assets/*.png"]

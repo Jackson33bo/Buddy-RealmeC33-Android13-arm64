@@ -144,6 +144,10 @@ More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem?
 
 **In the press:** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
 
+## Linux Desktop (port)
+
+This repository now also includes a native **Linux desktop** port in [`desktop/`](desktop/README.md) (GTK4/libadwaita, Python). It keeps the Buddy identity and adds desktop-oriented features: configurable chat providers/models, voice input/TTS hooks, screen capture with user authorization, an independent VisionEngine/VisionClient/VisionMemory, Linux accessibility/window context (AT-SPI/wmctrl/xprop), and user-confirmed desktop actions. Build artifacts and packaging scripts (`.deb` / AppImage) are included in `desktop/`.
+
 ## Contributing
 
 Bug reports, ideas, translation fixes and code are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). For code, start with an issue. If Buddy is useful to you, a ⭐ helps other people find it.
