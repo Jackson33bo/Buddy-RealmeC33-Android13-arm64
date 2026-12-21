@@ -153,7 +153,7 @@ final class LiveVision {
                 byte[] jpg = ScreenCapture.captureJpeg(JPEG_QUALITY, MAX_SHORT);
                 if (jpg == null || jpg.length == 0) return;
                 File dir = new File(app.getCacheDir(), "live_vision");
-                if (!dir.isDir()) dir.mkdirs();
+                if (!dir.isDirectory()) dir.mkdirs();
                 File f = new File(dir, "frame.jpg");
                 FileOutputStream out = new FileOutputStream(f, false);
                 try { out.write(jpg); } finally { try { out.close(); } catch (Exception ignored) {} }
