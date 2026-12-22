@@ -15,7 +15,7 @@ import android.view.WindowManager;
 
 /**
  * A simple mouse-like cursor overlay (purple/blue gradient, no border/ornaments).
- * Buddy moves it to show where it is interacting on screen.
+ * Buddy moves it to show where it is interacting on screen. It remains visible until explicitly hidden.
  */
 final class CursorOverlay {
     private final Context ctx;
@@ -24,7 +24,6 @@ final class CursorOverlay {
     private WindowManager.LayoutParams lp;
     private CursorView view;
     private boolean shown;
-    private final Runnable hideRunnable = this::hide;
 
     CursorOverlay(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -63,13 +62,10 @@ final class CursorOverlay {
             shown = false;
         }
         view.setAlpha(1f);
-        main.removeCallbacks(hideRunnable);
-        main.postDelayed(hideRunnable, 1800);
     }
 
     void hide() {
         main.post(() -> {
-            main.removeCallbacks(hideRunnable);
             if (!shown || view == null) return;
             try { wm.removeView(view); } catch (Exception ignored) {}
             shown = false;
