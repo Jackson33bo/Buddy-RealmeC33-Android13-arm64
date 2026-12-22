@@ -320,6 +320,14 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <!-- CONNECT / RECONNECT: only asks Android's screen capture permission -->
+        <activity
+            android:name=".CaptureConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".CaptureService"
             android:exported="false"

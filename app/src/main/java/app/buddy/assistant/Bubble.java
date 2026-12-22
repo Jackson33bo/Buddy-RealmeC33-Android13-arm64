@@ -1709,6 +1709,7 @@ final class Bubble implements ChatHub.Listener {
         // the spoken conversation (CodexLive) next to Talk's one request; ended from here too
         if (CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.menu_end_live), true, () -> CodexLive.end(null)));
         else if (hub.runningCount() == 0 && liveReady()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.live_option), false, this::goLive));
+        acts.add(new RadialMenu.Action(R.drawable.bd_cpu, svc.getString(R.string.vp_title), false, svc::openPanel));
         acts.add(new RadialMenu.Action(R.drawable.ms_forum, svc.getString(R.string.menu_open_chat), false, this::expand));
         acts.add(new RadialMenu.Action(R.drawable.ms_close, svc.getString(R.string.menu_hide), false, this::dismissToNotification));
         int[] loc = new int[2];

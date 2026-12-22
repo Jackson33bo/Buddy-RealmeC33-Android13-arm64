@@ -13,7 +13,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 
 /**
  * Independent visual understanding engine.
@@ -92,7 +91,7 @@ final class VisionEngine {
         String appName = accessibilityApp();
         String ocr = "";
         if (Prefs.visionOcr(app)) {
-            ocr = ocr(jpeg);
+            ocr = ocr(app, jpeg);
         }
         String fingerprint = fingerprint(appName, ocr, acc);
 
@@ -321,62 +320,22 @@ final class VisionEngine {
         return i >= 0 ? cls.substring(i + 1) : cls;
     }
 
-    private static String ocr(byte[] jpeg) {
-        Bitmap bmp = null;
+    private static final long OCR_EVERY_MS = 5000; // reading a screen costs battery
+    private static long ocrAt;
+    private static String ocrText = "";
+
+    /** On the phone, with Buddy Vision (Tesseract's classic engine). Only on VisionEngine's thread. */
+    private static String ocr(Context app, byte[] jpeg) {
+        long now = SystemClock.elapsedRealtime();
+        if (ocrAt != 0 && now - ocrAt < OCR_EVERY_MS) return ocrText;
+        Bitmap bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+        if (bmp == null) return "";
         try {
-            BitmapFactory.Options opts = new BitmapFactory.Options();
-            opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
-            bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, opts);
-            if (bmp == null) return "";
-            Bitmap work = bmp;
-            int max = 1280;
-            int shortSide = Math.min(work.getWidth(), work.getHeight());
-            if (shortSide > max) {
-                float scale = (float) max / shortSide;
-                work = Bitmap.createScaledBitmap(work, Math.max(1, Math.round(work.getWidth() * scale)), Math.max(1, Math.round(work.getHeight() * scale)), true);
-            }
-            try {
-                // ML Kit OCR via reflection so the project compiles even when the library is not bundled.
-                Class<?> imageCls = Class.forName("com.google.mlkit.vision.common.InputImage");
-                java.lang.reflect.Method fromBitmap = imageCls.getMethod("fromBitmap", Bitmap.class, int.class);
-                Object inputImage = fromBitmap.invoke(null, work, 0);
-
-                Class<?> optsCls = Class.forName("com.google.mlkit.vision.text.latin.TextRecognizerOptions");
-                java.lang.reflect.Field def = optsCls.getField("DEFAULT_OPTIONS");
-                Object options = def.get(null);
-
-                Class<?> trCls = Class.forName("com.google.mlkit.vision.text.TextRecognition");
-                java.lang.reflect.Method getClient = trCls.getMethod("getClient", Class.forName("com.google.mlkit.vision.text.TextRecognizerOptionsInterface"));
-                Object recognizer = getClient.invoke(null, options);
-
-                java.lang.reflect.Method process = recognizer.getClass().getMethod("process", imageCls);
-                Object task = process.invoke(recognizer, inputImage);
-
-                Class<?> tasksCls = Class.forName("com.google.android.gms.tasks.Tasks");
-                java.lang.reflect.Method await = tasksCls.getMethod("await", Class.forName("com.google.android.gms.tasks.Task"), long.class, TimeUnit.class);
-                Object result = await.invoke(null, task, 8L, TimeUnit.SECONDS);
-
-                String text = "";
-                if (result != null) {
-                    java.lang.reflect.Method getText = result.getClass().getMethod("getText");
-                    Object t = getText.invoke(result);
-                    text = t == null ? "" : String.valueOf(t);
-                }
-                try {
-                    java.lang.reflect.Method close = recognizer.getClass().getMethod("close");
-                    close.invoke(recognizer);
-                } catch (Exception ignored) {}
-                return normalizeOcr(text);
-            } catch (ClassNotFoundException e) {
-                // ML Kit not bundled in this build; accessibility/AI vision still work.
-                return "";
-            } finally {
-                if (work != bmp) try { work.recycle(); } catch (Exception ignored) {}
-            }
-        } catch (Throwable ignored) {
-            return "";
+            ocrText = normalizeOcr(BuddyVision.text(app, bmp));
+            ocrAt = now;
+            return ocrText;
         } finally {
-            if (bmp != null) try { bmp.recycle(); } catch (Exception ignored) {}
+            bmp.recycle();
         }
     }
 

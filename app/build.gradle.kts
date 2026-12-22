@@ -79,7 +79,4 @@ android {
     }
 }
 
-dependencies {
-    // On-device OCR for VisionEngine (bundled model, no Play Services download required at runtime).
-    implementation("com.google.mlkit:text-recognition:16.0.1")
-}
+// Buddy Vision (OpenCV + Tesseract) is native code: native/vision/build.sh puts it in jniLibs and assets.

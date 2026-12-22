@@ -25,10 +25,59 @@ final class CursorOverlay {
     private CursorView view;
     private boolean shown;
     private final Runnable hideRunnable = this::hide;
+    private volatile float px, py; // the point the arrow's tip is at, in screen pixels
+    private boolean pinned; // Buddy Mouse is on: the pointer stays
+    private boolean locked; // lock screen: no pointer
 
     CursorOverlay(Context ctx) {
         this.ctx = ctx.getApplicationContext();
         this.wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+    }
+
+    float x() { return px; }
+
+    float y() { return py; }
+
+    /** Where the pointer's window is, or null when it isn't shown. */
+    android.graphics.Rect bounds() {
+        if (!shown) return null;
+        int size = dp(28);
+        return new android.graphics.Rect(Math.round(px), Math.round(py), Math.round(px) + size, Math.round(py) + size + dp(6));
+    }
+
+    /** Moves the pointer; it appears only if pinned or already shown. */
+    void setPosition(float x, float y) {
+        px = x;
+        py = y;
+        main.post(() -> {
+            stopMotion();
+            if (shown || pinned) place(px, py);
+        });
+    }
+
+    void setPinned(boolean on) {
+        main.post(() -> {
+            pinned = on;
+            main.removeCallbacks(hideRunnable);
+            if (on) place(px, py);
+            else removeNow();
+        });
+    }
+
+    void setLocked(boolean on) {
+        main.post(() -> {
+            locked = on;
+            if (on) removeNow();
+            else if (pinned) place(px, py);
+        });
+    }
+
+    private void removeNow() {
+        main.removeCallbacks(hideRunnable);
+        stopMotion();
+        if (!shown || view == null) return;
+        try { wm.removeView(view); } catch (Exception ignored) {}
+        shown = false;
     }
 
     void showAt(float x, float y) {
@@ -65,7 +114,7 @@ final class CursorOverlay {
             place(x, y);
             return;
         }
-        final float x0 = lp.x, y0 = lp.y;
+        final float x0 = px, y0 = py;
         motion = android.animation.ValueAnimator.ofFloat(0f, 1f);
         motion.setDuration(ms);
         motion.addUpdateListener(a -> {
@@ -76,7 +125,9 @@ final class CursorOverlay {
     }
 
     private void place(float x, float y) {
-        if (wm == null) return;
+        px = x;
+        py = y;
+        if (wm == null || locked) return;
         int size = dp(28);
         if (view == null) {
             view = new CursorView(ctx);
@@ -89,9 +140,13 @@ final class CursorOverlay {
                             | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.START;
+            // screen coordinates, under the status bar and a camera cutout too
+            lp.setFitInsetsTypes(0);
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         }
-        lp.x = Math.max(0, Math.round(x));
-        lp.y = Math.max(0, Math.round(y));
+        int pad = Math.round(size * 0.06f); // the arrow's tip sits this far inside its window
+        lp.x = Math.round(x) - pad;
+        lp.y = Math.round(y) - pad;
         try {
             if (!shown) {
                 wm.addView(view, lp);
@@ -104,17 +159,17 @@ final class CursorOverlay {
         }
         view.setAlpha(1f);
         main.removeCallbacks(hideRunnable);
-        main.postDelayed(hideRunnable, 1800);
+        if (!pinned) main.postDelayed(hideRunnable, 1800);
     }
 
     void hide() {
         main.post(() -> {
-            main.removeCallbacks(hideRunnable);
-            stopMotion();
-            if (!shown || view == null) return;
-            try { wm.removeView(view); } catch (Exception ignored) {}
-            shown = false;
+            if (!pinned) removeNow();
         });
+    }
+
+    void pulse() {
+        tapPulse();
     }
 
     void tapPulse() {

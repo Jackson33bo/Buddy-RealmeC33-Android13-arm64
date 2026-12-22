@@ -153,6 +153,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         marks = new Marks(this);
         bubble = new Bubble(this);
         cursor = new CursorOverlay(this);
+        mouse = new BuddyMouse(this, cursor);
+        panel = new BuddyPanel(this, mouse);
         control = new ControlIndicator(this);
         ChatHub.get(this).addListener(workNotice);
         workNotice.update(); // (clears one left by a process that was killed mid-run)
@@ -175,6 +177,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(cardReceiver, cards, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(cardReceiver, cards);
         bubble.setLocked(getSystemService(KeyguardManager.class).isKeyguardLocked());
+        overlaysLocked(getSystemService(KeyguardManager.class).isKeyguardLocked());
         if (!Prefs.onboarded(this)) main.postDelayed(this::showGuide, 600);
         main.postDelayed(() -> RemoteSession.ensure(this), 4000);
         main.postDelayed(() -> SshServer.ensure(this), 4000);
@@ -184,6 +187,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.postDelayed(() -> {
             if (ScreenCapture.hasSavedConsent()) {
                 CaptureService.start(BuddyService.this);
+            } else {
+                ScreenCapture.noticeLost(BuddyService.this); // it was on before a restart: offer RECONNECT
             }
         }, 3000);
         main.postDelayed(updateCheck, 20_000);
@@ -216,13 +221,16 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) {
                 Background.afterRestart(BuddyService.this); // (it waits for the phone to be unlocked)
                 bubble.setLocked(false);
+                overlaysLocked(false);
                 bubble.replayFace(); // an animated picture plays once each time the phone is unlocked (issue #68)
             } else if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) {
                 bubble.screenOff();
+                overlaysLocked(true);
                 bubble.noticeWaitingCard(); // a card that was on screen when it went dark: its notification now
             } else {
                 boolean locked = getSystemService(KeyguardManager.class).isKeyguardLocked();
                 bubble.setLocked(locked);
+                overlaysLocked(locked);
                 if (!locked) bubble.replayFace(); // (a phone without a lock screen: on is unlocked)
             }
         }
@@ -257,7 +265,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                     keepAwake.update();
                     if (on) {
                         bubble.setLocked(getSystemService(KeyguardManager.class).isKeyguardLocked());
+                        overlaysLocked(getSystemService(KeyguardManager.class).isKeyguardLocked());
                     } else {
+                        overlaysLocked(true);
                         bubble.screenOff();
                         bubble.noticeWaitingCard();
                     }
@@ -532,6 +542,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             getSystemService(android.hardware.display.DisplayManager.class).unregisterDisplayListener(screenListener);
         } catch (Exception ignored) {
         }
+        if (panel != null) panel.remove();
+        if (cursor != null) cursor.setPinned(false);
+        BuddyVision.release();
         RemoteSession.stop();
         SshServer.stop();
         CodexRemote.stop();
@@ -580,6 +593,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (Theme.load(this)) applyTheme();
+        ScreenCapture.onDisplayChanged(this);
+        if (mouse != null) mouse.keepOnScreen();
         if (newConfig.orientation != orientation) {
             orientation = newConfig.orientation;
             main.post(() -> {
@@ -747,6 +762,38 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     Bubble bubble() {
         return bubble;
+    }
+
+    private BuddyMouse mouse;
+    private BuddyPanel panel;
+
+    BuddyMouse mouse() {
+        return mouse;
+    }
+
+    void openPanel() {
+        main.post(() -> {
+            if (panel != null) panel.open();
+        });
+    }
+
+    private void overlaysLocked(boolean locked) {
+        if (cursor != null) cursor.setLocked(locked);
+        if (panel != null) panel.setLocked(locked);
+    }
+
+    /** The bubble and the panel out of the way (of a screenshot or a touch) and back. Never on the main thread. */
+    void setOverlaysAside(boolean on) {
+        main.post(() -> {
+            if (panel != null) panel.setAside(on);
+        });
+        setBubblePassThrough(on);
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_RUNNING_LOW) BuddyVision.release();
     }
 
     CursorOverlay cursor() {
@@ -1181,6 +1228,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     }
 
     void setBubblePassThrough(final boolean on) {
+        if (!on) main.post(() -> {
+            if (panel != null) panel.setAside(false);
+        });
         setBubblePassThrough(on, null);
     }
 
@@ -1195,6 +1245,10 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.post(() -> {
             dimmed[0] = bubble.dimming();
             if (stroke != null) inWay[0] = bubble.blocks(stroke);
+            if (stroke != null && panel != null) {
+                panel.setAside(on);
+                inWay[0] = true;
+            }
             bubble.setPassThrough(on);
             marks.setPassThrough(on);
             done.countDown();

@@ -87,7 +87,7 @@ final class LiveVision {
         main.removeCallbacks(tick);
         // Stop the continuous capture loop and capture indicator when leaving Live mode.
         if (app != null) {
-            try { CaptureService.stop(app); } catch (Exception ignored) {}
+            try { CaptureService.stopUnlessHeld(app); } catch (Exception ignored) {}
         }
         CodexLive.log("live vision: stopped");
     }

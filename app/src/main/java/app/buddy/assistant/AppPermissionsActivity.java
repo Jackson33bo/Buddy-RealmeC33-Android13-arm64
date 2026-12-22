@@ -118,10 +118,17 @@ public class AppPermissionsActivity extends Screen {
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             slp.setMarginStart(dp(this, 8));
             stop.setLayoutParams(slp);
-            stop.setOnClickListener(v -> { ScreenCapture.stop(); CaptureService.stop(this); renderApps(); });
+            stop.setOnClickListener(v -> { CaptureService.stop(this); renderApps(); });
             cap.addView(stop);
         }
         body.addView(cap, gap(8));
+        Button panel = outlinedButton(this, getString(R.string.vp_title), ACCENT_TEXT);
+        panel.setOnClickListener(v -> {
+            BuddyService svc = BuddyService.get();
+            if (svc != null) svc.openPanel();
+            else Toast.makeText(this, R.string.live_vision_needs_permissions, Toast.LENGTH_LONG).show();
+        });
+        body.addView(panel, gap(8));
 
         body.addView(label(getString(R.string.perms_smart_reviewer)), gap(18));
         // a reviewer that isn't signed in is greyed out

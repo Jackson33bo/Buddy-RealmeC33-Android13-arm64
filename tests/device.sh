@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Runs the APK on an Android 13 emulator (google_apis, which also runs arm64 libraries) and works the real panel with
+# adb touches: capture, Vision, Mouse, rotation, a killed process and RECONNECT. Needs adb root and ImageMagick.
+# Usage: tests/device.sh <apk> <output dir>
+set -uo pipefail
+APK=$1
+OUT=$2
+PKG=app.buddy.assistant
+mkdir -p "$OUT"
+FAILS=0
+check() { if [[ $1 == 0 ]]; then echo "RESULT ok   $2"; else echo "RESULT FAIL $2"; FAILS=$((FAILS + 1)); fi; }
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+logs() { adb logcat -d -v brief; }
+# waits up to $2 seconds for a log line matching $1
+await() { for _ in $(seq "$2"); do logs | grep -qE "$1" && return 0; sleep 1; done; return 1; }
+control() { logs | grep -E "control $1 [0-9]+ [0-9]+" | tail -1 | sed -E "s/.*control $1 ([0-9]+) ([0-9]+).*/\1 \2/"; }
+tap() { local at; at=$(control "$1"); [[ -n $at ]] || { echo "no control $1"; return 1; }; adb shell input tap $at; }
+enable_service() {
+  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+  adb shell settings put secure accessibility_enabled 1
+}
+
+adb wait-for-device
+adb root && sleep 3
+adb shell getprop ro.build.version.release
+adb shell getprop ro.product.cpu.abilist
+adb shell wm size 720x1600
+adb shell wm density 320
+adb install -r "$APK"
+check $? "APK installs"
+adb shell appops set $PKG PROJECT_MEDIA allow # the capture consent dialog answers itself
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
+adb shell setprop log.tag.BuddyPanel DEBUG
+adb logcat -G 8M
+adb logcat -c
+enable_service
+sleep 8
+adb shell input keyevent KEYCODE_HOME # (the first-run guide)
+sleep 2
+adb shell am start -W -a android.settings.SETTINGS >/dev/null
+sleep 3
+await "control pill" 20
+check $? "floating panel shows as a pill"
+shot 1-pill
+
+tap pill
+await "control connect" 15
+check $? "panel opens"
+tap connect
+await "BuddyCapture.*state CONNECTED" 20
+check $? "MediaProjection connects"
+adb shell dumpsys activity services $PKG | grep -q "isForeground=true"
+check $? "capture runs as a foreground service"
+sleep 2
+shot 2-connected
+tap minimize; sleep 1; tap pill; sleep 2
+
+tap scan
+await "BuddyVision.*screen: [1-9][0-9]* texts" 60
+check $? "Buddy Vision reads texts on the real screen"
+sleep 1
+shot 3-vision
+logs | grep BuddyVision | tail -3
+sleep 14 # the surface is detached after 10 s without use
+tap minimize; sleep 1; tap pill; sleep 2
+before=$(logs | grep -c "BuddyVision.*screen:")
+tap scan
+for _ in $(seq 60); do [[ $(logs | grep -c "BuddyVision.*screen:") -gt $before ]] && break; sleep 1; done
+logs | grep "BuddyVision.*screen:" | tail -1 | grep -qE "screen: [1-9]"
+check $? "Vision works again after the idle detach"
+
+# Mouse: the pointer starts in the middle; a click from the pad's tap, then a drag
+tap drag; sleep 1
+at=($(control drag))
+pad_x=${at[0]}
+pad_y=$((at[1] - 190))
+adb shell input swipe $pad_x $((pad_y + 40)) $pad_x $((pad_y - 40)) 500
+sleep 1
+tap drag
+await "BuddyMouse.*drag at .* done" 15
+check $? "mouse drag"
+sleep 2
+shot 4-drag
+adb shell input tap $pad_x $pad_y
+await "BuddyMouse.*gesture at .* done" 15
+check $? "mouse click"
+sleep 2
+shot 5-click
+
+# rotation: the capture follows the screen
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put system user_rotation 1
+sleep 4
+shot 6-landscape
+adb shell settings put system user_rotation 0
+sleep 4
+
+# Android ends the projection (IMediaProjectionManager.stopActiveProjection on API 33)
+adb shell service call media_projection 5 >/dev/null
+await "BuddyCapture.*state DISCONNECTED" 15
+check $? "a stopped projection is detected"
+sleep 2
+shot 7-disconnected
+tap minimize; sleep 1; tap pill; sleep 2
+adb logcat -c
+tap minimize; sleep 1; tap pill; sleep 2
+tap connect
+await "BuddyCapture.*state CONNECTED" 20
+check $? "RECONNECT brings capture back"
+shot 8-reconnected
+
+# the process dies: on the way back the panel offers RECONNECT
+logs > "$OUT/logcat-1.txt"
+adb logcat -c
+adb shell "kill \$(pidof $PKG)"
+sleep 5
+enable_service
+await "BuddyCapture.*state DISCONNECTED" 45
+check $? "after a killed process capture reads disconnected"
+sleep 3
+shot 9-after-kill
+
+logs > "$OUT/logcat-2.txt"
+cat "$OUT"/logcat-*.txt | grep -A15 "FATAL EXCEPTION" | head -60
+! cat "$OUT"/logcat-*.txt | grep -qE "FATAL EXCEPTION|Fatal signal"
+check $? "no crashes"
+adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:" | head -2
+grep -hE "Buddy(Capture|Vision|Mouse|Panel)" "$OUT"/logcat-*.txt | grep -v "control " | tail -40
+
+for f in "$OUT"/*.png; do
+  convert "$f" -resize 360x800 -quality 55 "${f%.png}.jpg"
+  echo "SHOT-BEGIN $(basename "${f%.png}")"
+  base64 -w 1000 "${f%.png}.jpg"
+  echo "SHOT-END"
+done
+echo "RESULT failures=$FAILS"
+exit $((FAILS > 0))

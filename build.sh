@@ -25,6 +25,10 @@ if [[ "$ABI" == x86_64 ]]; then NATIVE_BUILD=native/build-x86_64.sh; fi
 if [[ ! -f $SRC/jniLibs/$ABI/libproot.so ]]; then bash "$NATIVE_BUILD"
 elif [[ ! -f $SRC/jniLibs/$ABI/libbuddystt.so ]]; then bash "$NATIVE_BUILD" stt; fi
 if [[ ! -f $SRC/jniLibs/$ABI/libbuddyopencl.so ]]; then bash "$NATIVE_BUILD" clshim; fi
+# Buddy Vision (OpenCV + Tesseract) and its language data
+if [[ ! -f $SRC/jniLibs/$ABI/libbuddyvision.so || ! -f $SRC/assets/tessdata/spa.traineddata ]]; then
+  ABI=$ABI bash native/vision/build.sh
+fi
 
 echo "1/6 Compiling resources"
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"

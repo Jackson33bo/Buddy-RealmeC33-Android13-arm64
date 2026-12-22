@@ -19,6 +19,15 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf binutils cmake tesseract-ocr libtesseract-dev libleptonica-dev libopencv-dev fonts-dejavu-core
+          python3 -m pip install --quiet --break-system-packages Pillow
+
+      - name: Speed tests
+        run: bash tests/run.sh
+
       - name: Install Android SDK packages and NDK
         run: |
           export ANDROID_SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -29,38 +38,70 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           echo "NDK_PATH=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
 
-      - name: Test the speed logic (JVM)
-        run: bash tests/run.sh
+      - name: Cache Buddy Vision's libraries
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/buddy-vision
+          key: vision-arm64-v8a-${{ hashFiles('native/vision/build.sh') }}
 
       - name: Build native libraries for arm64-v8a
         run: |
-          sudo apt-get update && sudo apt-get install -y patchelf binutils
           export ANDROID_NDK_HOME="$NDK_PATH"
           export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
           chmod +x native/build.sh
           bash native/build.sh
+          VISION_CACHE=$HOME/.cache/buddy-vision ABI=arm64-v8a bash native/vision/build.sh
+
+      - name: Buddy Vision tests (same code, on the runner, with the APK's language data)
+        run: |
+          g++ -O2 -std=c++17 -o /tmp/hosttest native/vision/vision.cpp native/vision/hosttest.cpp $(pkg-config --cflags --libs opencv4 tesseract)
+          python3 tests/vision.py /tmp/hosttest app/src/main/assets/tessdata /tmp
 
       - name: Build APK (arm64-v8a, Android 13 compatible)
         run: |
           export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
           export SDK_JAR="$ANDROID_SDK_ROOT/platforms/android-36/android.jar"
-          export ABI=arm64-v8a
-          chmod +x build.sh
           ABI=arm64-v8a bash build.sh
 
-      - name: Verify APK contains arm64-v8a libraries
+      - name: Verify APK contents
         run: |
-          unzip -l build/buddy-release.apk | grep 'lib/arm64-v8a/' || (echo "ERROR: APK missing arm64-v8a libs" && exit 1)
-          echo "arm64-v8a libraries found in APK:"
-          unzip -l build/buddy-release.apk | grep 'lib/arm64-v8a/'
-
-      - name: Copy APK to repository root
-        run: cp build/buddy-release.apk buddy-release.apk
+          for f in lib/arm64-v8a/libbuddyvision.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libproot.so \
+                   assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
+            unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
+          done
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Buddy-RealmeC33-Android13-arm64-APK
-          path: |
-            build/buddy-release.apk
-            buddy-release.apk
+          path: build/buddy-release.apk
+
+  device-test:
+    name: Test on an Android 13 emulator
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Buddy-RealmeC33-Android13-arm64-APK
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update && sudo apt-get install -y imagemagick
+      - name: Run the APK and work the panel
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: bash tests/device.sh apk/buddy-release.apk device-results
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: device-test-results
+          path: device-results

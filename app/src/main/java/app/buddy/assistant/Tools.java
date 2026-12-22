@@ -120,6 +120,19 @@ final class Tools {
                         .put("duration_ms", intProp("How long the drag takes, 50 to 3000 ms (default 300); slower is "
                                 + "more like dragging, faster like flinging")),
                 "x1", "y1", "x2", "y2"));
+        t.put(tool("vision_scan",
+                "Find the texts, buttons and icons on the phone's screen with their coordinates, using on-phone OpenCV "
+                        + "and Tesseract (no AI). Use it for games, canvas or other screens read_screen can't read. "
+                        + "Needs screen capture connected.",
+                props()));
+        t.put(tool("mouse",
+                "Buddy's visible mouse pointer, in screen pixels: move it, click, double_click, long_press, or drag "
+                        + "from (x, y) to (x2, y2) keeping the finger down (drag and drop). Without x and y it acts where "
+                        + "the pointer is.",
+                props().put("action", enumProp("move", "click", "double_click", "long_press", "drag"))
+                        .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))
+                        .put("x2", intProp("drag: end X")).put("y2", intProp("drag: end Y")),
+                "action"));
         t.put(tool("press",
                 "Press one of Android's system buttons: back (leave the current screen or close a dialog or the "
                         + "keyboard), home (go to the home screen), recents (the recent apps list), notifications (pull "
@@ -653,6 +666,7 @@ final class Tools {
         if ("team".equals(name)) return text(Team.tool(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_change".equals(name)) return text(Team.change(svc, McpServer.CALLER_CHAT.get(), a));
         if ("team_start".equals(name)) return text(Team.start(svc, McpServer.CALLER_CHAT.get(), a));
+        if ("mouse".equals(name)) return mouse(a);
         if (name.startsWith("browser_")) { // the background browser: it doesn't need the phone's screen
             svc.onToolActivity(name, false);
             return browser.call(name, a);
@@ -753,6 +767,40 @@ final class Tools {
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
             "find", "routine"));
 
+    /**
+     * The mouse tool: a move only moves the pointer; anything that touches becomes a tap, long press or swipe, so it
+     * passes exactly the checks, approvals and switches those do.
+     */
+    private JSONObject mouse(JSONObject a) throws Exception {
+        String action = a.getString("action");
+        BuddyMouse m = svc.mouse();
+        int x = a.has("x") ? a.getInt("x") : m.x(), y = a.has("y") ? a.getInt("y") : m.y();
+        if (Background.onFor(svc, screenKey())) {
+            if ("move".equals(action)) return text("There is no pointer on the background screen.");
+        } else if ("move".equals(action)) {
+            m.move(x, y);
+            m.save();
+            return text("Pointer at (" + m.x() + ", " + m.y() + ").");
+        }
+        String as;
+        JSONObject to = new JSONObject();
+        switch (action) {
+            case "click": as = "tap"; to.put("x", x).put("y", y); break;
+            case "double_click": as = "tap"; to.put("x", x).put("y", y).put("double", true); break;
+            case "long_press": as = "long_press"; to.put("x", x).put("y", y); break;
+            case "drag":
+                as = "swipe";
+                to.put("x1", x).put("y1", y).put("x2", a.getInt("x2")).put("y2", a.getInt("y2")).put("hold", true)
+                        .put("duration_ms", 600);
+                break;
+            default: throw new IllegalArgumentException("action must be move, click, double_click, long_press or drag");
+        }
+        if (!ToolSwitch.onForCaller(svc, as)) return text("BLOCKED: the user switched off " + as + ".");
+        JSONObject r = call(as, to);
+        if (!Background.onFor(svc, screenKey())) m.move("drag".equals(action) ? a.getInt("x2") : x, "drag".equals(action) ? a.getInt("y2") : y);
+        return r;
+    }
+
     private JSONObject dispatch(String name, JSONObject a) throws Exception {
         switch (name) {
             case "read_screen": return text(readScreen());
@@ -766,6 +814,10 @@ final class Tools {
             case "list_apps": return text(listApps());
             case "open_url": return text(openUrlChecked(a.getString("url")));
             case "screenshot": return screenshot();
+            case "vision_scan":
+                return text(Background.onFor(svc, screenKey())
+                        ? "vision_scan sees the user's real screen, not your background one: use read_screen or screenshot."
+                        : BuddyVision.describe(BuddyVision.scanScreen(svc)));
             case "describe_screen": return text(describeScreen());
             case "wait_for": return text(waitFor(a));
             case "do_steps": return text(doSteps(a.getJSONArray("steps")));
@@ -1137,7 +1189,7 @@ final class Tools {
 
     private static final java.util.Set<String> SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
-            "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine"));
+            "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan"));
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -2628,6 +2680,7 @@ final class Tools {
         String before = beforeAction();
         // a long press: just past the phone's own threshold (which follows the user's accessibility setting)
         boolean ok = gesture(p, longPress ? ViewConfiguration.getLongPressTimeout() + 150 : 40);
+        if (ok && !longPress && a.optBoolean("double")) ok = gesture(p, 40);
         if (ok) svc.pulseCursor();
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
@@ -3125,7 +3178,20 @@ final class Tools {
         p.lineTo(x2, y2);
         long d = Math.max(50, Math.min(3000, a.optLong("duration_ms", 300)));
         String before = beforeAction();
-        boolean ok = gesture(p, d);
+        boolean ok;
+        if (a.optBoolean("hold") && !tap && !background()) { // the mouse's drag and drop
+            svc.setBubblePassThrough(true, p.points);
+            try {
+                svc.autoPauser().ownGesture(ViewConfiguration.getLongPressTimeout() + 150 + d);
+                svc.followCursor(p.points, d);
+                ok = !svc.paused() && BuddyMouse.dragBlocking(svc, x1, y1, x2, y2,
+                        ViewConfiguration.getLongPressTimeout() + 150, d);
+            } finally {
+                svc.setBubblePassThrough(false);
+            }
+        } else {
+            ok = gesture(p, d);
+        }
         return ok ? "Swiped." + afterAction(before, 1000) : "Swipe was cancelled.";
     }
 
