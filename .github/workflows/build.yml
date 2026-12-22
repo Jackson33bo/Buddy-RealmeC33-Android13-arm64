@@ -7,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,9 +21,14 @@ jobs:
           java-version: '17'
 
       - name: Install host tools
+        timeout-minutes: 12
         run: |
-          sudo apt-get update
-          sudo apt-get install -y patchelf binutils cmake tesseract-ocr libtesseract-dev libleptonica-dev libopencv-dev fonts-dejavu-core
+          # a slow mirror or man-db's indexing can stall apt for half an hour
+          echo "set man-db/auto-update false" | sudo debconf-communicate >/dev/null
+          sudo rm -f /var/lib/man-db/auto-update
+          apt="sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60"
+          pkgs="patchelf binutils cmake tesseract-ocr libtesseract-dev libleptonica-dev libopencv-core-dev libopencv-imgproc-dev libopencv-imgcodecs-dev fonts-dejavu-core"
+          for i in 1 2; do $apt update && $apt install -y --no-install-recommends $pkgs && break; sudo dpkg --configure -a; done
           python3 -m pip install --quiet --break-system-packages Pillow
 
       - name: Speed tests
@@ -54,7 +60,7 @@ jobs:
 
       - name: Buddy Vision tests (same code, on the runner, with the APK's language data)
         run: |
-          g++ -O2 -std=c++17 -o /tmp/hosttest native/vision/vision.cpp native/vision/hosttest.cpp $(pkg-config --cflags --libs opencv4 tesseract)
+          g++ -O2 -std=c++17 -o /tmp/hosttest native/vision/vision.cpp native/vision/hosttest.cpp -I/usr/include/opencv4 -lopencv_core -lopencv_imgproc -lopencv_imgcodecs -ltesseract
           python3 tests/vision.py /tmp/hosttest app/src/main/assets/tessdata /tmp
 
       - name: Build APK (arm64-v8a, Android 13 compatible)
@@ -80,6 +86,7 @@ jobs:
     name: Test on an Android 13 emulator
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
