@@ -73,6 +73,42 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     /** Touches on the screen while a card waited for the user (see onScreenTouched). */
     private volatile int cardTouches;
 
+    /** Screen changes, for the tools that wait for an action to take effect (see UiSignal). */
+    final UiSignal ui = new UiSignal();
+    /** Events needed only while an agent acts: what changes inside a window. Off again when it is idle. */
+    private static final int WATCH_TYPES = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+            | AccessibilityEvent.TYPE_VIEW_SCROLLED | AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED
+            | AccessibilityEvent.TYPE_VIEW_FOCUSED | AccessibilityEvent.TYPE_VIEW_SELECTED;
+    private static final long WATCH_IDLE_MS = 30_000, IDLE_NOTIFICATION_TIMEOUT_MS = 200;
+    private final Runnable unwatchUi = () -> setUiWatch(false);
+
+    /** An action is about to start (tool thread): hear about screen changes as they happen. */
+    void watchUi() {
+        final CountDownLatch done = new CountDownLatch(1);
+        main.post(() -> {
+            setUiWatch(true);
+            main.removeCallbacks(unwatchUi);
+            main.postDelayed(unwatchUi, WATCH_IDLE_MS);
+            done.countDown();
+        });
+        try {
+            done.await(500, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private void setUiWatch(boolean on) {
+        android.accessibilityservice.AccessibilityServiceInfo info = getServiceInfo();
+        if (info == null) return;
+        int types = on ? info.eventTypes | WATCH_TYPES : info.eventTypes & ~WATCH_TYPES;
+        long timeout = on ? 0 : IDLE_NOTIFICATION_TIMEOUT_MS;
+        if (types == info.eventTypes && info.notificationTimeout == timeout) return;
+        info.eventTypes = types;
+        info.notificationTimeout = timeout;
+        setServiceInfo(info);
+    }
+
     static BuddyService get() {
         return instance;
     }
@@ -248,6 +284,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        // Buddy's own bubble and cursor moving isn't the app answering
+        CharSequence from = event.getPackageName();
+        if (from == null || !getPackageName().contentEquals(from)) ui.ping();
         if (bubble == null) return;
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) { // only toasts; notifications aren't read here
@@ -718,6 +757,12 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (cursor != null) cursor.showAt(x, y);
     }
 
+    void followCursor(java.util.List<float[]> stroke, long ms) {
+        if (cursor == null || stroke.size() < 2) return;
+        float[] a = stroke.get(0), b = stroke.get(stroke.size() - 1);
+        cursor.follow(a[0], a[1], b[0], b[1], ms);
+    }
+
     void pulseCursor() {
         if (cursor != null) cursor.tapPulse();
     }
@@ -1136,17 +1181,28 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     }
 
     void setBubblePassThrough(final boolean on) {
+        setBubblePassThrough(on, null);
+    }
+
+    /**
+     * stroke: the finger's points, when this is for a gesture. The window manager is only waited for when Buddy's
+     * window is in their way; without points (a screenshot) it always is.
+     */
+    void setBubblePassThrough(final boolean on, final java.util.List<float[]> stroke) {
         final CountDownLatch done = new CountDownLatch(1);
         final boolean[] dimmed = {false};
+        final boolean[] inWay = {true};
         main.post(() -> {
             dimmed[0] = bubble.dimming();
+            if (stroke != null) inWay[0] = bubble.blocks(stroke);
             bubble.setPassThrough(on);
             marks.setPassThrough(on);
             done.countDown();
         });
         try {
             done.await(1, TimeUnit.SECONDS);
-            if (on) Thread.sleep(dimmed[0] ? 350 : 120); // the compact panel's dimming fades out first
+            // the compact panel's dimming fades out first
+            if (on && inWay[0]) Thread.sleep(dimmed[0] ? 350 : 120);
         } catch (InterruptedException ignored) {
         }
     }

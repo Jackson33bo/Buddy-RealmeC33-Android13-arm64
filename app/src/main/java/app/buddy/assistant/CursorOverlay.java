@@ -35,7 +35,47 @@ final class CursorOverlay {
         main.post(() -> showAtMain(x, y));
     }
 
+    /** How long the pointer takes to slide to a new point. The touch doesn't wait for it. */
+    private static final long GLIDE_MS = 150;
+    private android.animation.ValueAnimator motion;
+
+    /** Goes along with a swipe or a scroll: from its first point to its last, in the time the finger takes. */
+    void follow(float fromX, float fromY, float toX, float toY, long ms) {
+        main.post(() -> {
+            stopMotion();
+            place(fromX, fromY);
+            glide(toX, toY, ms);
+        });
+    }
+
     void showAtMain(float x, float y) {
+        stopMotion();
+        // already on screen: slide there; else appear there
+        if (shown) glide(x, y, GLIDE_MS);
+        else place(x, y);
+    }
+
+    private void stopMotion() {
+        if (motion != null) motion.cancel();
+        motion = null;
+    }
+
+    private void glide(float x, float y, long ms) {
+        if (!shown) {
+            place(x, y);
+            return;
+        }
+        final float x0 = lp.x, y0 = lp.y;
+        motion = android.animation.ValueAnimator.ofFloat(0f, 1f);
+        motion.setDuration(ms);
+        motion.addUpdateListener(a -> {
+            float f = (Float) a.getAnimatedValue();
+            place(x0 + (x - x0) * f, y0 + (y - y0) * f);
+        });
+        motion.start();
+    }
+
+    private void place(float x, float y) {
         if (wm == null) return;
         int size = dp(28);
         if (view == null) {
@@ -70,6 +110,7 @@ final class CursorOverlay {
     void hide() {
         main.post(() -> {
             main.removeCallbacks(hideRunnable);
+            stopMotion();
             if (!shown || view == null) return;
             try { wm.removeView(view); } catch (Exception ignored) {}
             shown = false;

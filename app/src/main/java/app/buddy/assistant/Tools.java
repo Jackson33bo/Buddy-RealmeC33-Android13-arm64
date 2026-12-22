@@ -723,6 +723,37 @@ final class Tools {
         if (step != null) svc.showActivity(step, pictureKey());
         if (ACTIONS.contains(name)) svc.runOnMain(() -> svc.marks().clear()); // the screen is about to change
         if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, ruleRun());
+        if (!QUEUED.contains(name)) return dispatch(name, a);
+        // one action at a time on each screen, in the order they came
+        final int screen = display();
+        final java.util.function.BooleanSupplier gone = McpServer.CALLER_GONE.get();
+        String no = queue.acquire(screen, QUEUE_WAIT_MS, () -> {
+            if (svc.bubble() != null && svc.bubble().confirming())
+                return "BLOCKED: a card is waiting for the user's answer. Wait for it; don't touch the screen.";
+            if (gone != null && gone.getAsBoolean()) return "Not done: the call was given up.";
+            return svc.controlRevoked();
+        }, "BUSY: another action is still using the screen. Nothing was done; call " + name + " again.");
+        if (no != null) return text(no);
+        try {
+            // Stop or a pause may have come while this call waited its turn
+            String held = svc.controlRevoked();
+            if (held == null) held = stoppedNow();
+            if (held == null && !background()) held = svc.awaitResume(name);
+            if (held != null) return text(held);
+            svc.watchUi();
+            return dispatch(name, a);
+        } finally {
+            queue.release(screen);
+        }
+    }
+
+    private static final long QUEUE_WAIT_MS = 40_000;
+    private final ActionQueue queue = new ActionQueue();
+    private static final java.util.Set<String> QUEUED = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
+            "find", "routine"));
+
+    private JSONObject dispatch(String name, JSONObject a) throws Exception {
         switch (name) {
             case "read_screen": return text(readScreen());
             case "tap": return text(tap(a, false));
@@ -1709,8 +1740,15 @@ final class Tools {
                                 : !gone.isEmpty() && joined.contains(gone.toLowerCase(Locale.ROOT)) ? "\"" + gone + "\" is still there."
                                 : !app.isEmpty() ? app + " isn't in front (" + frontName() + " is)." : "the screen kept changing.");
             }
-            Thread.sleep(250);
+            awaitEvent(50, 250);
         }
+    }
+
+    /** Until the screen reports a change, between minMs (so a busy screen doesn't spin) and maxMs. */
+    private void awaitEvent(long minMs, long maxMs) throws InterruptedException {
+        long mark = svc.ui.mark();
+        Thread.sleep(minMs);
+        svc.ui.awaitAfter(mark, maxMs - minMs);
     }
 
     /** A step's target as tap and type take it: its element id, its x and y, or the node with its text. */
@@ -1721,6 +1759,16 @@ final class Tools {
         String q = step.optString(key);
         if (q.isEmpty()) return a;
         AccessibilityNodeInfo n = findText(q);
+        // the step before may still be bringing it in
+        for (long until = android.os.SystemClock.elapsedRealtime() + 1500; n == null
+                && android.os.SystemClock.elapsedRealtime() < until && stoppedNow() == null; n = findText(q)) {
+            try {
+                svc.ui.awaitAfter(svc.ui.mark(), 150);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
         if (n == null) throw new IllegalArgumentException("nothing on screen says \"" + q + "\"");
         Rect r = new Rect();
         n.getBoundsInScreen(r);
@@ -1847,7 +1895,12 @@ final class Tools {
                             r = t;
                             break;
                         }
-                        Thread.sleep(300);
+                        for (long until = android.os.SystemClock.elapsedRealtime() + 600; ; ) {
+                            long mark = svc.ui.mark();
+                            AccessibilityNodeInfo f = findFocusedInput();
+                            if ((f != null && f.isFocused()) || android.os.SystemClock.elapsedRealtime() >= until) break;
+                            svc.ui.awaitAfter(mark, 100);
+                        }
                         a.remove("x");
                         a.remove("y");
                     }
@@ -2068,7 +2121,7 @@ final class Tools {
                 String f = frontName();
                 return f == null ? "another app" : f;
             }
-            Thread.sleep(250);
+            awaitEvent(30, 250);
         }
     }
 
@@ -2081,7 +2134,7 @@ final class Tools {
                 String f = frontName();
                 return f == null ? "another app" : f;
             }
-            Thread.sleep(250);
+            awaitEvent(30, 250);
         }
     }
 
@@ -2141,7 +2194,8 @@ final class Tools {
                         : found.size() + " things on the screen say " + what + " (" + of + " when the routine was saved), "
                         + "so Buddy can't tell which one to " + ("target".equals(key) ? "type in" : "tap"));
             }
-            Thread.sleep(300);
+            if (last != null) Thread.sleep(150); // seen once: a moment, to tell that it has stopped sliding
+            else awaitEvent(50, 300);
         }
     }
 
@@ -2572,7 +2626,8 @@ final class Tools {
         p.moveTo(x, y);
         String note = otherButtonNote(n, hit);
         String before = beforeAction();
-        boolean ok = gesture(p, longPress ? 700 : 60);
+        // a long press: just past the phone's own threshold (which follows the user's accessibility setting)
+        boolean ok = gesture(p, longPress ? ViewConfiguration.getLongPressTimeout() + 150 : 40);
         if (ok) svc.pulseCursor();
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
@@ -2589,19 +2644,44 @@ final class Tools {
     /** Call just before an action: forgets older toasts and returns the screen's state for {@link #afterAction}. */
     private String beforeAction() {
         svc.takeToast(0);
-        return screenPrint();
+        String print = screenPrint();
+        actionMark.set(svc.ui.mark());
+        return print;
+    }
+
+    /** UiSignal's count when this thread's last action began. */
+    private final ThreadLocal<Long> actionMark = ThreadLocal.withInitial(() -> 0L);
+
+    /** The screen counts as settled after this long without an event (Android sends content changes every 100 ms). */
+    private static final long QUIET_MS = 200;
+
+    private String afterAction(String before, long waitMs) {
+        return afterAction(before, waitMs, 600);
     }
 
     /**
      * What the agent should know after an action: a toast that showed, or that the screen still reads the same after
-     * waitMs (returning at once when it changes). Empty when the screen simply changed, or when it can't be read.
+     * waitMs. Waits for the accessibility events rather than for a fixed time: it returns when the screen has changed
+     * and then been quiet (at most settleMs more). Empty when the screen simply changed, or when it can't be read.
      */
-    private String afterAction(String before, long waitMs) {
+    private String afterAction(String before, long waitMs, long settleMs) {
         long end = android.os.SystemClock.elapsedRealtime() + waitMs;
+        boolean changed = false;
         try {
-            while (before != null && before.equals(screenPrint()) && svc.peekToast() == null
-                    && android.os.SystemClock.elapsedRealtime() < end) {
-                Thread.sleep(150);
+            if (before == null) {
+                svc.ui.awaitSettled(actionMark.get(), 400, QUIET_MS, settleMs);
+            } else {
+                while (svc.peekToast() == null) {
+                    long mark = svc.ui.mark();
+                    if (!before.equals(screenPrint())) {
+                        changed = true;
+                        break;
+                    }
+                    long left = end - android.os.SystemClock.elapsedRealtime();
+                    if (left <= 0) break;
+                    svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
+                }
+                if (changed) svc.ui.awaitQuiet(QUIET_MS, settleMs);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -2609,7 +2689,7 @@ final class Tools {
         }
         String toast = svc.takeToast(TOAST_FRESH_MS);
         if (toast != null) return " A toast showed: \"" + clip(toast) + "\".";
-        if (before == null || !before.equals(screenPrint())) return "";
+        if (before == null || changed || !before.equals(screenPrint())) return "";
         return " " + NOTHING_CHANGED + ": the screen reads the same as before. It may have missed, the app may be slow, or it "
                 + "draws something Buddy can't read. Look with read_screen or screenshot before trying again, and try "
                 + "something different rather than repeating this.";
@@ -2674,8 +2754,6 @@ final class Tools {
         String app = frontName();
         Guard.remember(svc, label, pkg, app);
         if (!ruleRun() && Guard.listed(svc, "allow", label, pkg)) return null; // the user said: never ask for this one
-        AccessibilityNodeInfo field = findFocusedInput();
-        CharSequence draft = field == null || field.isShowingHintText() ? null : field.getText();
         String what = "Tap “" + (label == null ? "this" : label) + "”"; // for the agent and the reviewer
         java.util.function.Function<String, String> card = in -> tapCard(label, in); // the same, on the user's card
         boolean userAsks = Guard.listed(svc, "ask", label, pkg);
@@ -2684,6 +2762,9 @@ final class Tools {
         // the run rule covers a button that only sends, and not one the user listed as always asking
         boolean byRule = !userAsks && Guard.sends(svc, target)
                 && (hit == null || Guard.riskyLabel(hit) == null || Guard.sends(svc, hit)) && Guard.runRule(svc, pkg);
+        if (!ask && !"smart".equals(mode)) return null;
+        AccessibilityNodeInfo field = findFocusedInput(); // (walks the screen: only when its text is shown to someone)
+        CharSequence draft = field == null || field.isShowingHintText() ? null : field.getText();
         if (ask) {
             boolean send = Guard.sends(svc, target) || (hit != null && Guard.sends(svc, hit));
             // what an OK given only for sending isn't spent on: a button whose own word pays, buys, deletes… Not a
@@ -2692,7 +2773,6 @@ final class Tools {
             boolean other = !send && (Guard.otherRisk(target) || Guard.otherRisk(hit));
             return guardAction(what, card, draft == null ? null : draft.toString(), send, byRule, other);
         }
-        if (!"smart".equals(mode)) return null;
         return review(what, card, target, draft == null ? null : draft.toString(),
                 () -> Guard.runRule(svc, str(target.getPackageName())));
     }
@@ -2855,11 +2935,9 @@ final class Tools {
         String result;
         if (!text.isEmpty() && !target.isPassword() && inWeb(target) && paste(target, cur, text, a.optBoolean("append"))) {
             result = "Typed " + text.length() + " characters (pasted, as this is a web page; the clipboard now holds them).";
-            Thread.sleep(300);
-            target.refresh();
-            CharSequence now = target.isShowingHintText() ? "" : target.getText();
-            String got = now == null ? "" : now.toString();
-            if (!got.replaceAll("\\s+", " ").trim().equals(value.replaceAll("\\s+", " ").trim())) {
+            // (150 ms at least: an editor that keeps its own copy needs that long to put it back)
+            String got = awaitText(target, value, 150, 400);
+            if (!sameText(got, value)) {
                 result += " The field now reads “" + ChatHub.clip(got, 200) + "”: check it with read_screen.";
             }
         } else {
@@ -2875,19 +2953,11 @@ final class Tools {
                 result = "Typed " + text.length() + " characters.";
             }
             if (!target.isPassword()) { // some fields take the text and then change or drop it
-                Thread.sleep(150);
-                target.refresh();
-                CharSequence now = target.isShowingHintText() ? "" : target.getText();
-                String got = now == null ? "" : now.toString();
-                if (!got.replaceAll("\\s+", " ").trim().equals(value.replaceAll("\\s+", " ").trim())) {
+                String got = awaitText(target, value, 60, 300);
+                if (!sameText(got, value)) {
                     // One more try through the IME if accessibility set nothing.
-                    if (got.isEmpty() && !value.isEmpty() && imeWrite(target, value)) {
-                        Thread.sleep(150);
-                        target.refresh();
-                        now = target.isShowingHintText() ? "" : target.getText();
-                        got = now == null ? "" : now.toString();
-                    }
-                    if (!got.replaceAll("\\s+", " ").trim().equals(value.replaceAll("\\s+", " ").trim())) {
+                    if (got.isEmpty() && !value.isEmpty() && imeWrite(target, value)) got = awaitText(target, value, 60, 300);
+                    if (!sameText(got, value)) {
                         result += " The field now reads “" + ChatHub.clip(got, 200) + "”: check it with read_screen.";
                     }
                 }
@@ -2918,12 +2988,30 @@ final class Tools {
                     : "hard".equals(mode) ? guardAction("Press Enter to send", card, text, send, byRule.getAsBoolean())
                     : "smart".equals(mode) ? review("Press Enter to send", card, target, text, byRule) : null;
             if (blocked != null) return result + " Not sent: " + blocked;
-            Thread.sleep(150);
+            svc.ui.awaitQuiet(60, 150); // suggestions and the send button catch up with the text
             boolean sent = target.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_IME_ENTER.getId());
             if (sent) used(target.getPackageName());
             result += sent ? " Pressed enter." : " Enter action not supported here; tap the send button instead.";
         }
         return result;
+    }
+
+    /** The field's text, once it is what was typed (not before minMs) or else after maxMs. */
+    private String awaitText(AccessibilityNodeInfo target, String want, long minMs, long maxMs) throws InterruptedException {
+        long start = android.os.SystemClock.elapsedRealtime();
+        Thread.sleep(minMs);
+        while (true) {
+            long mark = svc.ui.mark();
+            target.refresh();
+            CharSequence now = target.isShowingHintText() ? "" : target.getText();
+            String got = now == null ? "" : now.toString();
+            if (sameText(got, want) || android.os.SystemClock.elapsedRealtime() - start >= maxMs) return got;
+            svc.ui.awaitAfter(mark, 40);
+        }
+    }
+
+    private static boolean sameText(String a, String b) {
+        return a.replaceAll("\\s+", " ").trim().equals(b.replaceAll("\\s+", " ").trim());
     }
 
     /** Is the node part of a web page (Chrome, an app's WebView)? */
@@ -2972,6 +3060,7 @@ final class Tools {
     /** The focused text field, or the only visible text field when nothing has focus. */
     private AccessibilityNodeInfo findFocusedInput() {
         List<AccessibilityNodeInfo> editable = new ArrayList<>();
+        List<AccessibilityNodeInfo> roots = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
             if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY
                     || w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
@@ -2979,8 +3068,9 @@ final class Tools {
             if (root == null) continue;
             AccessibilityNodeInfo f = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
             if (f != null && f.isEditable()) return f;
-            collectEditable(root, editable);
+            roots.add(root);
         }
+        for (AccessibilityNodeInfo root : roots) collectEditable(root, editable);
         return editable.size() == 1 ? editable.get(0) : null;
     }
 
@@ -3017,9 +3107,8 @@ final class Tools {
         p.lineTo(xy[2], xy[3]);
         String before = beforeAction();
         boolean ok = gesture(p, 350);
-        Thread.sleep(400);
         if (!ok) return "Scroll was cancelled.";
-        String after = afterAction(before, 500);
+        String after = afterAction(before, 900, 1200); // (quiet comes when the fling has stopped)
         return "Scrolled " + dir + "." + (after.isEmpty() ? " Call read_screen to see the new content."
                 : after.contains(NOTHING_CHANGED) ? " " + NOTHING_CHANGED + ": this is probably the end of the list, or that spot doesn't scroll." : after);
     }
@@ -3071,13 +3160,22 @@ final class Tools {
         }
     }
 
+    private static android.os.Handler gestures;
+
+    private static synchronized android.os.Handler gestureHandler() {
+        if (gestures == null) {
+            android.os.HandlerThread t = new android.os.HandlerThread("buddy-gestures");
+            t.start();
+            gestures = new android.os.Handler(t.getLooper());
+        }
+        return gestures;
+    }
+
     private boolean gesture(Stroke path, long durationMs) throws InterruptedException {
         if (background()) { // the helper touches the chat's display; nothing of the real screen is in the way
-            boolean ok = Background.gesture(svc, screenKey(), path.points, durationMs);
-            Thread.sleep(250);
-            return ok;
+            return Background.gesture(svc, screenKey(), path.points, durationMs);
         }
-        svc.setBubblePassThrough(true);
+        svc.setBubblePassThrough(true, path.points);
         try {
             final CountDownLatch done = new CountDownLatch(1);
             final boolean[] ok = {false};
@@ -3085,6 +3183,7 @@ final class Tools {
                     .addStroke(new GestureDescription.StrokeDescription(path, 0, durationMs)).build();
             if (svc.paused()) return false; // the user took the phone since this call began
             svc.autoPauser().ownGesture(durationMs); // Buddy's own touch: not the user taking the phone
+            svc.followCursor(path.points, durationMs);
             boolean dispatched = svc.dispatchGesture(g, new AccessibilityService.GestureResultCallback() {
                 @Override
                 public void onCompleted(GestureDescription d) {
@@ -3096,10 +3195,9 @@ final class Tools {
                 public void onCancelled(GestureDescription d) {
                     done.countDown();
                 }
-            }, svc.mainHandler());
+            }, gestureHandler()); // not the main thread: a busy UI doesn't delay the answer
             if (!dispatched) return false;
             done.await(durationMs + 3000, TimeUnit.MILLISECONDS);
-            Thread.sleep(250);
             return ok[0];
         } finally {
             svc.setBubblePassThrough(false);
@@ -3113,11 +3211,10 @@ final class Tools {
             String before = beforeAction();
             try {
                 Background.call(svc, "key\t" + screenKey() + "\t" + android.view.KeyEvent.KEYCODE_BACK);
-                Thread.sleep(500);
             } catch (Exception e) {
                 return "Could not press back: " + e.getMessage();
             }
-            return "Pressed back." + afterAction(before, 500);
+            return "Pressed back." + afterAction(before, 1000, 800);
         }
         int action;
         switch (button) {
@@ -3129,12 +3226,23 @@ final class Tools {
             default: throw new IllegalArgumentException("Unknown button " + button);
         }
         String before = "back".equals(button) ? beforeAction() : null;
+        actionMark.set(svc.ui.mark());
         boolean ok = svc.performGlobalAction(action);
-        try {
-            Thread.sleep(500);
-        } catch (InterruptedException ignored) {
+        return ok ? "Pressed " + button + "." + afterAction(before, 1000, 800) : "Could not press " + button + ".";
+    }
+
+    private final java.util.Map<String, String> appNames = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A launcher entry's name; reading it opens the app's resources, so it is kept until the app or language changes. */
+    private String appName(PackageManager pm, ResolveInfo ri) {
+        String key = ri.activityInfo.packageName + '/' + ri.activityInfo.name + '/'
+                + ri.activityInfo.applicationInfo.sourceDir + '/' + Locale.getDefault();
+        String name = appNames.get(key);
+        if (name == null) {
+            name = String.valueOf(ri.loadLabel(pm));
+            appNames.put(key, name);
         }
-        return ok ? "Pressed " + button + "." + afterAction(before, 500) : "Could not press " + button + ".";
+        return name;
     }
 
     private List<ResolveInfo> launchables() {
@@ -3213,7 +3321,7 @@ final class Tools {
         int bestScore = 0;
         for (ResolveInfo ri : launchables()) {
             String pkg = ri.activityInfo.packageName;
-            String label = String.valueOf(ri.loadLabel(pm));
+            String label = appName(pm, ri);
             String l = label.toLowerCase(Locale.ROOT);
             int score = pkg.equalsIgnoreCase(q) ? 4 : l.equals(q) ? 3 : l.startsWith(q) ? 2 : l.contains(q) ? 1 : 0;
             if (score == 0 || score < bestScore) continue;
@@ -3257,8 +3365,23 @@ final class Tools {
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         svc.startActivity(launch);
-        Thread.sleep(1500);
+        awaitOpened(best);
         return "Opened " + bestLabel + " (" + best + "). Call read_screen to see it.";
+    }
+
+    /**
+     * Waits for the app just started to be in front, drawn and quiet: a fraction of a second for one already running,
+     * up to 4 s for a cold start on a slow phone. The floor of 500 ms keeps a splash screen from passing for the app.
+     */
+    private void awaitOpened(String pkg) throws InterruptedException {
+        long start = android.os.SystemClock.elapsedRealtime();
+        while (android.os.SystemClock.elapsedRealtime() - start < 4000) {
+            long mark = svc.ui.mark();
+            if (pkg.equals(svc.foregroundPkg())) break;
+            svc.ui.awaitAfter(mark, 150);
+        }
+        Thread.sleep(Math.max(0, 500 - (android.os.SystemClock.elapsedRealtime() - start)));
+        svc.ui.awaitQuiet(350, 1000);
     }
 
     private long installedVersion(String pkg) {
@@ -3675,7 +3798,7 @@ final class Tools {
         PackageManager pm = svc.getPackageManager();
         List<String> lines = new ArrayList<>();
         for (ResolveInfo ri : launchables()) {
-            lines.add(ri.loadLabel(pm) + " — " + ri.activityInfo.packageName);
+            lines.add(appName(pm, ri) + " — " + ri.activityInfo.packageName);
         }
         Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
         StringBuilder sb = new StringBuilder();
@@ -3699,8 +3822,13 @@ final class Tools {
             Thread.sleep(1500);
             return "Opened " + url + " on " + (Background.outside(screenKey()) ? "your" : "this chat's") + " background screen. Call read_screen to see it.";
         }
+        long mark = svc.ui.mark();
         svc.startActivity(i);
-        Thread.sleep(1500);
+        // which app answers isn't known for sure (a chooser, a redirect): the screen changing, then staying quiet
+        long start = android.os.SystemClock.elapsedRealtime();
+        svc.ui.awaitAfter(mark, 1500);
+        Thread.sleep(Math.max(0, 600 - (android.os.SystemClock.elapsedRealtime() - start)));
+        svc.ui.awaitQuiet(400, 1900);
         return "Opened " + url + ". Call read_screen to see it.";
     }
 

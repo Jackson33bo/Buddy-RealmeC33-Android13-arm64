@@ -1568,6 +1568,17 @@ final class Bubble implements ChatHub.Listener {
     }
 
     /** Make the overlay invisible and untouchable while a gesture or screenshot runs. */
+    /** Could Buddy's window take a touch along these points? (main thread) */
+    boolean blocks(java.util.List<float[]> stroke) {
+        if (root == null || !root.isAttachedToWindow() || dimming() || root.getWidth() <= 0) return true;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        int m = dp(12);
+        android.graphics.RectF r = new android.graphics.RectF(at[0] - m, at[1] - m,
+                at[0] + root.getWidth() + m, at[1] + root.getHeight() + m);
+        return StrokeHit.crosses(stroke, r.left, r.top, r.right, r.bottom);
+    }
+
     void setPassThrough(boolean on) {
         if (passThrough == on) return;
         passThrough = on;

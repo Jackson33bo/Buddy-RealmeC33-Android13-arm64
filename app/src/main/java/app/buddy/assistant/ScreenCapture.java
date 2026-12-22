@@ -163,6 +163,15 @@ final class ScreenCapture {
      * continuous/live vision to save memory and battery; 0 keeps the capture resolution.
      */
     static byte[] captureJpeg(int quality, int maxShort) {
+        return captureJpeg(quality, maxShort, null);
+    }
+
+    /** Sees a frame's raw pixels first; false: not worth encoding. */
+    interface FrameFilter {
+        boolean accept(ByteBuffer pixels, int width, int height, int pixelStride, int rowStride);
+    }
+
+    static byte[] captureJpeg(int quality, int maxShort, FrameFilter filter) {
         ImageReader ir;
         int w;
         int h;
@@ -186,6 +195,7 @@ final class ScreenCapture {
             ByteBuffer buffer = planes[0].getBuffer();
             int pixelStride = planes[0].getPixelStride();
             int rowStride = planes[0].getRowStride();
+            if (filter != null && !filter.accept(buffer, w, h, pixelStride, rowStride)) return null;
             int rowPadding = rowStride - pixelStride * w;
             int bmpWidth = w + rowPadding / Math.max(1, pixelStride);
             Bitmap bmp = Bitmap.createBitmap(bmpWidth, h, Bitmap.Config.ARGB_8888);

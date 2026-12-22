@@ -23,8 +23,6 @@ final class LiveVision {
     private static final int MAX_SHORT = 720;
     private static final int JPEG_QUALITY = 55;
     private static final long MIN_GAP_MS = 350;
-    /** Minimum change score (0..255 avg abs diff over sampled bytes) to consider frame relevant. */
-    private static final int CHANGE_THRESHOLD = 8;
     /** Force-refresh a frame for the AI at least this often, even if "unchanged". */
     private static final long FORCE_FRAME_MS = 8000;
 
@@ -108,6 +106,8 @@ final class LiveVision {
 
     /** A short hybrid-vision description for the model, including screen size for coordinate mapping. */
     static String describe() {
+        if (!active()) return null;
+        String acc = accessibilityContext();
         synchronized (LOCK) {
             if (!active) return null;
             int sw = ScreenCapture.width();
@@ -115,7 +115,6 @@ final class LiveVision {
             if (sw <= 0 || sh <= 0) { sw = frameW; sh = frameH; }
             String size = (sw > 0 && sh > 0) ? (sw + "x" + sh + " px") : "unknown size";
             long age = frameAt > 0 ? Math.max(0, SystemClock.elapsedRealtime() - frameAt) : -1;
-            String acc = accessibilityContext();
             StringBuilder b = new StringBuilder();
             b.append("Live hybrid vision is active (real screen ").append(size).append(").");
             b.append(" Source A: periodic MediaProjection capture (every 500ms, analyzed only when visual changes are relevant).");
@@ -175,17 +174,21 @@ final class LiveVision {
             try {
                 if (!ScreenCapture.hasPermission()) ScreenCapture.ensureStarted(app);
                 if (!ScreenCapture.hasPermission()) return;
-                byte[] jpg = ScreenCapture.captureJpeg(JPEG_QUALITY, MAX_SHORT);
+                if (!BuddyService.screenOn(app)) return; // a dark screen has nothing to see
+                final byte[][] sig = {null};
+                final boolean[] state = {false, false}; // changed, force
+                // decided on the raw pixels: an unchanged frame is never turned into a bitmap or a JPEG
+                byte[] jpg = ScreenCapture.captureJpeg(JPEG_QUALITY, MAX_SHORT, (pixels, w, h, pixelStride, rowStride) -> {
+                    sig[0] = FrameDiff.sample(pixels, w, h, pixelStride, rowStride);
+                    synchronized (LOCK) {
+                        state[0] = FrameDiff.changed(lastSignature, sig[0]);
+                        state[1] = (now - lastMeaningfulAt) > FORCE_FRAME_MS || frameFile == null;
+                    }
+                    return state[0] || state[1];
+                });
                 if (jpg == null || jpg.length == 0) return;
-
-                byte[] sig = signature(jpg);
-                boolean changed;
-                boolean force;
-                synchronized (LOCK) {
-                    changed = isChangedLocked(sig);
-                    force = (now - lastMeaningfulAt) > FORCE_FRAME_MS || frameFile == null;
-                }
-                if (!changed && !force) return; // no relevant visual change: don't update frame sent to AI
+                boolean changed = state[0];
+                boolean force = state[1];
 
                 File dir = new File(app.getCacheDir(), "live_vision");
                 if (!dir.isDirectory()) dir.mkdirs();
@@ -199,7 +202,7 @@ final class LiveVision {
                     frameW = ScreenCapture.width();
                     frameH = ScreenCapture.height();
                     frameAt = SystemClock.elapsedRealtime();
-                    lastSignature = sig;
+                    lastSignature = sig[0];
                     if (changed || force) lastMeaningfulAt = frameAt;
                     sw = frameW;
                     sh = frameH;
@@ -216,36 +219,6 @@ final class LiveVision {
                 scheduleNext();
             }
         });
-    }
-
-    private static boolean isChangedLocked(byte[] sig) {
-        if (sig == null) return true;
-        if (lastSignature == null || lastSignature.length != sig.length) return true;
-        long diff = 0;
-        for (int i = 0; i < sig.length; i++) {
-            int a = lastSignature[i] & 0xff;
-            int b = sig[i] & 0xff;
-            diff += Math.abs(a - b);
-        }
-        int avg = (int) (diff / Math.max(1, sig.length));
-        return avg >= CHANGE_THRESHOLD;
-    }
-
-    /** Small sampled signature for cheap change detection (not a cryptographic hash). */
-    private static byte[] signature(byte[] jpg) {
-        if (jpg == null || jpg.length == 0) return null;
-        final int n = 96;
-        byte[] sig = new byte[n + 4];
-        int len = jpg.length;
-        sig[0] = (byte) (len & 0xff);
-        sig[1] = (byte) ((len >>> 8) & 0xff);
-        sig[2] = (byte) ((len >>> 16) & 0xff);
-        sig[3] = (byte) ((len >>> 24) & 0xff);
-        for (int i = 0; i < n; i++) {
-            int idx = (int) ((long) i * (len - 1) / Math.max(1, n - 1));
-            sig[i + 4] = jpg[idx];
-        }
-        return sig;
     }
 
     /** Lightweight accessibility context (no heavy dump) to combine with visual capture. */
