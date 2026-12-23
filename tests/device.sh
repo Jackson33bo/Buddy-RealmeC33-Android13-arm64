@@ -156,8 +156,21 @@ if [[ -n ${TEST_EYE:-} ]]; then
   adb shell am start -n $PKG/.VisionCheckActivity --ez download true >/dev/null
   await "BuddyEye.*check download: installed" 600
   check $? "the app downloads and verifies the local vision model"
-  await "BuddyEye.*check done" 180
+  # memory while the model loads and answers: the highest of many readings
+  peak=0
+  for _ in $(seq 360); do
+    now=$(adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:" | head -1 | grep -oE "[0-9]+" | head -1)
+    (( ${now:-0} > peak )) && peak=$now
+    logs | grep -qE "BuddyEye.*check done" && break
+    sleep 0.5
+  done
+  echo "RESULT info peak memory during screen analysis: $peak KB PSS"
+  await "BuddyEye.*check done" 30
   check $? "screen analysis finishes"
+  sleep 10
+  echo "RESULT info memory 10 s after, model still loaded: $(pss) KB"
+  sleep 100
+  echo "RESULT info memory after the model is freed: $(pss) KB"
   logs | grep -E "BuddyEye|BuddyFlorence|BuddyNanoDet" | cut -c1-400
   logs | grep -qE "BuddyEye.*check: Visual description \[Florence-2"
   check $? "Florence-2 describes the screen on the device"
