@@ -857,7 +857,9 @@ final class Account {
             + " /usr/local/bin/opencode /usr/local/bin/opencode2 2>/dev/null; done;";
 
     /** npm also fetches OpenCode's glibc build; Buddy's Alpine only runs the musl one, so drop the other (~200 MB). */
-    private static final String OC_GLIBC = " rm -rf /usr/local/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-arm64;";
+    private static final String OC_PKGS = "/usr/local/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-";
+    private static final String OC_GLIBC = " rm -rf " + OC_PKGS + Arch.NPM
+            + (Arch.X86_64 ? " " + OC_PKGS + "x64-baseline" : "") + ";";
 
     private static final String AGY_BIN = "/root/.local/bin/agy";
     private static volatile boolean agyModelsBusy;
@@ -938,7 +940,8 @@ final class Account {
      * runs on Node. Then the executable (~200 MB) and the other unpacked versions (~250 MB each) go.
      */
     private static final String COPILOT_UNPACK = " g=$(npm root -g)/@github; v=$(jq -r .version $g/copilot/package.json 2>/dev/null);"
-            + " p=/root/.cache/copilot/pkg/linuxmusl-arm64; e=$g/copilot/node_modules/@github/copilot-linuxmusl-arm64/copilot;"
+            + " p=/root/.cache/copilot/pkg/linuxmusl-" + Arch.NPM + ";"
+            + " e=$g/copilot/node_modules/@github/copilot-linuxmusl-" + Arch.NPM + "/copilot;"
             + " [ -f $p/$v/.extraction-complete ] || (cd /tmp && $e help >/dev/null 2>&1);"
             + " if [ -n \"$v\" ] && [ -f $p/$v/.extraction-complete ]; then"
             + " mkdir -p /root/.local/bin && ln -sf /root/bin/buddy-copilot " + COPILOT_BIN + ";"
@@ -1001,7 +1004,7 @@ final class Account {
                     // npm's latest, when it isn't the one unpacked already; the unpacked one keeps working if this fails
                     o = Linux.exec(app, ": >/tmp/npm.log; v=$(npm view @github/copilot version 2>>/tmp/npm.log);"
                             + " [ -n \"$v\" ] || { tail -3 /tmp/npm.log; exit 0; };"
-                            + " if [ ! -f /root/.cache/copilot/pkg/linuxmusl-arm64/$v/.extraction-complete ]; then"
+                            + " if [ ! -f /root/.cache/copilot/pkg/linuxmusl-" + Arch.NPM + "/$v/.extraction-complete ]; then"
                             + COPILOT_REMOVE + " npm install -g @github/copilot@$v >>/tmp/npm.log 2>&1;" + COPILOT_UNPACK + " fi;"
                             + " tail -3 /tmp/npm.log; echo VER=$(" + COPILOT_BIN + " --version)", 1800);
                 } else if (opencode()) {
@@ -1011,7 +1014,9 @@ final class Account {
                     o = Linux.exec(app, ": >/tmp/npm.log; v=$(npm view @opencode/cli version 2>>/tmp/npm.log);"
                             + " [ -n \"$v\" ] || { tail -3 /tmp/npm.log; exit 0; };"
                             + " if [ \"$(opencode --version 2>/dev/null | grep -oE '[0-9]+[.][0-9]+[.][0-9]+' | head -1)\" != \"$v\" ]; then"
-                            + " npm cache add @opencode/cli@$v @opencode/cli-linux-arm64-musl@$v >>/tmp/npm.log 2>&1"
+                            + " npm cache add @opencode/cli@$v @opencode/cli-linux-" + Arch.NPM + "-musl@$v"
+                            // x86 processors without AVX2 run the "baseline" build (OpenCode's installer picks it)
+                            + (Arch.X86_64 ? " @opencode/cli-linux-x64-baseline-musl@$v" : "") + " >>/tmp/npm.log 2>&1"
                             + " || { tail -3 /tmp/npm.log; exit 0; };" + OC_REMOVE
                             + " npm install -g @opencode/cli@$v >>/tmp/npm.log 2>&1; fi;"
                             + OC_GLIBC + " tail -3 /tmp/npm.log; echo VER=$(opencode --version)", 1800);

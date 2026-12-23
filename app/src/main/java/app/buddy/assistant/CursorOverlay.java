@@ -14,13 +14,15 @@ import android.view.View;
 import android.view.WindowManager;
 
 /**
- * A simple mouse-like cursor overlay (purple/blue gradient, no border/ornaments).
+ * A mouse-like cursor overlay: a symmetric, swept arrow in cyan and violet with a glow.
  * Buddy moves it to show where it is interacting on screen.
  */
 final class CursorOverlay {
     private final Context ctx;
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());
+    private static final int SIZE = 36; // the window, in dp
+    private static final int TIP = 6; // the arrow's tip from the window's left and top, in dp: room for the glow
     private WindowManager.LayoutParams lp;
     private CursorView view;
     private boolean shown;
@@ -41,8 +43,8 @@ final class CursorOverlay {
     /** Where the pointer's window is, or null when it isn't shown. */
     android.graphics.Rect bounds() {
         if (!shown) return null;
-        int size = dp(28);
-        return new android.graphics.Rect(Math.round(px), Math.round(py), Math.round(px) + size, Math.round(py) + size + dp(6));
+        int left = Math.round(px) - dp(TIP), top = Math.round(py) - dp(TIP);
+        return new android.graphics.Rect(left, top, left + dp(SIZE), top + dp(SIZE));
     }
 
     /** Moves the pointer; it appears only if pinned or already shown. */
@@ -141,11 +143,11 @@ final class CursorOverlay {
         px = x;
         py = y;
         if (wm == null || locked) return;
-        int size = dp(28);
+        int size = dp(SIZE);
         if (view == null) {
             view = new CursorView(ctx);
             lp = new WindowManager.LayoutParams(
-                    size, size + dp(6),
+                    size, size,
                     WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                             | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
@@ -157,7 +159,7 @@ final class CursorOverlay {
             lp.setFitInsetsTypes(0);
             lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         }
-        int pad = Math.round(size * 0.06f); // the arrow's tip sits this far inside its window
+        int pad = dp(TIP); // the arrow's tip sits this far inside its window
         lp.x = Math.round(x) - pad;
         lp.y = Math.round(y) - pad;
         try {
@@ -189,6 +191,8 @@ final class CursorOverlay {
         main.post(() -> {
             if (view == null || !shown) return;
             view.animate().cancel();
+            view.setPivotX(dp(TIP)); // shrink around the tip, so it stays on the point being clicked
+            view.setPivotY(dp(TIP));
             view.setScaleX(0.82f);
             view.setScaleY(0.82f);
             view.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
@@ -201,8 +205,12 @@ final class CursorOverlay {
     }
 
     static final class CursorView extends View {
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
+        private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint edge = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path arrow = new Path();
+        private final Path spine = new Path();
 
         CursorView(Context context) {
             super(context);
@@ -212,38 +220,40 @@ final class CursorOverlay {
         @Override
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
-            path.reset();
-            // Normal pointer arrow shape (tip at top-left)
-            float pad = w * 0.06f;
-            float left = pad;
-            float top = pad;
-            float right = w * 0.78f;
-            float bottom = h * 0.82f;
-            float midX = w * 0.40f;
-            float midY = h * 0.62f;
-            float tailLeft = w * 0.34f;
-            float tailRight = w * 0.52f;
-            float tailBottom = h - pad;
+            float u = w / (float) SIZE; // one dp
+            float t = TIP * u;
+            // Symmetric about the diagonal through the tip: two equal wings and a notch between them.
+            arrow.reset();
+            arrow.moveTo(t, t);
+            arrow.lineTo(t + 6.5f * u, t + 24f * u);
+            arrow.lineTo(t + 11f * u, t + 11f * u);
+            arrow.lineTo(t + 24f * u, t + 6.5f * u);
+            arrow.close();
+            spine.reset();
+            spine.moveTo(t + 3.5f * u, t + 3.5f * u);
+            spine.lineTo(t + 9f * u, t + 9f * u);
 
-            path.moveTo(left, top);
-            path.lineTo(left, bottom);
-            path.lineTo(midX, midY);
-            path.lineTo(tailLeft, tailBottom);
-            path.lineTo(tailRight, tailBottom * 0.98f);
-            path.lineTo(midX + (tailRight - tailLeft) * 0.55f, midY - h * 0.03f);
-            path.lineTo(right, midY - h * 0.03f);
-            path.close();
-
-            paint.setStyle(Paint.Style.FILL);
-            paint.setShader(new LinearGradient(0, 0, w, h,
-                    0xFF7C4DFF, 0xFF00B0FF, Shader.TileMode.CLAMP)); // purple -> blue
-            // No stroke/border on purpose.
+            glow.setColor(0xFF00E5FF);
+            glow.setShadowLayer(4.5f * u, 0, 0, 0xFF00E5FF);
+            fill.setShader(new LinearGradient(t, t, t + 18f * u, t + 18f * u,
+                    new int[]{0xFF18FFFF, 0xFF2979FF, 0xFFAA00FF}, null, Shader.TileMode.CLAMP));
+            edge.setStyle(Paint.Style.STROKE);
+            edge.setStrokeJoin(Paint.Join.ROUND);
+            edge.setStrokeWidth(1.4f * u);
+            edge.setColor(0xFFF2FDFF); // a light rim: visible on dark screens, the glow and gradient on light ones
+            core.setStyle(Paint.Style.STROKE);
+            core.setStrokeCap(Paint.Cap.ROUND);
+            core.setStrokeWidth(1.6f * u);
+            core.setColor(0xE6FFFFFF);
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            canvas.drawPath(path, paint);
+            canvas.drawPath(arrow, glow);
+            canvas.drawPath(arrow, fill);
+            canvas.drawPath(arrow, edge);
+            canvas.drawPath(spine, core);
         }
     }
 }
