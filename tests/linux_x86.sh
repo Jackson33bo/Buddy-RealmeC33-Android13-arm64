@@ -17,7 +17,8 @@ adb shell "chmod 755 $D/lib/*; cd $D/root && tar -xzf ../alpine.tgz"
 cat > "$w/t.sh" <<'IN'
 set -e
 printf 'nameserver 8.8.8.8\nnameserver 1.1.1.1\n' > /etc/resolv.conf
-apk add -q bash curl libgcc libstdc++ ripgrep git ca-certificates nodejs npm
+# (the emulator's network is flaky in its first minutes)
+for i in 1 2 3 4 5 6; do apk add -q bash curl libgcc libstdc++ ripgrep git ca-certificates nodejs npm && break; [ $i = 6 ] && exit 1; sleep 20; done
 npm install -g @opencode/cli >/tmp/npm.log 2>&1 || { tail -20 /tmp/npm.log; exit 1; }
 rm -rf /usr/local/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-x64 /usr/local/lib/node_modules/@opencode/cli/node_modules/@opencode/cli-linux-x64-baseline
 echo "OPENCODE $(opencode --version)"

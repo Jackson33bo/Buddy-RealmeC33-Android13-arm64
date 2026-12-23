@@ -3462,4 +3462,13 @@
     <string name="tool_vision_scan_info">Lee textos, botones e iconos en el teléfono, sin IA</string>
     <string name="tool_mouse">Buddy Mouse</string>
     <string name="tool_mouse_info">Un puntero visible: mover, clic y arrastrar</string>
+    <string name="vision_local">Modelo de visión local (Florence-2)</string>
+    <string name="vision_local_sub">Describe imágenes y vídeo en este móvil. Descarga única de %1$d MB; para usarlo no se envía nada.</string>
+    <string name="vision_local_downloading">Descargando… %1$s</string>
+    <string name="vision_local_installed">Instalado. Las descripciones se hacen en este móvil.</string>
+    <string name="vision_local_download">Descargar modelo</string>
+    <string name="vision_local_delete">Borrar modelo</string>
+    <string name="vision_local_refresh">Actualizar</string>
+    <string name="vision_local_test">Probar visión de pantalla</string>
+    <string name="vision_local_need_service">Activa primero el servicio de accesibilidad de Buddy.</string>
 </resources>

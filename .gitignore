@@ -12,6 +12,11 @@ local.properties
 .idea/
 *.iml
 
+# NanoDet and ONNX Runtime, downloaded by build.sh
+build-nanodet/
+build-ort/
+app/src/main/assets/nanodet.*
+
 # signing keys — never commit
 *.jks
 *.keystore

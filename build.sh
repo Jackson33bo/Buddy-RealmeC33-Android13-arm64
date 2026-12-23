@@ -30,6 +30,13 @@ if [[ ! -f $SRC/jniLibs/$ABI/libbuddyvision.so || ! -f $SRC/assets/tessdata/spa.
   ABI=$ABI bash native/vision/build.sh
 fi
 
+# NanoDet-Plus (object names) and ONNX Runtime (runs the Florence-2 picture model)
+if [[ ! -f $SRC/jniLibs/$ABI/libbuddynanodet.so || ! -f $SRC/assets/nanodet.bin ]]; then
+  ABI=$ABI bash native/nanodet/build.sh
+fi
+bash tools/onnxruntime.sh "$ABI"
+ORT_JAR=build-ort/classes.jar
+
 echo "1/6 Compiling resources"
 aapt2 compile --dir "$SRC/res" -o "$OUT/res.zip"
 
@@ -42,18 +49,21 @@ aapt2 link -I "$SDK_JAR" --manifest "$OUT/AndroidManifest.xml" \
   -A "$SRC/assets" --java "$OUT/gen" -o "$OUT/base.apk" "$OUT/res.zip"
 
 echo "3/6 Compiling Java"
-javac --release 8 -classpath "$SDK_JAR" -Xlint:-options -encoding UTF-8 \
+javac --release 8 -classpath "$SDK_JAR:$ORT_JAR" -Xlint:-options -encoding UTF-8 \
   -d "$OUT/classes" $(find "$SRC/java" "app/src/$FLAVOR/java" third_party/jlatexmath/java "$OUT/gen" -name '*.java')
 
 echo "4/6 Dexing"
-d8 --release --min-api 30 --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
+d8 --release --min-api 30 --lib "$SDK_JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class') "$ORT_JAR"
 
 echo "5/6 Packaging and aligning"
 cp "$OUT/base.apk" "$OUT/unaligned.apk"
 python3 - "$OUT/unaligned.apk" "$OUT/dex/classes.dex" "$SRC/jniLibs" <<'EOF'
 import os, sys, zipfile
 with zipfile.ZipFile(sys.argv[1], "a", zipfile.ZIP_DEFLATED) as z:
-    z.write(sys.argv[2], "classes.dex")
+    dex = os.path.dirname(sys.argv[2])
+    for name in sorted(os.listdir(dex)):  # classes.dex, classes2.dex, ...
+        if name.endswith(".dex"):
+            z.write(os.path.join(dex, name), name)
     # native libraries (proot for the built-in Linux): lib/<abi>/lib*.so
     jni = sys.argv[3]
     if os.path.isdir(jni):

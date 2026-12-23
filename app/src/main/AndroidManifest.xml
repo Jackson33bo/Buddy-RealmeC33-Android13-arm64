@@ -320,6 +320,11 @@
                 android:resource="@xml/accessibility_config" />
         </service>
 
+        <!-- Settings → Screen vision → Test -->
+        <activity
+            android:name=".VisionCheckActivity"
+            android:exported="false" />
+
         <!-- CONNECT / RECONNECT: only asks Android's screen capture permission -->
         <activity
             android:name=".CaptureConsentActivity"

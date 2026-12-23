@@ -283,10 +283,21 @@ final class Tools {
                                 + "sign-in, a captcha, their details). Buddy opens the browser full screen with them "
                                 + "marked, and closes it once the user answers."));
         t.put(tool("describe_screen",
-                "Devuelve la descripción visual actual de la pantalla (motor de visión + accesibilidad + OCR/memoria temporal). "
-                        + "Úsalo cuando el usuario pregunte qué ves en pantalla o cuando necesites entender contenido visual sin depender de imágenes. "
-                        + "No hace falta soporte de imagen en el modelo principal.",
-                props()));
+                "Take a fresh capture of the user's screen and understand it: a visual description (scenes, pictures, video "
+                        + "frames, apps), objects, text (OCR) and UI elements. Use it whenever the user asks what is on the screen or "
+                        + "what is happening, when you can't identify something, when what you have is not enough, or to check the "
+                        + "result of an action. Never tell the user you can't see the screen without calling this first. Your model "
+                        + "needs no image support. Answer the user in their language.",
+                props().put("question", strProp("Optional: what the user wants to know about the screen"))));
+        t.put(tool("watch_screen",
+                "Watch the screen for some seconds and report what happens over time (a video, an animation, a process): "
+                        + "it samples frames, keeps only those that differ and describes them. No sound.",
+                props().put("seconds", intProp("How long to watch, 3 to 30 (default 8)"))
+                        .put("question", strProp("Optional: what to look for"))));
+        t.put(tool("visual_find",
+                "Find something on the screen by looking at a capture (OCR, then the local vision model), for what "
+                        + "read_screen can't see: pictures, icons, game or canvas elements. Returns screen coordinates.",
+                props().put("what", strProp("What to find, e.g. \"play button\" or \"red car\" (English works best)")), "what"));
         t.put(tool("point_out",
                 "Show the user where to look or what to do on the screen: a box, circle or arrow with a short label "
                         + "around up to 6 elements, drawn over the app without blocking their touches. When the user does "
@@ -675,7 +686,7 @@ final class Tools {
         // do sessions outside Buddy when the user switched that on
         if ("describe_screen".equals(name)) {
             svc.onToolActivity(name, false);
-            return text(describeScreen());
+            return text(ScreenEye.look(svc, a.optString("question"), true));
         }
         // a background chat may look at the user's real screen (read only): no hidden screen, no helper, no adb
         boolean userScreen = ("read_screen".equals(name) || "screenshot".equals(name) || "describe_screen".equals(name)) && "user".equals(a.optString("screen"));
@@ -803,7 +814,15 @@ final class Tools {
 
     private JSONObject dispatch(String name, JSONObject a) throws Exception {
         switch (name) {
-            case "read_screen": return text(readScreen());
+            case "read_screen": {
+                String read = readScreen();
+                boolean blind;
+                synchronized (lock) { blind = lastNodes.isEmpty(); }
+                if (blind && !background() && !Background.onFor(svc, screenKey()) && ToolSwitch.onForCaller(svc, "describe_screen")) {
+                    read += "\n\nNothing readable here, so Buddy looked at the screen:\n" + ScreenEye.look(svc, null, true);
+                }
+                return text(read);
+            }
             case "tap": return text(tap(a, false));
             case "long_press": return text(tap(a, true));
             case "type_text": return text(typeText(a));
@@ -818,7 +837,12 @@ final class Tools {
                 return text(Background.onFor(svc, screenKey())
                         ? "vision_scan sees the user's real screen, not your background one: use read_screen or screenshot."
                         : BuddyVision.describe(BuddyVision.scanScreen(svc)));
-            case "describe_screen": return text(describeScreen());
+            case "describe_screen": return text(ScreenEye.look(svc, a.optString("question"), true));
+            case "watch_screen":
+            case "visual_find":
+                if (Background.onFor(svc, screenKey())) return text(name + " sees the user's real screen, not your background one: use screenshot.");
+                return text("watch_screen".equals(name) ? ScreenEye.watch(svc, a.optInt("seconds", 8), a.optString("question"))
+                        : ScreenEye.locate(svc, a.getString("what")));
             case "wait_for": return text(waitFor(a));
             case "do_steps": return text(doSteps(a.getJSONArray("steps")));
             case "routine": return text(routine(a));
@@ -1189,7 +1213,8 @@ final class Tools {
 
     private static final java.util.Set<String> SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
-            "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan"));
+            "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan", "watch_screen",
+            "visual_find"));
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -2563,7 +2588,8 @@ final class Tools {
             }
             String now = String.join("\n", visibleTexts());
             if (i >= max || now.equals(last)) {
-                return "NOT FOUND: \"" + q + "\" after " + i + " scrolls" + (now.equals(last) ? " (the end of the list)." : ".");
+                return "NOT FOUND: \"" + q + "\" after " + i + " scrolls" + (now.equals(last) ? " (the end of the list)." : ".")
+                        + visually(q);
             }
             last = now;
             String capped = countStep("scroll", sc);
@@ -2685,7 +2711,20 @@ final class Tools {
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
+        if (after.contains(NOTHING_CHANGED) && mayLook()) {
+            // the accessibility tree says nothing happened: check with a new capture
+            after += "\nA fresh capture after the action:\n" + ScreenEye.look(svc, null, false);
+        }
         return done + (after.isEmpty() ? " Call read_screen to see the result." : after);
+    }
+
+    /** May Buddy look at the screen by itself for this call: the real screen, with that tool switched on. */
+    private boolean mayLook() {
+        return !background() && !Background.onFor(svc, screenKey()) && ToolSwitch.onForCaller(svc, "describe_screen");
+    }
+
+    private String visually(String what) {
+        return mayLook() ? " " + ScreenEye.locate(svc, what) : "";
     }
 
     // ------------------------------------------------------------- did the action do anything?
@@ -3896,39 +3935,6 @@ final class Tools {
         Thread.sleep(Math.max(0, 600 - (android.os.SystemClock.elapsedRealtime() - start)));
         svc.ui.awaitQuiet(400, 1900);
         return "Opened " + url + ". Call read_screen to see it.";
-    }
-
-    private String describeScreen() {
-        StringBuilder b = new StringBuilder();
-        VisionMemory.Snapshot snap = VisionMemory.get();
-        if (snap.hasDescription()) {
-            b.append(VisionMemory.promptBlock(Prefs.visionMaxChars(svc)));
-        } else {
-            b.append("No hay descripción visual guardada todavía.");
-        }
-        String acc = VisionEngine.accessibilitySummary();
-        String app = "";
-        try {
-            BuddyService bs = BuddyService.get();
-            if (bs != null) {
-                android.view.accessibility.AccessibilityNodeInfo root = bs.getRootInActiveWindow();
-                if (root != null) {
-                    try {
-                        CharSequence pkg = root.getPackageName();
-                        app = pkg == null ? "" : pkg.toString();
-                    } finally { try { root.recycle(); } catch (Exception ignored) {} }
-                }
-            }
-        } catch (Throwable ignored) {}
-        b.append("\n\n[Contexto accesibilidad en vivo]");
-        if (!app.isEmpty()) b.append("\nApp activa: ").append(app);
-        if (!acc.isEmpty()) b.append("\nElementos/UI: ").append(acc);
-        else b.append("\nNo se pudo leer árbol de accesibilidad (puede faltar permiso o la app lo bloquea).");
-        if (LiveVision.active()) b.append("\nLiveVision: activo.");
-        else b.append("\nLiveVision: inactivo.");
-        b.append("\nMotor visual: ").append(Prefs.visionEnabled(svc) ? "activado" : "desactivado");
-        b.append(". ").append(VisionMemory.statusLine());
-        return b.toString();
     }
 
     private JSONObject screenshot() throws Exception {

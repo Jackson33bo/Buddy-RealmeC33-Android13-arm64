@@ -545,6 +545,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (panel != null) panel.remove();
         if (cursor != null) cursor.setPinned(false);
         BuddyVision.release();
+        Florence.release();
         RemoteSession.stop();
         SshServer.stop();
         CodexRemote.stop();
@@ -799,7 +800,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
-        if (level >= TRIM_MEMORY_RUNNING_LOW) BuddyVision.release();
+        if (level >= TRIM_MEMORY_RUNNING_LOW) {
+            BuddyVision.release();
+            Florence.release();
+            NanoDetVision.release();
+        }
     }
 
     CursorOverlay cursor() {

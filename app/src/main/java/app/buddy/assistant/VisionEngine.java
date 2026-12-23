@@ -64,7 +64,18 @@ final class VisionEngine {
         VisionMemory.clear();
     }
 
+    /** A frame someone asked for (a screenshot): may also go to the configured image provider. */
     static void submit(final Context c, final byte[] jpeg, final int width, final int height, final boolean force) {
+        submit(c, jpeg, width, height, force, true);
+    }
+
+    /** A frame from Live mode's background sampling: looked at on the phone only, never sent anywhere. */
+    static void submitPassive(final Context c, final byte[] jpeg, final int width, final int height) {
+        submit(c, jpeg, width, height, false, false);
+    }
+
+    private static void submit(final Context c, final byte[] jpeg, final int width, final int height, final boolean force,
+                               final boolean asked) {
         if (c == null || jpeg == null || jpeg.length == 0) return;
         if (!Prefs.visionEnabled(c)) return;
         final long now = SystemClock.elapsedRealtime();
@@ -77,7 +88,7 @@ final class VisionEngine {
         final Context app = c.getApplicationContext();
         EXEC.execute(() -> {
             try {
-                analyze(app, jpeg, width, height, force);
+                analyze(app, jpeg, width, height, force, asked);
             } catch (Throwable t) {
                 try { CodexLive.log("vision: error: " + t); } catch (Exception ignored) {}
             } finally {
@@ -86,14 +97,23 @@ final class VisionEngine {
         });
     }
 
-    private static void analyze(Context app, byte[] jpeg, int width, int height, boolean force) throws Exception {
+    private static void analyze(Context app, byte[] jpeg, int width, int height, boolean force, boolean asked) throws Exception {
         String acc = accessibilitySummary();
         String appName = accessibilityApp();
         String ocr = "";
         if (Prefs.visionOcr(app)) {
             ocr = ocr(app, jpeg);
         }
-        String fingerprint = fingerprint(appName, ocr, acc);
+        // object names only for frames someone asked for: not worth the battery on Live mode's sampling
+        String objects = "";
+        if (asked) {
+            Bitmap picture = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+            if (picture != null) {
+                objects = NanoDetVision.describe(app, picture);
+                picture.recycle();
+            }
+        }
+        String fingerprint = fingerprint(appName, ocr, acc + objects);
 
         long now = SystemClock.elapsedRealtime();
         boolean aiDue;
@@ -102,6 +122,7 @@ final class VisionEngine {
         }
 
         String localDesc = buildLocalDescription(appName, acc, ocr, width, height);
+        if (!objects.isEmpty()) localDesc += " Objetos (NanoDet-Plus): " + objects + ".";
         String change = diffSummary(appName, ocr, localDesc);
 
         // If nothing meaningful changed and we already have a description, only refresh memory timestamp lightly.
@@ -114,7 +135,7 @@ final class VisionEngine {
         String source = "local+accessibility" + (ocr.isEmpty() ? "" : "+ocr");
 
         VisionClient.Target target = VisionClient.resolve(app);
-        boolean canAi = aiDue && target != null && target.provider != null && !target.provider.off
+        boolean canAi = asked && aiDue && target != null && target.provider != null && !target.provider.off
                 && target.imageCapable && target.model != null && !target.model.trim().isEmpty();
 
         if (canAi) {

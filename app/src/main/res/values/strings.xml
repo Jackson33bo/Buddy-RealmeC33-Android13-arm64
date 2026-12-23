@@ -3819,4 +3819,13 @@
     <string name="tool_vision_scan_info">Reads texts, buttons and icons on the phone, without AI</string>
     <string name="tool_mouse">Buddy Mouse</string>
     <string name="tool_mouse_info">A visible pointer: move, click and drag</string>
+    <string name="vision_local">Local vision model (Florence-2)</string>
+    <string name="vision_local_sub">Describes pictures and video on this phone. A %1$d MB download, once; nothing is sent anywhere to use it.</string>
+    <string name="vision_local_downloading">Downloading… %1$s</string>
+    <string name="vision_local_installed">Installed. Descriptions are made on this phone.</string>
+    <string name="vision_local_download">Download model</string>
+    <string name="vision_local_delete">Delete model</string>
+    <string name="vision_local_refresh">Refresh</string>
+    <string name="vision_local_test">Test screen vision</string>
+    <string name="vision_local_need_service">Turn on Buddy\'s accessibility service first.</string>
 </resources>

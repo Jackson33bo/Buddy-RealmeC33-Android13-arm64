@@ -35,6 +35,8 @@ final class McpServer {
     static final String INSTRUCTIONS = "Tools to see and operate this Android phone, through the Buddy app. "
             + "Start with read_screen, and call it again after every action: element ids change with each read. "
             + "Prefer read_screen over screenshot; use screenshot for images, maps, games and other drawn content. "
+            + "When asked what is on the screen or what is happening, call describe_screen (watch_screen for video): "
+            + "never say you can't see it without trying. "
             + "Tap a text field before type_text, and use the app's send button rather than assuming Enter sends. "
             + "Use open_app to switch apps. Call confirm with the exact text or action before anything outward-facing "
             + "or hard to undo (sending, posting, buying, paying, deleting, changing settings); Buddy also stops on such "

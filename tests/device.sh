@@ -148,6 +148,31 @@ newer "BuddyCapture.*state CONNECTED" "$before" 20
 check $? "RECONNECT brings capture back"
 shot 8-reconnected
 
+# Looking at the screen, through the app: the local model is downloaded and checksummed by the app itself, then
+# describes the Settings screen behind it and watches it.
+if [[ -n ${TEST_EYE:-} ]]; then
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null
+  sleep 2
+  adb shell am start -n $PKG/.VisionCheckActivity --ez download true >/dev/null
+  await "BuddyEye.*check download: installed" 600
+  check $? "the app downloads and verifies the local vision model"
+  await "BuddyEye.*check done" 180
+  check $? "screen analysis finishes"
+  logs | grep -E "BuddyEye|BuddyFlorence|BuddyNanoDet" | cut -c1-400
+  logs | grep -qE "BuddyEye.*check: Visual description \[Florence-2"
+  check $? "Florence-2 describes the screen on the device"
+  sleep 3
+  shot 8b-eye
+  adb shell input keyevent KEYCODE_BACK
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --ei watch 6 >/dev/null
+  await "BuddyEye.*check done" 180
+  check $? "watching the screen finishes"
+  logs | grep -qE "BuddyEye.*check: Watched 6 s"
+  check $? "watch reports representative frames"
+  logs | grep -E "BuddyEye" | cut -c1-400
+fi
+
 # the process dies: on the way back the panel offers RECONNECT
 logs > "$OUT/logcat-1.txt"
 adb logcat -c

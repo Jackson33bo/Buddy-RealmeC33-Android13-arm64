@@ -178,7 +178,14 @@ final class BuddyVision {
      * What is on the phone's screen now, in screen pixels. Buddy's own bubble and panel step aside for the picture;
      * what the cursor covers is left out. Blocks: never on the main thread.
      */
-    static synchronized Result scanScreen(BuddyService svc) {
+    static Result scanScreen(BuddyService svc) {
+        // Not the class monitor: the engine's thread needs that one in load() while this waits for it (deadlock).
+        synchronized (SCAN_LOCK) { return scanLocked(svc); }
+    }
+
+    private static final Object SCAN_LOCK = new Object();
+
+    private static Result scanLocked(BuddyService svc) {
         Result none = new Result();
         if (!ScreenCapture.hasPermission()) {
             none.error = "screen capture is not connected: the user has to press CONNECT or RECONNECT in Buddy's panel";

@@ -19,6 +19,8 @@ import java.util.concurrent.Executors;
 final class LiveVision {
     /** Capture cadence while Live is active. */
     private static final long INTERVAL_MS = 500;
+    private static final long MAX_INTERVAL_MS = 4000;
+    private static long interval = INTERVAL_MS;
     /** Small enough for vision models and memory, large enough to read UI. */
     private static final int MAX_SHORT = 720;
     private static final int JPEG_QUALITY = 55;
@@ -117,7 +119,7 @@ final class LiveVision {
             long age = frameAt > 0 ? Math.max(0, SystemClock.elapsedRealtime() - frameAt) : -1;
             StringBuilder b = new StringBuilder();
             b.append("Live hybrid vision is active (real screen ").append(size).append(").");
-            b.append(" Source A: periodic MediaProjection capture (every 500ms, analyzed only when visual changes are relevant).");
+            b.append(" Source A: periodic on-phone capture (less often while the screen is still). For a real visual description call describe_screen, for video watch_screen.");
             b.append(" Source B: AccessibilityService (real-time UI tree/events; use read_screen/tools for precise elements).");
             if (age >= 0) b.append(" Latest visual frame age: ").append(age).append(" ms.");
             if (!acc.isEmpty()) b.append(" Accessibility focus: ").append(acc).append(".");
@@ -136,7 +138,7 @@ final class LiveVision {
     }
 
     static void poke() {
-        synchronized (LOCK) { if (!active) return; }
+        synchronized (LOCK) { if (!active) return; interval = INTERVAL_MS; }
         schedule(0);
     }
 
@@ -153,7 +155,7 @@ final class LiveVision {
         synchronized (LOCK) {
             if (!active) return;
         }
-        main.postDelayed(tick, INTERVAL_MS);
+        main.postDelayed(tick, interval);
     }
 
     private static void capture(final Context app) {
@@ -186,6 +188,8 @@ final class LiveVision {
                     }
                     return state[0] || state[1];
                 });
+                // a still screen is looked at less and less often
+                synchronized (LOCK) { interval = state[0] ? INTERVAL_MS : Math.min(MAX_INTERVAL_MS, interval * 2); }
                 if (jpg == null || jpg.length == 0) return;
                 boolean changed = state[0];
                 boolean force = state[1];
@@ -208,7 +212,7 @@ final class LiveVision {
                     sh = frameH;
                 }
                 if (Prefs.visionEnabled(app)) {
-                    VisionEngine.submit(app, jpg, sw, sh, force || changed);
+                    VisionEngine.submitPassive(app, jpg, sw, sh);
                 } else {
                     VisionMemory.clear();
                 }

@@ -64,6 +64,20 @@ jobs:
           g++ -O2 -std=c++17 -o /tmp/hosttest native/vision/vision.cpp native/vision/hosttest.cpp -I/usr/include/opencv4 -lopencv_core -lopencv_imgproc -lopencv_imgcodecs -ltesseract
           python3 tests/vision.py /tmp/hosttest app/src/main/assets/tessdata /tmp
 
+      - name: NanoDet-Plus decoder on real photos (same code, on the runner)
+        run: |
+          mkdir -p /tmp/nd && cd /tmp/nd
+          curl -fsSL --retry 3 -o ncnn.zip https://github.com/Tencent/ncnn/releases/download/20250428/ncnn-20250428-ubuntu-2404.zip
+          unzip -q ncnn.zip
+          cmake -S $GITHUB_WORKSPACE/native/nanodet -B build -Dncnn_DIR=$(dirname $(find $PWD/ncnn-20250428-ubuntu-2404 -name ncnnConfig.cmake)) -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          curl -fsSL --retry 3 -o model.zip https://github.com/RangiLyu/nanodet/releases/download/v1.0.0-alpha-1/nanodet-plus-m_416_ncnn.zip
+          unzip -q model.zip
+          curl -fsSL --retry 3 -o messi.jpg https://raw.githubusercontent.com/opencv/opencv/4.10.0/samples/data/messi5.jpg
+          python3 -c "from PIL import Image; Image.open('messi.jpg').convert('RGB').save('messi.ppm')"
+          ./build/nanodet_hosttest *.param *.bin messi.ppm | tee found.txt
+          grep -q '^person ' found.txt && grep -q '^sports ball ' found.txt
+
       - name: Build APK (arm64-v8a, Android 13 compatible)
         run: |
           export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
@@ -73,7 +87,8 @@ jobs:
       - name: Verify APK contents
         run: |
           for f in lib/arm64-v8a/libbuddyvision.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libproot.so \
-                   assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
+                   lib/arm64-v8a/libbuddynanodet.so lib/arm64-v8a/libonnxruntime.so lib/arm64-v8a/libonnxruntime4j_jni.so \
+                   assets/nanodet.param assets/nanodet.bin assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
             unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
 
@@ -112,6 +127,47 @@ jobs:
             exit 1
           fi
 
+  # The APK's own Florence-2 code against the real, pinned model files: pictures without any text in them.
+  florence:
+    name: Florence-2 describes real pictures
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download the model exactly as the app pins it, the libraries and the pictures
+        run: |
+          mkdir -p /tmp/model /tmp/lib /tmp/pics
+          base=https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f
+          src=app/src/main/java/app/buddy/assistant
+          while read -r name path; do curl -fsSL --retry 3 -o /tmp/model/$name $base/$path; done <<'LIST'
+          vision_encoder_q4.onnx onnx/vision_encoder_q4.onnx
+          embed_tokens_int8.onnx onnx/embed_tokens_int8.onnx
+          encoder_model_int8.onnx onnx/encoder_model_int8.onnx
+          decoder_model_merged_int8.onnx onnx/decoder_model_merged_int8.onnx
+          tokenizer.json tokenizer.json
+          LIST
+          ok=0
+          for f in /tmp/model/*; do
+            sum=$(sha256sum $f | cut -d' ' -f1); echo "$sum $(stat -c%s $f) $(basename $f)"
+            grep -q "$sum" $src/Florence.java || { echo "ERROR: the app pins another checksum for $(basename $f)"; ok=1; }
+          done
+          [ $ok = 0 ]
+          m=https://repo1.maven.org/maven2
+          curl -fsSL -o /tmp/lib/ort.jar $m/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar
+          curl -fsSL -o /tmp/lib/json.jar $m/org/json/json/20240303/json-20240303.jar
+          s=https://raw.githubusercontent.com/opencv/opencv/4.10.0/samples/data
+          curl -fsSL -o /tmp/pics/fruits.jpg $s/fruits.jpg
+          curl -fsSL -o /tmp/pics/messi5.jpg $s/messi5.jpg
+      - name: Describe and locate
+        run: |
+          cp="/tmp/lib/ort.jar:/tmp/lib/json.jar"
+          javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/FlorenceCore.java tests/FlorenceHarness.java
+          java -cp /tmp/classes:$cp app.buddy.assistant.FlorenceHarness /tmp/model /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg
+
   # GitHub's Android 13 emulator only runs x86_64 code, so it gets the same sources built for x86_64. The delivered
   # arm64 APK itself runs on the Android 11 image, which translates ARM.
   device-test:
@@ -132,6 +188,7 @@ jobs:
             skip_vision: '1'
     env:
       SKIP_VISION: ${{ matrix.skip_vision }}
+      TEST_EYE: ${{ matrix.abi == 'x86_64' && '1' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -180,6 +237,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          ram-size: 4096M
+          disk-size: 6G
           script: bash tests/device.sh apk/buddy-release.apk device-results
       - name: Upload screenshots and logs
         if: always()
@@ -224,7 +283,10 @@ jobs:
           cp build/buddy-release.apk build/buddy-blissos-x86_64.apk
       - name: Verify APK contents
         run: |
-          for f in libproot.so libproot-loader.so libtalloc.so libbuddypty.so libbuddyvision.so; do
+          for f in assets/nanodet.param assets/nanodet.bin; do
+            unzip -l build/buddy-blissos-x86_64.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
+          done
+          for f in libproot.so libproot-loader.so libtalloc.so libbuddypty.so libbuddyvision.so libbuddynanodet.so libonnxruntime.so libonnxruntime4j_jni.so; do
             unzip -l build/buddy-blissos-x86_64.apk | grep "lib/x86_64/$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
       - uses: actions/upload-artifact@v4

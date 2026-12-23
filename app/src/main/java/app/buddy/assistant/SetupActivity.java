@@ -1170,6 +1170,27 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         ocr.addView(osw, wrap());
         c.addView(ocr, full());
 
+        // the on-phone picture model: downloaded only when the user asks
+        c.addView(title(this, getString(R.string.vision_local), 15), topGap(16));
+        String progress = Florence.progress();
+        boolean have = Florence.installed(this);
+        String state = progress != null ? getString(R.string.vision_local_downloading, progress)
+                : have ? getString(R.string.vision_local_installed)
+                : getString(R.string.vision_local_sub, Florence.DOWNLOAD_MB);
+        if (progress == null && !have && Florence.lastError() != null) state += "\n" + Florence.lastError();
+        c.addView(text(this, state, 13, MUTED), topGap(4));
+        android.widget.Button model = button(this, getString(progress != null ? R.string.vision_local_refresh
+                : have ? R.string.vision_local_delete : R.string.vision_local_download), !have);
+        model.setOnClickListener(v -> {
+            if (progress == null && have) Florence.delete(this);
+            else if (progress == null) Florence.download(this);
+            model.postDelayed(this::render, 600);
+        });
+        c.addView(model, topGap(8));
+        android.widget.Button check = button(this, getString(R.string.vision_local_test), false);
+        check.setOnClickListener(v -> startActivity(new android.content.Intent(this, VisionCheckActivity.class)));
+        c.addView(check, topGap(8));
+
         addCard(c);
 
         // Memory / status card
