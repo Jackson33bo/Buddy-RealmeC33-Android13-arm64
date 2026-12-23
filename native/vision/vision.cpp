@@ -57,7 +57,10 @@ static bool hasLetterOrDigit(const std::string &s) {
 std::vector<Element> Vision::read(const cv::Mat &gray) {
     std::vector<Element> out;
     if (!tess) return out;
-    const double scale = gray.cols <= 1200 ? 1.25 : 1.0; // the classic engine reads mid-sized letters best
+    // Do not enlarge full-height phone captures: upscaling 1080x2400 to 1350x3000 adds 56% pixels
+    // for OCR to process without adding real detail. Keep a small boost only for genuinely small captures.
+    const double maxSide = std::max(gray.cols, gray.rows);
+    const double scale = (maxSide <= 1600 && gray.cols <= 1200) ? 1.15 : 1.0;
     cv::Mat big;
     cv::resize(normalizePolarity(gray), big, cv::Size(), scale, scale, cv::INTER_CUBIC);
     tess->SetPageSegMode(tesseract::PSM_SPARSE_TEXT);
