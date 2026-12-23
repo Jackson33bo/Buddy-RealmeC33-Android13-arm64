@@ -67,6 +67,14 @@ final class BuddyVision {
     private static ScheduledFuture<?> idle; // only on EXEC
     private static Boolean library;
 
+    // A very short exact-frame cache avoids repeating OCR/OpenCV when the agent asks twice about an unchanged screen.
+    // It never replaces recognition for a changed frame and expires quickly to keep interactions fresh.
+    private static final long SCREEN_CACHE_MS = 400;
+    private static final int CACHE_W = 256, CACHE_H = 512;
+    private static long cachedHash;
+    private static long cachedAt;
+    private static Result cachedScreen;
+
     private BuddyVision() {}
 
     private static native long nativeInit(String dataDir, String languages);
@@ -170,7 +178,7 @@ final class BuddyVision {
      * What is on the phone's screen now, in screen pixels. Buddy's own bubble and panel step aside for the picture;
      * what the cursor covers is left out. Blocks: never on the main thread.
      */
-    static Result scanScreen(BuddyService svc) {
+    static synchronized Result scanScreen(BuddyService svc) {
         Result none = new Result();
         if (!ScreenCapture.hasPermission()) {
             none.error = "screen capture is not connected: the user has to press CONNECT or RECONNECT in Buddy's panel";
@@ -188,7 +196,22 @@ final class BuddyVision {
             return none;
         }
         final int shotW = shot.getWidth(), shotH = shot.getHeight();
-        Result r = analyze(svc, shot, true);
+        Result r;
+        long frameHash = frameHash(shot);
+        long now = SystemClock.elapsedRealtime();
+        if (cachedScreen != null && cachedHash == frameHash && now - cachedAt <= SCREEN_CACHE_MS
+                && cachedScreen.width == shotW && cachedScreen.height == shotH && cachedScreen.error == null) {
+            r = copyResult(cachedScreen);
+            r.ms = 0;
+            Log.d(TAG, "unchanged frame: reused vision result");
+        } else {
+            r = analyze(svc, shot, true);
+            if (r.error == null) {
+                cachedHash = frameHash;
+                cachedAt = now;
+                cachedScreen = copyResult(r);
+            }
+        }
         shot.recycle();
         if (r.error != null) return r;
         Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
@@ -207,6 +230,34 @@ final class BuddyVision {
         Log.i(TAG, "screen: " + out.count("text") + " texts, " + out.count("button") + " buttons, "
                 + out.count("icon") + " icons in " + out.ms + " ms, capture " + shotW + "x" + shotH);
         return out;
+    }
+
+
+    /** Hash a compact nearest-neighbour thumbnail; full OCR is still run whenever any sampled pixel changes. */
+    private static long frameHash(Bitmap source) {
+        Bitmap thumb = Bitmap.createScaledBitmap(source, CACHE_W, CACHE_H, false);
+        int[] pixels = new int[CACHE_W * CACHE_H];
+        try {
+            thumb.getPixels(pixels, 0, CACHE_W, 0, 0, CACHE_W, CACHE_H);
+        } finally {
+            if (thumb != source) thumb.recycle();
+        }
+        long hash = 0xcbf29ce484222325L;
+        for (int pixel : pixels) {
+            hash ^= pixel;
+            hash *= 0x100000001b3L;
+        }
+        return hash;
+    }
+
+    private static Result copyResult(Result source) {
+        Result copy = new Result();
+        copy.width = source.width;
+        copy.height = source.height;
+        copy.ms = source.ms;
+        copy.error = source.error;
+        for (Item item : source.items) copy.items.add(new Item(item.type, item.text, item.x, item.y, item.w, item.h, item.conf));
+        return copy;
     }
 
     /** The result as lines for an agent: kind, label, center and box, in screen pixels. */
