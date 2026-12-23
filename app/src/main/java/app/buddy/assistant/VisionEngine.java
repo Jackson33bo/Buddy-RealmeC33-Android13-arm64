@@ -94,7 +94,12 @@ final class VisionEngine {
         if (Prefs.visionOcr(app)) {
             ocr = ocr(jpeg);
         }
-        String objects = NanoDetVision.describe(app, jpeg);
+        // Priority 1: existing accessibility + OCR. Priority 2: local NanoDet.
+        boolean currentRecognized = hasUsefulCurrentRecognition(acc, ocr);
+        boolean imageElement = acc.contains("[imagen]");
+        String objects = (!currentRecognized || imageElement)
+                ? NanoDetVision.describe(app, jpeg) : "";
+        boolean needsRemoteVision = !currentRecognized && objects.isEmpty();
         if (!objects.isEmpty()) acc = acc.isEmpty() ? objects : acc + " | " + objects;
         String fingerprint = fingerprint(appName, ocr, acc);
 
@@ -118,7 +123,9 @@ final class VisionEngine {
         String source = "local+accessibility" + (ocr.isEmpty() ? "" : "+ocr");
 
         VisionClient.Target target = VisionClient.resolve(app);
-        boolean canAi = aiDue && target != null && target.provider != null && !target.provider.off
+        // Do not upload screenshots just because the AI interval elapsed.
+        // Remote vision is the final fallback after both local paths are insufficient.
+        boolean canAi = needsRemoteVision && aiDue && target != null && target.provider != null && !target.provider.off
                 && target.imageCapable && target.model != null && !target.model.trim().isEmpty();
 
         if (canAi) {
@@ -142,11 +149,21 @@ final class VisionEngine {
             lastApp = appName == null ? "" : appName;
         }
 
-        if (!objects.isEmpty() && !finalDesc.contains(objects)) {
-            finalDesc = finalDesc + "\n" + objects;
+        if (!objects.isEmpty()) {
+            if (!finalDesc.contains(objects)) finalDesc = finalDesc + "\n" + objects;
             source = source + "+nanodet-local";
         }
         VisionMemory.update(appName, finalDesc, acc, change, source, width, height, fingerprint);
+    }
+
+    /** True when accessibility/OCR has useful screen content; app identity alone is not enough. */
+    private static boolean hasUsefulCurrentRecognition(String accessibility, String ocr) {
+        String text = ocr == null ? "" : ocr.trim();
+        if (text.length() >= 3) return true;
+        String ui = accessibility == null ? "" : accessibility.trim();
+        if (ui.length() < 4) return false;
+        // A labelled image should be passed to NanoDet even when nearby UI text exists.
+        return !ui.contains("[imagen]");
     }
 
     private static boolean sameApp(String appName) {
