@@ -13,6 +13,7 @@ OPENCV=4.10.0
 LEPTONICA=1.84.1
 TESSERACT=5.3.4
 TESSDATA=4.1.0
+CPUFEATURES=v0.9.0
 CACHE=${VISION_CACHE:-$HERE/../build/vision}
 DEPS=$CACHE/deps-$ABI
 OUT=$ROOT/app/src/main/jniLibs/$ABI
@@ -37,6 +38,10 @@ fi
 if [[ ! -f $DEPS/lib/libtesseract.a ]]; then
   fetch leptonica https://github.com/DanBloomberg/leptonica.git "$LEPTONICA"
   fetch tesseract https://github.com/tesseract-ocr/tesseract.git "$TESSERACT"
+  # Tesseract asks for it on Android (to pick its NEON code)
+  fetch cpu_features https://github.com/google/cpu_features.git "$CPUFEATURES"
+  cmake -S "$CACHE/cpu_features" -B "$CACHE/build-cpufeatures-$ABI" "${common[@]}" -DBUILD_TESTING=OFF
+  cmake --build "$CACHE/build-cpufeatures-$ABI" --parallel "$(nproc)" --target install
   # raw pixels go in, so no image file formats
   cmake -S "$CACHE/leptonica" -B "$CACHE/build-leptonica-$ABI" "${common[@]}" -DSW_BUILD=OFF -DBUILD_PROG=OFF \
     -DENABLE_ZLIB=OFF -DENABLE_PNG=OFF -DENABLE_GIF=OFF -DENABLE_JPEG=OFF -DENABLE_TIFF=OFF -DENABLE_WEBP=OFF \
@@ -44,7 +49,8 @@ if [[ ! -f $DEPS/lib/libtesseract.a ]]; then
   cmake --build "$CACHE/build-leptonica-$ABI" --parallel "$(nproc)" --target install
   cmake -S "$CACHE/tesseract" -B "$CACHE/build-tesseract-$ABI" "${common[@]}" -DSW_BUILD=OFF \
     -DBUILD_TRAINING_TOOLS=OFF -DDISABLE_LEGACY_ENGINE=OFF -DGRAPHICS_DISABLED=ON -DOPENMP_BUILD=OFF \
-    -DDISABLE_CURL=ON -DDISABLE_ARCHIVE=ON -DDISABLE_TIFF=ON -DINSTALL_CONFIGS=OFF
+    -DDISABLE_CURL=ON -DDISABLE_ARCHIVE=ON -DDISABLE_TIFF=ON -DINSTALL_CONFIGS=OFF \
+    -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH -DLEPT_TIFF_RESULT=1 -DLEPT_TIFF_RESULT__TRYRUN_OUTPUT=
   cmake --build "$CACHE/build-tesseract-$ABI" --parallel "$(nproc)" --target libtesseract
   cmake --install "$CACHE/build-tesseract-$ABI" || true # (the command line program isn't built)
   cp "$(find "$CACHE/build-tesseract-$ABI" -name libtesseract.a | head -1)" "$DEPS/lib/libtesseract.a"
