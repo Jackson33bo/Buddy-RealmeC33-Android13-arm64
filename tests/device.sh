@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the APK on an Android 13 emulator (google_apis, which also runs arm64 libraries) and works the real panel with
+# Runs the APK on an emulator (Android 13 x86_64 build, or the arm64 APK on the Android 11 image) and works the real panel with
 # adb touches: capture, Vision, Mouse, rotation, a killed process and RECONNECT. Needs adb root and ImageMagick.
 # Usage: tests/device.sh <apk> <output dir>
 set -uo pipefail
@@ -27,7 +27,11 @@ adb shell getprop ro.product.cpu.abilist
 adb shell wm size 720x1600
 adb shell wm density 320
 adb install -r "$APK"
-check $? "APK installs"
+if [[ $? != 0 ]]; then
+  echo "RESULT FAIL APK installs"
+  exit 1
+fi
+echo "RESULT ok   APK installs"
 adb shell appops set $PKG PROJECT_MEDIA allow # the capture consent dialog answers itself
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell setprop log.tag.BuddyPanel DEBUG

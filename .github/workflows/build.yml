@@ -82,26 +82,68 @@ jobs:
           name: Buddy-RealmeC33-Android13-arm64-APK
           path: build/buddy-release.apk
 
+  # GitHub's Android 13 emulator only runs x86_64 code, so it gets the same sources built for x86_64. The delivered
+  # arm64 APK itself runs on the Android 11 image, which translates ARM.
   device-test:
-    name: Test on an Android 13 emulator
+    name: Emulator ${{ matrix.name }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Android 13 (same code, x86_64)
+            api: 33
+            abi: x86_64
+          - name: Android 11 (delivered arm64 APK)
+            api: 30
+            abi: arm64-v8a
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
+        if: matrix.abi == 'arm64-v8a'
         with:
           name: Buddy-RealmeC33-Android13-arm64-APK
           path: apk
+      - uses: actions/setup-java@v4
+        if: matrix.abi == 'x86_64'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install host tools
+        timeout-minutes: 12
+        run: |
+          echo "set man-db/auto-update false" | sudo debconf-communicate >/dev/null
+          sudo rm -f /var/lib/man-db/auto-update
+          apt="sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60"
+          for i in 1 2; do $apt update && $apt install -y --no-install-recommends imagemagick tesseract-ocr cmake && break; sudo dpkg --configure -a; done
+      - name: Cache Buddy Vision's libraries
+        if: matrix.abi == 'x86_64'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/buddy-vision
+          key: vision-x86_64-${{ hashFiles('native/vision/build.sh') }}
+      - name: Build the x86_64 test APK
+        if: matrix.abi == 'x86_64'
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;34.0.0" "ndk;26.1.10909125" >/dev/null || true
+          export ANDROID_NDK_HOME="$SDK/ndk/26.1.10909125" SDK_JAR="$SDK/platforms/android-36/android.jar"
+          export PATH="$SDK/build-tools/34.0.0:$PATH"
+          VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
+          # the built-in Linux and speech libraries play no part in this test
+          touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so}
+          ABI=x86_64 bash build.sh
+          mkdir -p apk && cp build/buddy-release.apk apk/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Run the APK and work the panel
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 33
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           profile: pixel_2
@@ -110,5 +152,5 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: device-test-results
+          name: device-test-api${{ matrix.api }}
           path: device-results
