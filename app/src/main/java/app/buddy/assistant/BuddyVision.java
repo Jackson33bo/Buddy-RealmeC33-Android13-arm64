@@ -27,7 +27,8 @@ import java.util.concurrent.TimeUnit;
  */
 final class BuddyVision {
     private static final String TAG = "BuddyVision";
-    private static final long IDLE_MS = 45_000;
+    // Avoid paying Tesseract's cold-start cost between nearby scans. onTrimMemory/release still frees it immediately.
+    private static final long IDLE_MS = 120_000;
 
     static final class Item {
         final String type, text; // type: text, button, icon
