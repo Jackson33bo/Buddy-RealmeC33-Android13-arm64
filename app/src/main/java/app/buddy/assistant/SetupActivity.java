@@ -1187,9 +1187,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             model.postDelayed(this::render, 600);
         });
         c.addView(model, topGap(8));
-        android.widget.Button check = button(this, getString(R.string.vision_local_test), false);
-        check.setOnClickListener(v -> startActivity(new android.content.Intent(this, VisionCheckActivity.class)));
-        c.addView(check, topGap(8));
+        android.widget.Button test = button(this, getString(R.string.vision_local_test), false);
+        test.setOnClickListener(v -> startActivity(new android.content.Intent(this, VisionCheckActivity.class)));
+        c.addView(test, topGap(8));
 
         addCard(c);
 
