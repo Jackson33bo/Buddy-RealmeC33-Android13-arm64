@@ -206,7 +206,7 @@ jobs:
           echo "set man-db/auto-update false" | sudo debconf-communicate >/dev/null
           sudo rm -f /var/lib/man-db/auto-update
           apt="sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60"
-          for i in 1 2; do $apt update && $apt install -y --no-install-recommends patchelf binutils cmake && break; sudo dpkg --configure -a; done
+          for i in 1 2; do $apt update && $apt install -y --no-install-recommends patchelf binutils cmake tesseract-ocr && break; sudo dpkg --configure -a; done
       - name: Cache Buddy Vision's libraries
         uses: actions/cache@v4
         with:
