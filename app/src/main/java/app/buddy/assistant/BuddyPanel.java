@@ -68,6 +68,18 @@ final class BuddyPanel {
         setMode(OPEN);
     }
 
+    /** After a rotation: laid out again for the new shape; what Vision found no longer fits the screen. */
+    void onScreenChanged() {
+        hideBoxes();
+        last = null;
+        render();
+    }
+
+    private boolean landscape() {
+        android.graphics.Rect s = wm.getMaximumWindowMetrics().getBounds();
+        return s.width() > s.height();
+    }
+
     void setLocked(boolean on) {
         if (locked == on) return;
         locked = on;
@@ -126,7 +138,7 @@ final class BuddyPanel {
         bg.setCornerRadius(dp(mode == PILL ? 22 : 16));
         root.setBackground(bg);
         lp = new WindowManager.LayoutParams(
-                mode == PILL ? WindowManager.LayoutParams.WRAP_CONTENT : dp(264),
+                mode == PILL ? WindowManager.LayoutParams.WRAP_CONTENT : dp(landscape() ? 500 : 264),
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
@@ -189,23 +201,36 @@ final class BuddyPanel {
         head.addView(button("×", v -> setMode(HIDDEN)), new LinearLayout.LayoutParams(dp(40), dp(36)));
         root.addView(head);
 
+        // in landscape the screen is too low for one column: capture and Vision left, Mouse right
+        LinearLayout left = root, right = root;
+        if (landscape()) {
+            LinearLayout columns = row();
+            left = column();
+            right = column();
+            columns.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+            second.setMarginStart(dp(10));
+            columns.addView(right, second);
+            root.addView(columns);
+        }
+
         captureState = label("", 13, GREY);
-        root.addView(captureState);
+        left.addView(captureState);
         captureButton = button("", v -> svc.startActivity(CaptureConsentActivity.intent(svc)));
         stopButton = button(str(R.string.vp_stop), v -> CaptureService.stop(svc));
-        root.addView(buttons(captureButton, stopButton));
+        left.addView(buttons(captureButton, stopButton));
 
         visionState = label(str(R.string.vp_vision_ready), 13, 0xFFF3EFE8);
-        root.addView(visionState);
+        left.addView(visionState);
         scanButton = button(str(R.string.vp_scan), v -> scan());
         marksButton = button(str(R.string.vp_marks), v -> {
             if (boxes != null) hideBoxes();
             else showBoxes();
         });
-        root.addView(buttons(scanButton, marksButton));
+        left.addView(buttons(scanButton, marksButton));
 
         mouseState = label("", 13, 0xFFF3EFE8);
-        root.addView(mouseState);
+        right.addView(mouseState);
         TextView pad = label(str(R.string.vp_pad), 12, GREY);
         pad.setGravity(Gravity.CENTER);
         GradientDrawable pb = new GradientDrawable();
@@ -213,10 +238,10 @@ final class BuddyPanel {
         pb.setCornerRadius(dp(10));
         pad.setBackground(pb);
         touchpad(pad);
-        root.addView(pad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)));
+        right.addView(pad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)));
         doubleButton = button(str(R.string.vp_double), v -> mouse.doubleClick(this::gestureDone));
         longButton = button(str(R.string.vp_long), v -> mouse.longPress(this::gestureDone));
-        root.addView(buttons(button(str(R.string.vp_click), v -> mouse.click(this::gestureDone)),
+        right.addView(buttons(button(str(R.string.vp_click), v -> mouse.click(this::gestureDone)),
                 doubleButton, longButton));
         dragButton = button(str(R.string.vp_drag), v -> {
             if (dragFrom == null) {
@@ -232,7 +257,7 @@ final class BuddyPanel {
             mouse.setVisible(!mouse.visible());
             refresh();
         });
-        root.addView(buttons(dragButton, cursorButton));
+        right.addView(buttons(dragButton, cursorButton));
     }
 
     private void gestureDone(boolean ok) {
@@ -354,6 +379,12 @@ final class BuddyPanel {
     private LinearLayout row() {
         LinearLayout l = new LinearLayout(svc);
         l.setOrientation(LinearLayout.HORIZONTAL);
+        return l;
+    }
+
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(svc);
+        l.setOrientation(LinearLayout.VERTICAL);
         return l;
     }
 

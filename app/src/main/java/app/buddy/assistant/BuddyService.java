@@ -595,6 +595,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (Theme.load(this)) applyTheme();
         ScreenCapture.onDisplayChanged(this);
         if (mouse != null) mouse.keepOnScreen();
+        android.graphics.Rect size = getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        if (panel != null && (size.width() > size.height()) != panelWide) {
+            panelWide = size.width() > size.height();
+            panel.onScreenChanged();
+        }
         if (newConfig.orientation != orientation) {
             orientation = newConfig.orientation;
             main.post(() -> {
@@ -766,6 +771,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     private BuddyMouse mouse;
     private BuddyPanel panel;
+    private boolean panelWide; // the screen's shape the panel was last laid out for
 
     BuddyMouse mouse() {
         return mouse;

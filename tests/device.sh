@@ -121,7 +121,9 @@ shot 6-landscape
 if [[ -z ${SKIP_VISION:-} ]]; then
   adb shell am start -W -S -a android.settings.SETTINGS >/dev/null # a screen with plenty to read
   sleep 3
-  tap minimize; sleep 1; tap pill; sleep 2
+  at=($(control drag))
+  [[ ${at[1]:-9999} -lt 700 ]]
+  check $? "the whole panel fits in landscape (last row at y=${at[1]:-?} of 720)"
   scan
   found=$?
   line=$(last "BuddyVision.*screen:")
