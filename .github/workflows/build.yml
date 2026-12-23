@@ -220,16 +220,46 @@ jobs:
           export PATH="$SDK/build-tools/34.0.0:$PATH"
           bash native/build-x86_64.sh
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
+          # Build the same NanoDet-Plus model for x86_64; keep the OpenCV/Tesseract Buddy Vision engine above.
+          set -euxo pipefail
+          WORK="$RUNNER_TEMP/nanodet"
+          mkdir -p "$WORK/ncnn" "$WORK/model" app/src/main/assets app/src/main/jniLibs/x86_64
+          curl -L --fail --retry 3 -o "$WORK/ncnn.zip" "https://github.com/Tencent/ncnn/releases/download/20250428/ncnn-20250428-android.zip"
+          unzip -q "$WORK/ncnn.zip" -d "$WORK/ncnn"
+          NCNN_DIR="$(find "$WORK/ncnn" -type d -path '*/x86_64/lib/cmake/ncnn' | head -n 1)"
+          test -n "$NCNN_DIR"
+          curl -L --fail --retry 3 -o "$WORK/model.zip" "https://sourceforge.net/projects/nanodet-plus.mirror/files/v1.0.0-alpha-1/nanodet-plus-m_416_ncnn.zip/download"
+          unzip -q "$WORK/model.zip" -d "$WORK/model"
+          PARAM="$(find "$WORK/model" -type f -name '*.param' | head -n 1)"
+          BIN="$(find "$WORK/model" -type f -name '*.bin' | head -n 1)"
+          test -n "$PARAM" && test -n "$BIN"
+          cp "$PARAM" app/src/main/assets/nanodet.param
+          cp "$BIN" app/src/main/assets/nanodet.bin
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.cpp "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.cpp"
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.h"
+          curl -L --fail --retry 3 -o native/nanodet/YoloV5.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/YoloV5.h"
+          sed -i 's/hasGPU = ncnn::get_gpu_count() > 0;/hasGPU = false;/g' native/nanodet/NanoDet.cpp
+          sed -i 's/int input_size\\[2\\] = {320, 320}/int input_size[2] = {416, 416}/' native/nanodet/NanoDet.h
+          cmake -S native/nanodet -B "$WORK/build" -G Ninja \\
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \\
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-30 \\
+            -DNCNN_DIR="$NCNN_DIR" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$WORK/build" --parallel 2
+          cp "$WORK/build/libbuddynanodet.so" app/src/main/jniLibs/x86_64/
+          test -s app/src/main/assets/nanodet.bin
+          test -s app/src/main/jniLibs/x86_64/libbuddynanodet.so
           ABI=x86_64 bash build.sh
           cp build/buddy-release.apk build/buddy-blissos-x86_64.apk
       - name: Verify APK contents
         run: |
-          for f in libproot.so libproot-loader.so libtalloc.so libbuddypty.so libbuddyvision.so; do
+          for f in libproot.so libproot-loader.so libtalloc.so libbuddypty.so libbuddyvision.so libbuddynanodet.so; do
             unzip -l build/buddy-blissos-x86_64.apk | grep "lib/x86_64/$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
+          unzip -l build/buddy-blissos-x86_64.apk | grep "assets/nanodet.bin"
+          unzip -l build/buddy-blissos-x86_64.apk | grep "assets/nanodet.param"
       - uses: actions/upload-artifact@v4
         with:
-          name: Buddy-BlissOS-x86_64-APK
+          name: Buddy-BlissOS-2.9.0-x86_64-NanoDet-APK
           path: build/buddy-blissos-x86_64.apk
 
   opencode-x86_64:
