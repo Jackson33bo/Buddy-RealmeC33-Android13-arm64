@@ -60,7 +60,7 @@ if [[ ! -f $DEPS/lib/libtesseract.a ]]; then
 fi
 
 cmake -S "$HERE" -B "$CACHE/build-buddyvision-$ABI" "${common[@]}" -DDEPS="$DEPS" \
-  -DOpenCV_DIR="$CACHE/OpenCV-android-sdk/sdk/native/jni" -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
+  -DOpenCV_DIR="$CACHE/OpenCV-android-sdk/sdk/native/jni" -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH -DSELFTEST="${SELFTEST:-OFF}"
 cmake --build "$CACHE/build-buddyvision-$ABI" --parallel "$(nproc)"
 
 BIN=$(echo "$NDK"/toolchains/llvm/prebuilt/*)

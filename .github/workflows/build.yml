@@ -56,7 +56,8 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_SDK_ROOT"
           chmod +x native/build.sh
           bash native/build.sh
-          VISION_CACHE=$HOME/.cache/buddy-vision ABI=arm64-v8a bash native/vision/build.sh
+          VISION_CACHE=$HOME/.cache/buddy-vision ABI=arm64-v8a SELFTEST=ON bash native/vision/build.sh
+          cp $HOME/.cache/buddy-vision/build-buddyvision-arm64-v8a/selftest /tmp/selftest
 
       - name: Buddy Vision tests (same code, on the runner, with the APK's language data)
         run: |
@@ -76,11 +77,40 @@ jobs:
             unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
 
+      - name: Upload the ARM64 vision self-test
+        uses: actions/upload-artifact@v4
+        with:
+          name: vision-selftest-arm64
+          path: |
+            /tmp/selftest
+            app/src/main/assets/tessdata
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Buddy-RealmeC33-Android13-arm64-APK
           path: build/buddy-release.apk
+
+  vision-arm64:
+    name: Vision on a real ARM64 processor
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vision-selftest-arm64
+          path: st
+      - name: Run the Android ARM64 build of the vision code
+        run: |
+          sudo apt-get update -qq && sudo timeout 600 apt-get install -y -qq --no-install-recommends gdb fonts-dejavu-core
+          python3 -m pip install --quiet --break-system-packages Pillow
+          bin=$(find st -name selftest -type f); data=$(dirname $(find st -name spa.traineddata)); chmod +x $bin
+          if ! IMG_EXT=ppm python3 tests/vision.py $bin $data /tmp; then
+            gdb -batch -ex run -ex bt -ex "info registers pc" --args $bin $data /tmp/light.ppm 2>&1 | tail -40
+            exit 1
+          fi
 
   # GitHub's Android 13 emulator only runs x86_64 code, so it gets the same sources built for x86_64. The delivered
   # arm64 APK itself runs on the Android 11 image, which translates ARM.

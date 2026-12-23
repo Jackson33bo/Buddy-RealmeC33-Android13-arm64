@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Buddy Vision on a computer: draws two phone screens (light and dark) and checks what is found, and where.
 Usage: tests/vision.py <hosttest binary> <tessdata dir> <output dir>. Needs Pillow and the DejaVu font."""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from PIL import Image, ImageDraw, ImageFont
 
 binary, tessdata, out = sys.argv[1:4]
@@ -37,9 +37,12 @@ def screen(dark):
 
 for dark in (False, True):
     label = "dark" if dark else "light"
-    path = f"{out}/{label}.png"
+    path = f"{out}/{label}.{os.environ.get('IMG_EXT', 'png')}"
     screen(dark).save(path)
-    r = subprocess.run([binary, tessdata, path], capture_output=True, text=True, check=True)
+    r = subprocess.run([binary, tessdata, path], capture_output=True, text=True)
+    if r.returncode != 0:
+        print(label, "exit", r.returncode, r.stderr[-2000:])
+        sys.exit(1)
     els = json.loads(r.stdout)["elements"]
     print(label, r.stderr.strip(), [(e["type"], e["text"], e["x"], e["y"], e["w"], e["h"]) for e in els])
 

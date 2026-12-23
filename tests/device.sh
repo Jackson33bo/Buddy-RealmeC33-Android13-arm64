@@ -133,6 +133,8 @@ cat "$OUT"/logcat-*.txt | grep -A15 "FATAL EXCEPTION" | head -60
 adb logcat -d -b crash > "$OUT/crash.txt"
 grep -E "Fatal signal|signal [0-9]+|Abort message|#[0-9]+ pc|FATAL|Cause:|Process:" "$OUT/crash.txt" | head -50 | sed 's/^/CRASH /'
 grep -hE "ndk_translation|Unsupported|undefined instruction|UnsatisfiedLink|lowmemorykiller.*buddy" "$OUT"/logcat-*.txt | head -15 | sed 's/^/CRASH /'
+adb shell 'cat /data/tombstones/tombstone_0? 2>/dev/null' | grep -E "signal |Abort message|Cause:| pc |backtrace|Cmdline" | head -40 | sed 's/^/CRASH /'
+logs | cat - "$OUT/logcat-1.txt" | grep -E "F/|DEBUG|F/libc|ndk_translation.*(rror|nsupport|ndefined)" | head -30 | sed 's/^/CRASH /'
 adb shell dumpsys activity exit-info $PKG | grep -E "reason=|description=" | head -10 | sed 's/^/CRASH /' 
 ! cat "$OUT"/logcat-*.txt "$OUT/crash.txt" | grep -qE "FATAL EXCEPTION|Fatal signal"
 check $? "no crashes"
