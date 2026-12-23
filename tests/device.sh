@@ -60,13 +60,15 @@ shot 2-connected
 tap minimize; sleep 1; tap pill; sleep 2
 
 pss() { adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:" | head -1 | awk '{print $1" "$2" "$3}'; }
-scans() { logs | grep -c "BuddyVision.*screen:"; }
+# the newest log line matching $1, with its time: comparing it tells a new one (counting lines doesn't, old ones drop out)
+last() { adb logcat -d -v time | grep -E "$1" | tail -1; }
+# waits up to $3 seconds for a line matching $1 that isn't $2
+newer() { local now; for _ in $(seq "$3"); do now=$(last "$1"); [[ -n $now && $now != "$2" ]] && return 0; sleep 1; done; return 1; }
 # taps Analyze and waits for one more result that found some text
 scan() {
-  local before; before=$(scans)
+  local before; before=$(last "BuddyVision.*screen:")
   tap scan
-  for _ in $(seq 60); do [[ $(scans) -gt $before ]] && break; sleep 1; done
-  [[ $(scans) -gt $before ]] && logs | grep "BuddyVision.*screen:" | tail -1 | grep -qE "screen: [1-9]"
+  newer "BuddyVision.*screen:" "$before" 60 && last "BuddyVision.*screen:" | grep -qE "screen: [1-9]"
 }
 
 if [[ -n ${SKIP_VISION:-} ]]; then
@@ -105,9 +107,9 @@ check $? "mouse click"
 sleep 2
 shot 5-click
 for kind in double long; do
-  before=$(logs | grep -c "BuddyMouse.*gesture at .* done")
-  tap $kind; sleep 4
-  [[ $(logs | grep -c "BuddyMouse.*gesture at .* done") -gt $before ]]
+  before=$(last "BuddyMouse.*gesture at .* done")
+  tap $kind
+  newer "BuddyMouse.*gesture at .* done" "$before" 10
   check $? "mouse $kind click"
 done
 
@@ -135,10 +137,9 @@ check $? "a stopped projection is detected"
 sleep 2
 shot 7-disconnected
 tap minimize; sleep 1; tap pill; sleep 2
-before=$(logs | grep -c "BuddyCapture.*state CONNECTED")
+before=$(last "BuddyCapture.*state CONNECTED")
 tap connect
-for _ in $(seq 20); do [[ $(logs | grep -c "BuddyCapture.*state CONNECTED") -gt $before ]] && break; sleep 1; done
-[[ $(logs | grep -c "BuddyCapture.*state CONNECTED") -gt $before ]]
+newer "BuddyCapture.*state CONNECTED" "$before" 20
 check $? "RECONNECT brings capture back"
 shot 8-reconnected
 
