@@ -4,12 +4,14 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ABI=${1:-arm64-v8a}
-V=1.22.0
+V=1.23.2
 url=https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$V/onnxruntime-android-$V.aar
 mkdir -p build-ort "app/src/main/jniLibs/$ABI"
 if [[ ! -f build-ort/ort-$V.aar ]]; then
+  echo "Downloading $url"
   curl -fsSL --retry 3 -o build-ort/ort.part "$url"
-  echo "$(curl -fsSL --retry 3 "$url.sha1")  build-ort/ort.part" | sha1sum -c -
+  sum=$(curl -fsSL --retry 3 "$url.sha1") || { echo "ERROR: no checksum at $url.sha1" >&2; exit 1; }
+  echo "${sum%% *}  build-ort/ort.part" | sha1sum -c -
   mv build-ort/ort.part build-ort/ort-$V.aar
 fi
 unzip -o -q build-ort/ort-$V.aar classes.jar -d build-ort

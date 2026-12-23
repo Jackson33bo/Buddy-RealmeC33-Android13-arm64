@@ -15,7 +15,7 @@ public class FlorenceHarness {
         if (!ok) failures++;
     }
 
-    public static void run(String[] args) throws Exception {
+    public static void main(String[] args) throws Exception {
         String[] expected = {"(?i).*(fruit|orange|apple|lemon|strawberr).*", "(?i).*(soccer|football|ball|player).*"};
         long start = System.nanoTime();
         try (FlorenceCore f = new FlorenceCore(new File(args[0]), 4)) {

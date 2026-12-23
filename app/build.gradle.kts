@@ -81,7 +81,7 @@ android {
 
 dependencies {
     // runs the Florence-2 picture model (MIT)
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
 }
 
 // Buddy Vision (OpenCV + Tesseract) is native code: native/vision/build.sh puts it in jniLibs and assets.

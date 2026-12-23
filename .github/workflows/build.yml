@@ -157,7 +157,7 @@ jobs:
           done
           [ $ok = 0 ]
           m=https://repo1.maven.org/maven2
-          curl -fsSL -o /tmp/lib/ort.jar $m/com/microsoft/onnxruntime/onnxruntime/1.22.0/onnxruntime-1.22.0.jar
+          curl -fsSL -o /tmp/lib/ort.jar $m/com/microsoft/onnxruntime/onnxruntime/1.23.2/onnxruntime-1.23.2.jar
           curl -fsSL -o /tmp/lib/json.jar $m/org/json/json/20240303/json-20240303.jar
           s=https://raw.githubusercontent.com/opencv/opencv/4.10.0/samples/data
           curl -fsSL -o /tmp/pics/fruits.jpg $s/fruits.jpg
