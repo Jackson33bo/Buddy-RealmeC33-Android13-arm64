@@ -24,4 +24,4 @@ echo "OPENCODE $(opencode --version)"
 IN
 adb push "$w/t.sh" $D/root/tmp/t.sh >/dev/null
 adb shell "cd $D && PROOT_LOADER=$D/lib/libproot-loader.so PROOT_TMP_DIR=$D/tmp LD_LIBRARY_PATH=$D/lib timeout 1500 $D/lib/libproot.so --kill-on-exit --link2symlink -0 -r $D/root -b /dev -b /proc -b /sys -w /root /usr/bin/env -i HOME=/root PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin /bin/sh /tmp/t.sh" | tee "$w/out.txt"
-grep -qE '^OPENCODE [0-9]' "$w/out.txt"
+grep -qE '^OPENCODE (opencode )?v?[0-9]' "$w/out.txt"
