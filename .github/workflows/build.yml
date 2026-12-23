@@ -37,6 +37,38 @@ jobs:
           chmod +x native/build.sh
           bash native/build.sh
 
+      - name: Build NanoDet-Plus local object detector (ARM64 CPU)
+        run: |
+          set -euxo pipefail
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build unzip
+          WORK="$RUNNER_TEMP/nanodet"
+          mkdir -p "$WORK/ncnn" "$WORK/model" app/src/main/assets app/src/main/jniLibs/arm64-v8a
+          curl -L --fail --retry 3 -o "$WORK/ncnn.zip" "https://github.com/Tencent/ncnn/releases/download/20250428/ncnn-20250428-android.zip"
+          unzip -q "$WORK/ncnn.zip" -d "$WORK/ncnn"
+          NCNN_DIR="$(find "$WORK/ncnn" -type d -path '*/arm64-v8a/lib/cmake/ncnn' | head -n 1)"
+          test -n "$NCNN_DIR"
+          curl -L --fail --retry 3 -o "$WORK/model.zip" "https://sourceforge.net/projects/nanodet-plus.mirror/files/v1.0.0-alpha-1/nanodet-plus-m_416_ncnn.zip/download"
+          unzip -q "$WORK/model.zip" -d "$WORK/model"
+          PARAM="$(find "$WORK/model" -type f -name '*.param' | head -n 1)"
+          BIN="$(find "$WORK/model" -type f -name '*.bin' | head -n 1)"
+          test -n "$PARAM" && test -n "$BIN"
+          cp "$PARAM" app/src/main/assets/nanodet.param
+          cp "$BIN" app/src/main/assets/nanodet.bin
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.cpp "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.cpp"
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.h"
+          curl -L --fail --retry 3 -o native/nanodet/YoloV5.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/YoloV5.h"
+          sed -i 's/int input_size\[2\] = {320, 320}/int input_size[2] = {416, 416}/' native/nanodet/NanoDet.h
+          cmake -S native/nanodet -B "$WORK/build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_PATH/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-30 \
+            -DNCNN_DIR="$NCNN_DIR" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$WORK/build" --parallel 2
+          cp "$WORK/build/libbuddynanodet.so" app/src/main/jniLibs/arm64-v8a/
+          test -s app/src/main/assets/nanodet.param
+          test -s app/src/main/assets/nanodet.bin
+          test -s app/src/main/jniLibs/arm64-v8a/libbuddynanodet.so
+          echo "NanoDet-Plus model and ARM64 native runtime ready"
       - name: Build APK (arm64-v8a, Android 13 compatible)
         run: |
           export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
