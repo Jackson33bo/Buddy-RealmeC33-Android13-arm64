@@ -24,6 +24,9 @@ final class CursorOverlay {
     private WindowManager.LayoutParams lp;
     private CursorView view;
     private boolean shown;
+    private int lastX = Integer.MIN_VALUE;
+    private int lastY = Integer.MIN_VALUE;
+    private long lastMoveAt;
     private final Runnable hideRunnable = this::hide;
 
     CursorOverlay(Context ctx) {
@@ -37,7 +40,15 @@ final class CursorOverlay {
 
     void showAtMain(float x, float y) {
         if (wm == null) return;
-        int size = dp(28);
+        int size = dp(cursorDp());
+        int nx = Math.max(0, Math.round(x));
+        int ny = Math.max(0, Math.round(y));
+        long now = android.os.SystemClock.uptimeMillis();
+        // Avoid redundant overlay updates that cause jank/battery drain.
+        if (shown && Math.abs(nx - lastX) < 2 && Math.abs(ny - lastY) < 2 && (now - lastMoveAt) < 80) {
+            VisionMetrics.cursorMovesSkipped.incrementAndGet();
+            return;
+        }
         if (view == null) {
             view = new CursorView(ctx);
             lp = new WindowManager.LayoutParams(
@@ -50,8 +61,8 @@ final class CursorOverlay {
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.TOP | Gravity.START;
         }
-        lp.x = Math.max(0, Math.round(x));
-        lp.y = Math.max(0, Math.round(y));
+        lp.x = nx;
+        lp.y = ny;
         try {
             if (!shown) {
                 wm.addView(view, lp);
@@ -61,7 +72,12 @@ final class CursorOverlay {
             }
         } catch (Exception ignored) {
             shown = false;
+            return;
         }
+        lastX = nx;
+        lastY = ny;
+        lastMoveAt = now;
+        VisionMetrics.cursorMoves.incrementAndGet();
         view.setAlpha(1f);
         main.removeCallbacks(hideRunnable);
         main.postDelayed(hideRunnable, 1800);
@@ -73,6 +89,8 @@ final class CursorOverlay {
             if (!shown || view == null) return;
             try { wm.removeView(view); } catch (Exception ignored) {}
             shown = false;
+            lastX = Integer.MIN_VALUE;
+            lastY = Integer.MIN_VALUE;
         });
     }
 
@@ -91,9 +109,27 @@ final class CursorOverlay {
         return Math.round(n * d);
     }
 
+    private int cursorDp() {
+        // Scale cursor for larger screens/tablets/desktop modes.
+        try {
+            int byProfile = DeviceProfile.cursorDp(ctx);
+            if (byProfile > 0) return byProfile;
+        } catch (Exception ignored) {}
+        try {
+            int sw = Math.min(ctx.getResources().getDisplayMetrics().widthPixels, ctx.getResources().getDisplayMetrics().heightPixels);
+            float density = ctx.getResources().getDisplayMetrics().density;
+            int swDp = (int) (sw / Math.max(1f, density));
+            if (swDp >= 800) return 34; // tablet / desktop
+            if (swDp >= 600) return 30;
+        } catch (Exception ignored) {}
+        return 28;
+    }
+
     static final class CursorView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint shadow = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final Path shadowPath = new Path();
 
         CursorView(Context context) {
             super(context);
@@ -104,16 +140,17 @@ final class CursorOverlay {
         protected void onSizeChanged(int w, int h, int oldw, int oldh) {
             super.onSizeChanged(w, h, oldw, oldh);
             path.reset();
-            // Normal pointer arrow shape (tip at top-left)
-            float pad = w * 0.06f;
+            shadowPath.reset();
+            // Normal pointer arrow shape (tip at top-left), modern proportions.
+            float pad = w * 0.08f;
             float left = pad;
             float top = pad;
-            float right = w * 0.78f;
+            float right = w * 0.80f;
             float bottom = h * 0.82f;
-            float midX = w * 0.40f;
+            float midX = w * 0.42f;
             float midY = h * 0.62f;
-            float tailLeft = w * 0.34f;
-            float tailRight = w * 0.52f;
+            float tailLeft = w * 0.36f;
+            float tailRight = w * 0.54f;
             float tailBottom = h - pad;
 
             path.moveTo(left, top);
@@ -125,6 +162,11 @@ final class CursorOverlay {
             path.lineTo(right, midY - h * 0.03f);
             path.close();
 
+            shadowPath.set(path);
+            shadowPath.offset(dp(1.5f), dp(1.5f));
+            shadow.setStyle(Paint.Style.FILL);
+            shadow.setColor(0x33000000);
+
             paint.setStyle(Paint.Style.FILL);
             paint.setShader(new LinearGradient(0, 0, w, h,
                     0xFF7C4DFF, 0xFF00B0FF, Shader.TileMode.CLAMP)); // purple -> blue
@@ -134,7 +176,12 @@ final class CursorOverlay {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            canvas.drawPath(shadowPath, shadow);
             canvas.drawPath(path, paint);
+        }
+
+        private float dp(float n) {
+            return n * getResources().getDisplayMetrics().density;
         }
     }
 }

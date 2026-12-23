@@ -5,15 +5,13 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.SystemClock;
 
-
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Independent visual understanding engine.
@@ -42,14 +40,41 @@ final class VisionEngine {
         }
     }
 
+    private static final class Pending {
+        final Context app;
+        final byte[] jpeg;
+        final int width;
+        final int height;
+        final boolean force;
+        final long requestedAt;
+        Pending(Context app, byte[] jpeg, int width, int height, boolean force, long requestedAt) {
+            this.app = app; this.jpeg = jpeg; this.width = width; this.height = height; this.force = force; this.requestedAt = requestedAt;
+        }
+    }
+
     private static final Object LOCK = new Object();
     private static final ExecutorService EXEC = Executors.newSingleThreadExecutor();
     private static volatile boolean busy;
+    private static Pending pending;
     private static long lastAiAt;
     private static long lastAnyAt;
     private static String lastOcr = "";
     private static String lastDesc = "";
     private static String lastApp = "";
+    private static final AtomicLong REQ_SEQ = new AtomicLong();
+    private static volatile long latestReqId;
+
+    // Reused OCR engine (reflection-loaded ML Kit) to avoid per-frame construction cost.
+    private static final Object OCR_LOCK = new Object();
+    private static Object ocrRecognizer;
+    private static java.lang.reflect.Method ocrProcess;
+    private static java.lang.reflect.Method ocrGetText;
+    private static java.lang.reflect.Method ocrClose;
+    private static java.lang.reflect.Method tasksAwait;
+    private static Class<?> inputImageCls;
+    private static java.lang.reflect.Method fromBitmap;
+    private static boolean ocrInitTried;
+    private static boolean ocrAvailable;
 
     private VisionEngine() {}
 
@@ -61,7 +86,10 @@ final class VisionEngine {
             lastDesc = "";
             lastApp = "";
             busy = false;
+            pending = null;
+            latestReqId = REQ_SEQ.incrementAndGet();
         }
+        closeOcr();
         VisionMemory.clear();
     }
 
@@ -69,30 +97,94 @@ final class VisionEngine {
         if (c == null || jpeg == null || jpeg.length == 0) return;
         if (!Prefs.visionEnabled(c)) return;
         final long now = SystemClock.elapsedRealtime();
+        final long reqId = REQ_SEQ.incrementAndGet();
+        latestReqId = reqId;
+        final Context app = c.getApplicationContext();
         synchronized (LOCK) {
-            if (busy) return;
-            if (!force && now - lastAnyAt < 450) return;
+            if (busy) {
+                // Latest-frame-wins: keep only the newest pending frame.
+                pending = new Pending(app, jpeg, width, height, force || (pending != null && pending.force), now);
+                return;
+            }
+            if (!force && now - lastAnyAt < 450) {
+                // Coalesce normal requests but remember latest frame.
+                pending = new Pending(app, jpeg, width, height, false, now);
+                scheduleDrain();
+                return;
+            }
             busy = true;
             lastAnyAt = now;
         }
-        final Context app = c.getApplicationContext();
+        EXEC.execute(() -> runLoop(new Pending(app, jpeg, width, height, force, now), reqId));
+    }
+
+    private static void scheduleDrain() {
         EXEC.execute(() -> {
-            try {
-                analyze(app, jpeg, width, height, force);
-            } catch (Throwable t) {
-                try { CodexLive.log("vision: error: " + t); } catch (Exception ignored) {}
-            } finally {
-                synchronized (LOCK) { busy = false; }
+            Pending next;
+            synchronized (LOCK) {
+                if (busy) return;
+                next = pending;
+                pending = null;
+                if (next == null) return;
+                long now = SystemClock.elapsedRealtime();
+                if (!next.force && now - lastAnyAt < 450) {
+                    pending = next;
+                    return;
+                }
+                busy = true;
+                lastAnyAt = now;
             }
+            runLoop(next, latestReqId);
         });
     }
 
+    private static void runLoop(Pending first, long reqId) {
+        Pending cur = first;
+        long curReq = reqId;
+        try {
+            while (cur != null) {
+                if (curReq != latestReqId && !cur.force) {
+                    // Obsolete normal request; skip to latest pending.
+                } else {
+                    analyze(cur.app, cur.jpeg, cur.width, cur.height, cur.force);
+                }
+                synchronized (LOCK) {
+                    cur = pending;
+                    pending = null;
+                    curReq = latestReqId;
+                    if (cur == null) {
+                        busy = false;
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            try { CodexLive.log("vision: error: " + t); } catch (Exception ignored) {}
+        } finally {
+            synchronized (LOCK) {
+                if (pending == null) busy = false;
+                else {
+                    Pending next = pending;
+                    pending = null;
+                    busy = true;
+                    final Pending n = next;
+                    final long r = latestReqId;
+                    EXEC.execute(() -> runLoop(n, r));
+                    return;
+                }
+            }
+        }
+    }
+
     private static void analyze(Context app, byte[] jpeg, int width, int height, boolean force) throws Exception {
+        long t0 = VisionMetrics.now();
         String acc = accessibilitySummary();
         String appName = accessibilityApp();
         String ocr = "";
-        if (Prefs.visionOcr(app)) {
+        if (Prefs.visionOcr(app) && shouldRunOcr(acc)) {
+            long o0 = VisionMetrics.now();
             ocr = ocr(jpeg);
+            VisionMetrics.recordOcr(VisionMetrics.now() - o0);
         }
         String objects = NanoDetVision.describe(app, jpeg);
         if (!objects.isEmpty()) acc = acc.isEmpty() ? objects : acc + " | " + objects;
@@ -111,6 +203,7 @@ final class VisionEngine {
         // If nothing meaningful changed and we already have a description, only refresh memory timestamp lightly.
         boolean meaningful = force || !change.isEmpty() || !localDesc.equals(lastDesc) || !fingerprint.equals(VisionMemory.lastFingerprint());
         if (!meaningful && VisionMemory.get().hasDescription()) {
+            VisionMetrics.recordVision(VisionMetrics.now() - t0);
             return;
         }
 
@@ -122,9 +215,11 @@ final class VisionEngine {
                 && target.imageCapable && target.model != null && !target.model.trim().isEmpty();
 
         if (canAi) {
-            byte[] sendJpg = prepareForModel(jpeg, 1024);
+            byte[] sendJpg = prepareForModel(jpeg, 896); // smaller for faster AI response
             String prompt = buildPrompt(appName, acc, ocr, width, height);
+            long a0 = VisionMetrics.now();
             VisionClient.Result r = VisionClient.describe(app, sendJpg, prompt);
+            VisionMetrics.recordAiVision(VisionMetrics.now() - a0, r.ok);
             if (r.ok && !r.text.isEmpty()) {
                 finalDesc = r.text;
                 source = "vision-model:" + safe(r.provider) + "/" + safe(r.model);
@@ -147,6 +242,18 @@ final class VisionEngine {
             source = source + "+nanodet-local";
         }
         VisionMemory.update(appName, finalDesc, acc, change, source, width, height, fingerprint);
+        VisionMetrics.recordVision(VisionMetrics.now() - t0);
+    }
+
+    private static boolean shouldRunOcr(String accessibilitySummary) {
+        // If accessibility already exposes enough textual/actionable info, skip OCR cost.
+        if (accessibilitySummary == null) return true;
+        String a = accessibilitySummary.trim();
+        if (a.isEmpty()) return true;
+        // Heuristic: several distinct UI labels means accessibility is useful; OCR is often redundant.
+        int separators = 0;
+        for (int i = 0; i < a.length(); i++) if (a.charAt(i) == '|') separators++;
+        return separators < 4 && a.length() < 120;
     }
 
     private static boolean sameApp(String appName) {
@@ -182,7 +289,7 @@ final class VisionEngine {
         if (ocr != null && !ocr.isEmpty()) {
             b.append("Texto detectado por OCR: ").append(compact(ocr)).append(". ");
         } else {
-            b.append("OCR no encontró texto claro o no está disponible. ");
+            b.append("OCR no ejecutado o sin texto claro. ");
         }
         b.append("Para detalles visuales finos (imágenes, vídeo, juegos, canvas) se usa análisis visual IA cuando hay proveedor compatible.");
         return b.toString().trim();
@@ -336,43 +443,23 @@ final class VisionEngine {
             bmp = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, opts);
             if (bmp == null) return "";
             Bitmap work = bmp;
-            int max = 1280;
+            int max = 1024; // smaller for speed; OCR doesn't need full-res
             int shortSide = Math.min(work.getWidth(), work.getHeight());
             if (shortSide > max) {
                 float scale = (float) max / shortSide;
                 work = Bitmap.createScaledBitmap(work, Math.max(1, Math.round(work.getWidth() * scale)), Math.max(1, Math.round(work.getHeight() * scale)), true);
             }
             try {
-                // ML Kit OCR via reflection so the project compiles even when the library is not bundled.
-                Class<?> imageCls = Class.forName("com.google.mlkit.vision.common.InputImage");
-                java.lang.reflect.Method fromBitmap = imageCls.getMethod("fromBitmap", Bitmap.class, int.class);
+                Object recognizer = ensureOcr();
+                if (recognizer == null) return "";
                 Object inputImage = fromBitmap.invoke(null, work, 0);
-
-                Class<?> optsCls = Class.forName("com.google.mlkit.vision.text.latin.TextRecognizerOptions");
-                java.lang.reflect.Field def = optsCls.getField("DEFAULT_OPTIONS");
-                Object options = def.get(null);
-
-                Class<?> trCls = Class.forName("com.google.mlkit.vision.text.TextRecognition");
-                java.lang.reflect.Method getClient = trCls.getMethod("getClient", Class.forName("com.google.mlkit.vision.text.TextRecognizerOptionsInterface"));
-                Object recognizer = getClient.invoke(null, options);
-
-                java.lang.reflect.Method process = recognizer.getClass().getMethod("process", imageCls);
-                Object task = process.invoke(recognizer, inputImage);
-
-                Class<?> tasksCls = Class.forName("com.google.android.gms.tasks.Tasks");
-                java.lang.reflect.Method await = tasksCls.getMethod("await", Class.forName("com.google.android.gms.tasks.Task"), long.class, TimeUnit.class);
-                Object result = await.invoke(null, task, 8L, TimeUnit.SECONDS);
-
+                Object task = ocrProcess.invoke(recognizer, inputImage);
+                Object result = tasksAwait.invoke(null, task, 5L, TimeUnit.SECONDS);
                 String text = "";
                 if (result != null) {
-                    java.lang.reflect.Method getText = result.getClass().getMethod("getText");
-                    Object t = getText.invoke(result);
+                    Object t = ocrGetText.invoke(result);
                     text = t == null ? "" : String.valueOf(t);
                 }
-                try {
-                    java.lang.reflect.Method close = recognizer.getClass().getMethod("close");
-                    close.invoke(recognizer);
-                } catch (Exception ignored) {}
                 return normalizeOcr(text);
             } catch (ClassNotFoundException e) {
                 // ML Kit not bundled in this build; accessibility/AI vision still work.
@@ -384,6 +471,54 @@ final class VisionEngine {
             return "";
         } finally {
             if (bmp != null) try { bmp.recycle(); } catch (Exception ignored) {}
+        }
+    }
+
+    private static Object ensureOcr() throws Exception {
+        synchronized (OCR_LOCK) {
+            if (ocrRecognizer != null) return ocrRecognizer;
+            if (ocrInitTried && !ocrAvailable) return null;
+            ocrInitTried = true;
+            try {
+                inputImageCls = Class.forName("com.google.mlkit.vision.common.InputImage");
+                fromBitmap = inputImageCls.getMethod("fromBitmap", Bitmap.class, int.class);
+                Class<?> optsCls = Class.forName("com.google.mlkit.vision.text.latin.TextRecognizerOptions");
+                java.lang.reflect.Field def = optsCls.getField("DEFAULT_OPTIONS");
+                Object options = def.get(null);
+                Class<?> trCls = Class.forName("com.google.mlkit.vision.text.TextRecognition");
+                java.lang.reflect.Method getClient = trCls.getMethod("getClient", Class.forName("com.google.mlkit.vision.text.TextRecognizerOptionsInterface"));
+                ocrRecognizer = getClient.invoke(null, options);
+                ocrProcess = ocrRecognizer.getClass().getMethod("process", inputImageCls);
+                ocrGetText = Class.forName("com.google.mlkit.vision.text.Text").getMethod("getText");
+                try { ocrClose = ocrRecognizer.getClass().getMethod("close"); } catch (Exception ignored) {}
+                Class<?> tasksCls = Class.forName("com.google.android.gms.tasks.Tasks");
+                tasksAwait = tasksCls.getMethod("await", Class.forName("com.google.android.gms.tasks.Task"), long.class, TimeUnit.class);
+                ocrAvailable = true;
+            } catch (Throwable t) {
+                ocrAvailable = false;
+                ocrRecognizer = null;
+                if (!(t instanceof ClassNotFoundException)) {
+                    try { CodexLive.log("vision: OCR init failed: " + t); } catch (Exception ignored) {}
+                }
+            }
+            return ocrRecognizer;
+        }
+    }
+
+    private static void closeOcr() {
+        synchronized (OCR_LOCK) {
+            if (ocrRecognizer != null && ocrClose != null) {
+                try { ocrClose.invoke(ocrRecognizer); } catch (Exception ignored) {}
+            }
+            ocrRecognizer = null;
+            ocrProcess = null;
+            ocrGetText = null;
+            ocrClose = null;
+            tasksAwait = null;
+            inputImageCls = null;
+            fromBitmap = null;
+            ocrInitTried = false;
+            ocrAvailable = false;
         }
     }
 
@@ -407,7 +542,7 @@ final class VisionEngine {
                 out = Bitmap.createScaledBitmap(bmp, Math.max(1, Math.round(bmp.getWidth() * scale)), Math.max(1, Math.round(bmp.getHeight() * scale)), true);
             }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            out.compress(Bitmap.CompressFormat.JPEG, 70, baos);
+            out.compress(Bitmap.CompressFormat.JPEG, 68, baos);
             if (out != bmp) try { out.recycle(); } catch (Exception ignored) {}
             byte[] res = baos.toByteArray();
             return (res != null && res.length > 0) ? res : jpeg;

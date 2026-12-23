@@ -174,10 +174,10 @@ final class ScreenCapture {
         if (ir == null) return null;
         Image image = null;
         try {
-            // acquire latest; if none, wait briefly for a frame
+            // acquire latest; if none, wait briefly for a frame (short wait to avoid blocking pipeline).
             image = ir.acquireLatestImage();
             if (image == null) {
-                try { Thread.sleep(150); } catch (InterruptedException ignored) {}
+                try { Thread.sleep(80); } catch (InterruptedException ignored) {}
                 image = ir.acquireLatestImage();
             }
             if (image == null) return null;

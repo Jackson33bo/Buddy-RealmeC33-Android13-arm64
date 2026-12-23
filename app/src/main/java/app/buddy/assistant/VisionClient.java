@@ -117,7 +117,17 @@ final class VisionClient {
         return null;
     }
 
+    private static final Object BACKOFF_LOCK = new Object();
+    private static long backoffUntil;
+    private static int backoffFails;
+
     static Result describe(Context c, byte[] jpeg, String prompt) {
+        synchronized (BACKOFF_LOCK) {
+            long now = System.currentTimeMillis();
+            if (now < backoffUntil) {
+                return Result.err("Vision AI en backoff temporal tras fallo (" + (backoffUntil - now) + "ms).", "", "", "");
+            }
+        }
         Target t = resolve(c);
         if (t == null) return Result.err("No hay proveedor visual configurado/compatible con imágenes.", "", "", "");
         if (t.provider == null) return Result.err("Proveedor visual no encontrado.", "", t.model, t.api);
@@ -131,9 +141,22 @@ final class VisionClient {
             return Result.err("El proveedor visual no tiene clave configurada.", t.provider.name, t.model, t.api);
         }
         try {
-            if ("messages".equals(t.api)) return callAnthropic(t, key, jpeg, prompt);
-            return callOpenAiChat(t, key, jpeg, prompt);
+            Result r;
+            if ("messages".equals(t.api)) r = callAnthropic(t, key, jpeg, prompt);
+            else r = callOpenAiChat(t, key, jpeg, prompt);
+            synchronized (BACKOFF_LOCK) {
+                if (r.ok) { backoffFails = 0; backoffUntil = 0; }
+                else {
+                    backoffFails = Math.min(6, backoffFails + 1);
+                    backoffUntil = System.currentTimeMillis() + Math.min(30000, 1500L * (1L << Math.max(0, backoffFails - 1)));
+                }
+            }
+            return r;
         } catch (Exception e) {
+            synchronized (BACKOFF_LOCK) {
+                backoffFails = Math.min(6, backoffFails + 1);
+                backoffUntil = System.currentTimeMillis() + Math.min(30000, 1500L * (1L << Math.max(0, backoffFails - 1)));
+            }
             return Result.err(String.valueOf(e.getMessage()), t.provider.name, t.model, t.api);
         }
     }
