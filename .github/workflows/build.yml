@@ -240,10 +240,7 @@ jobs:
           curl -L --fail --retry 3 -o native/nanodet/YoloV5.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/YoloV5.h"
           sed -i 's/hasGPU = ncnn::get_gpu_count() > 0;/hasGPU = false;/g' native/nanodet/NanoDet.cpp
           sed -i 's/int input_size\\[2\\] = {320, 320}/int input_size[2] = {416, 416}/' native/nanodet/NanoDet.h
-          cmake -S native/nanodet -B "$WORK/build" -G Ninja \\
-            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \\
-            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-30 \\
-            -DNCNN_DIR="$NCNN_DIR" -DCMAKE_BUILD_TYPE=Release
+          cmake -S native/nanodet -B "$WORK/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-30 -DNCNN_DIR="$NCNN_DIR" -DCMAKE_BUILD_TYPE=Release
           cmake --build "$WORK/build" --parallel 2
           cp "$WORK/build/libbuddynanodet.so" app/src/main/jniLibs/x86_64/
           test -s app/src/main/assets/nanodet.bin
