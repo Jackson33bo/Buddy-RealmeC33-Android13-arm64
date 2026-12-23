@@ -410,7 +410,7 @@ final class Tools {
         t.put(tool("cancel_scheduled", "Cancel a message scheduled with schedule_message.",
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
         t.put(tool("phone_shell",
-                "(Needs Linux tools in this chat, and the user's switch Settings > Background mode > Phone commands) Run a "
+                "(Requires the user's Background mode > Phone commands permission. Not required for file/project/game creation.) Run a "
                         + "command line on the phone itself, as Android's shell user (what `adb shell` gives): pm, am, "
                         + "settings, dumpsys, logcat -d, getprop, files under /sdcard. Returns its exit code and output "
                         + "(the last 20,000 characters). The user approves each command on a card first, unless they "
@@ -420,7 +420,7 @@ final class Tools {
                 props().put("command", strProp("The command line (run by sh -c)"))
                         .put("timeout_s", intProp("Default 60, max 300")), "command"));
         t.put(tool("install_apk",
-                "(Needs Linux tools) Open Android's installer for an APK built in Buddy's Linux, e.g. "
+                "(Only for installing an already-built APK. Not required for creating projects/files.) Open Android's installer for an APK built in Buddy's Linux, e.g. "
                         + "/root/.buddy/work/myapp/build/app.apk, or served by another app on this phone at a local URL "
                         + "(http://127.0.0.1:<port>/app.apk, e.g. from Termux). The user taps Install/Update themselves; "
                         + "call wait_for_install next. If the user turned on installs without Android's dialog, Buddy "
@@ -448,6 +448,16 @@ final class Tools {
                         .put("min_version_code", intProp("Wait for at least this versionCode (for updates)"))
                         .put("timeout_s", intProp("Default 120, max 300")),
                 "package"));
+        t.put(tool("create_godot_project",
+                "Create a complete Godot 4 project (files only, no Linux/Termux required). Use this when the user asks to create a game/project in Godot. "
+                        + "It generates project.godot, scenes, scripts, resources, and a playable starter structure. "
+                        + "If Godot is not installed, the project is still created and the answer explains how to open/run it.",
+                props().put("name", strProp("Project/game name"))
+                        .put("path", strProp("Destination folder (absolute or relative to Buddy workspace). If omitted, a folder is created under Buddy's work area."))
+                        .put("template", strProp("Template: platformer_2d (default), topdown_2d, empty_2d"))
+                        .put("description", strProp("Short game idea/requirements to reflect in scenes/scripts/comments"))
+                        .put("overwrite", boolProp("true to overwrite existing generated files")),
+                "name"));
         t.put(tool("download_file",
                 "Download a file from a web address into the phone's Downloads/Buddy folder, where the user and their "
                         + "apps can open it. Buddy checks the download really finished and that the file has content, and "
@@ -826,6 +836,8 @@ final class Tools {
             }
             case "reply_notification":
                 return text(replyNotification(a.getString("text")));
+            case "create_godot_project":
+                return text(createGodotProject(a));
             default:
                 throw new IllegalArgumentException("Unknown tool " + name);
         }
@@ -918,8 +930,9 @@ final class Tools {
                     + "use the phone tools.";
         }
         if (!ChatHub.get(svc).devFor(chat)) {
-            return "Phone commands need Linux tools in this chat. Ask the user to turn them on in the chat's header (the "
-                    + "Linux tools chip under its title), wait until they say it's done, then try again.";
+            return "Phone commands are not enabled for this chat. This does NOT mean the task is impossible. "
+                    + "Use a native alternative first (file tools, create_godot_project, accessibility/UI automation, screenshot/read_screen). "
+                    + "Only if this specific shell command is truly required, ask the user to turn on Linux tools / Phone commands and wait for confirmation.";
         }
         String cmd = a.getString("command").trim();
         if (cmd.isEmpty()) return "Give the command.";
@@ -3486,6 +3499,48 @@ final class Tools {
         } finally {
             try { in.close(); } catch (Exception ignored) { }
         }
+    }
+
+    private String createGodotProject(JSONObject a) {
+        try {
+            String name = a.optString("name", "BuddyGodotGame").trim();
+            String path = a.optString("path", "").trim();
+            String template = a.optString("template", "platformer_2d").trim();
+            String description = a.optString("description", "").trim();
+            boolean overwrite = a.optBoolean("overwrite", false);
+            java.io.File base;
+            if (path.isEmpty()) {
+                java.io.File work = new java.io.File(svc.getFilesDir(), "projects/godot");
+                base = new java.io.File(work, safeProjectName(name));
+            } else {
+                java.io.File p = new java.io.File(path);
+                base = p.isAbsolute() ? p : new java.io.File(Linux.root(svc), path);
+            }
+            GodotProjectBuilder.Result r = GodotProjectBuilder.create(base, name, template, description, overwrite);
+            StringBuilder b = new StringBuilder();
+            b.append(r.ok ? "Proyecto Godot creado." : "Proyecto Godot creado con avisos.");
+            b.append("\nRuta: ").append(r.root.getAbsolutePath());
+            b.append("\nPlantilla: ").append(template);
+            b.append("\nArchivos: ").append(r.filesCreated);
+            if (!r.warnings.isEmpty()) {
+                b.append("\nAvisos:");
+                for (String w : r.warnings) b.append("\n- ").append(w);
+            }
+            b.append("\n\nEstructura principal:");
+            for (String f : r.mainFiles) b.append("\n- ").append(f);
+            b.append("\n\nSiguiente paso: abre la carpeta en Godot 4.x y ejecuta la escena principal.");
+            b.append(" Si Godot no está instalado, el proyecto ya quedó preparado y puede abrirse cuando instales Godot.");
+            b.append(" No se requiere Linux/Termux para esta creación por archivos.");
+            return b.toString();
+        } catch (Throwable t) {
+            return "No se pudo crear el proyecto Godot: " + t.getMessage();
+        }
+    }
+
+    private static String safeProjectName(String name) {
+        String n = name == null ? "" : name.trim().replaceAll("[^a-zA-Z0-9._-]+", "_");
+        if (n.isEmpty()) n = "BuddyGodotGame";
+        return n;
     }
 
     /** Copies an APK out of Buddy's Linux and opens Android's installer for it. */
