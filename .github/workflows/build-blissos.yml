@@ -1,0 +1,78 @@
+name: Build Buddy APK for BlissOS / PrimeOS (x86_64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, feature/blissos-nanodet-x86_64]
+
+jobs:
+  build-x86_64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Install build tools and Android SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y patchelf binutils cmake ninja-build unzip
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_SDK_ROOT=$SDK" >> $GITHUB_ENV
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;34.0.0" "ndk;26.1.10909125" >/dev/null || true
+          echo "NDK_PATH=$SDK/ndk/26.1.10909125" >> $GITHUB_ENV
+      - name: Build native runtime for x86_64
+        run: |
+          export ANDROID_NDK_HOME="$NDK_PATH"
+          bash native/build-x86_64.sh
+          VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
+      - name: Build NanoDet-Plus for x86_64 (CPU)
+        run: |
+          set -euxo pipefail
+          WORK="$RUNNER_TEMP/nanodet"
+          mkdir -p "$WORK/ncnn" "$WORK/model" app/src/main/assets app/src/main/jniLibs/x86_64
+          curl -L --fail --retry 3 -o "$WORK/ncnn.zip" "https://github.com/Tencent/ncnn/releases/download/20250428/ncnn-20250428-android.zip"
+          unzip -q "$WORK/ncnn.zip" -d "$WORK/ncnn"
+          NCNN_DIR="$(find "$WORK/ncnn" -type d -path '*/x86_64/lib/cmake/ncnn' | head -n 1)"
+          test -n "$NCNN_DIR"
+          curl -L --fail --retry 3 -o "$WORK/model.zip" "https://sourceforge.net/projects/nanodet-plus.mirror/files/v1.0.0-alpha-1/nanodet-plus-m_416_ncnn.zip/download"
+          unzip -q "$WORK/model.zip" -d "$WORK/model"
+          PARAM="$(find "$WORK/model" -type f -name '*.param' | head -n 1)"
+          BIN="$(find "$WORK/model" -type f -name '*.bin' | head -n 1)"
+          test -n "$PARAM" && test -n "$BIN"
+          cp "$PARAM" app/src/main/assets/nanodet.param
+          cp "$BIN" app/src/main/assets/nanodet.bin
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.cpp "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.cpp"
+          curl -L --fail --retry 3 -o native/nanodet/NanoDet.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.h"
+          curl -L --fail --retry 3 -o native/nanodet/YoloV5.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/YoloV5.h"
+          sed -i 's/hasGPU = ncnn::get_gpu_count() > 0;/hasGPU = false;/g' native/nanodet/NanoDet.cpp
+          sed -i 's/int input_size\[2\] = {320, 320}/int input_size[2] = {416, 416}/' native/nanodet/NanoDet.h
+          cmake -S native/nanodet -B "$WORK/build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_PATH/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=x86_64 -DANDROID_PLATFORM=android-30 \
+            -DNCNN_DIR="$NCNN_DIR" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$WORK/build" --parallel 2
+          cp "$WORK/build/libbuddynanodet.so" app/src/main/jniLibs/x86_64/
+          test -s app/src/main/assets/nanodet.bin
+          test -s app/src/main/jniLibs/x86_64/libbuddynanodet.so
+      - name: Build BlissOS APK
+        run: |
+          export ANDROID_NDK_HOME="$NDK_PATH"
+          export SDK_JAR="$ANDROID_SDK_ROOT/platforms/android-36/android.jar"
+          export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
+          ABI=x86_64 bash build.sh
+          cp build/buddy-release.apk build/buddy-blissos-x86_64.apk
+      - name: Verify APK architecture and image analyzer
+        run: |
+          unzip -l build/buddy-blissos-x86_64.apk | grep 'lib/x86_64/libbuddynanodet.so'
+          unzip -l build/buddy-blissos-x86_64.apk | grep 'lib/x86_64/libbuddyvision.so'
+          unzip -l build/buddy-blissos-x86_64.apk | grep 'assets/nanodet.bin'
+          unzip -l build/buddy-blissos-x86_64.apk | grep 'assets/nanodet.param'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Buddy-BlissOS-x86_64-NanoDet-APK
+          path: build/buddy-blissos-x86_64.apk
