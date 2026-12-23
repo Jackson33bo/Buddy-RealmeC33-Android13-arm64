@@ -93,6 +93,8 @@ final class VisionEngine {
         if (Prefs.visionOcr(app)) {
             ocr = ocr(app, jpeg);
         }
+        String objects = NanoDetVision.describe(app, jpeg);
+        if (!objects.isEmpty()) acc = acc.isEmpty() ? objects : acc + " | " + objects;
         String fingerprint = fingerprint(appName, ocr, acc);
 
         long now = SystemClock.elapsedRealtime();
@@ -102,6 +104,7 @@ final class VisionEngine {
         }
 
         String localDesc = buildLocalDescription(appName, acc, ocr, width, height);
+        if (!objects.isEmpty()) localDesc = localDesc + " " + objects + ".";
         String change = diffSummary(appName, ocr, localDesc);
 
         // If nothing meaningful changed and we already have a description, only refresh memory timestamp lightly.
@@ -138,6 +141,10 @@ final class VisionEngine {
             lastApp = appName == null ? "" : appName;
         }
 
+        if (!objects.isEmpty() && !finalDesc.contains(objects)) {
+            finalDesc = finalDesc + "\n" + objects;
+            source = source + "+nanodet-local";
+        }
         VisionMemory.update(appName, finalDesc, acc, change, source, width, height, fingerprint);
     }
 
