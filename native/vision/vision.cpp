@@ -17,6 +17,10 @@ Vision::~Vision() {
 }
 
 bool Vision::init(const std::string &dataDir, const std::string &langs) {
+    // Keep native work parallel but bounded: many Android CPUs have 4 small cores, and OpenCV's
+    // default worker count can oversubscribe them alongside the UI and Tesseract.
+    cv::setUseOptimized(true);
+    cv::setNumThreads(2);
     tess = new tesseract::TessBaseAPI();
     // OEM_TESSERACT_ONLY: the classic pattern matcher, not the LSTM network
     if (tess->Init(dataDir.c_str(), langs.c_str(), tesseract::OEM_TESSERACT_ONLY) != 0) {
