@@ -54,6 +54,10 @@ final class BuddyMouse {
         cursor.setPinned(on);
     }
 
+    void raise() {
+        cursor.raise();
+    }
+
     int x() { return Math.round(cursor.x()); }
 
     int y() { return Math.round(cursor.y()); }

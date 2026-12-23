@@ -72,6 +72,19 @@ final class CursorOverlay {
         });
     }
 
+    /** Back on top of windows added after it (the panel, Vision's boxes). */
+    void raise() {
+        main.post(() -> {
+            if (!shown || view == null) return;
+            try {
+                wm.removeViewImmediate(view);
+                wm.addView(view, lp);
+            } catch (Exception e) {
+                shown = false;
+            }
+        });
+    }
+
     private void removeNow() {
         main.removeCallbacks(hideRunnable);
         stopMotion();

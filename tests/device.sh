@@ -59,9 +59,12 @@ sleep 2
 shot 2-connected
 tap minimize; sleep 1; tap pill; sleep 2
 
+PID=$(adb shell pidof $PKG)
 tap scan
 await "BuddyVision.*screen: [1-9][0-9]* texts" 60
 check $? "Buddy Vision reads texts on the real screen"
+[[ $(adb shell pidof $PKG) == "$PID" ]]
+check $? "same process after the scan (no crash)"
 sleep 1
 shot 3-vision
 logs | grep BuddyVision | tail -3
@@ -106,10 +109,10 @@ check $? "a stopped projection is detected"
 sleep 2
 shot 7-disconnected
 tap minimize; sleep 1; tap pill; sleep 2
-adb logcat -c
-tap minimize; sleep 1; tap pill; sleep 2
+before=$(logs | grep -c "BuddyCapture.*state CONNECTED")
 tap connect
-await "BuddyCapture.*state CONNECTED" 20
+for _ in $(seq 20); do [[ $(logs | grep -c "BuddyCapture.*state CONNECTED") -gt $before ]] && break; sleep 1; done
+[[ $(logs | grep -c "BuddyCapture.*state CONNECTED") -gt $before ]]
 check $? "RECONNECT brings capture back"
 shot 8-reconnected
 
@@ -126,7 +129,12 @@ shot 9-after-kill
 
 logs > "$OUT/logcat-2.txt"
 cat "$OUT"/logcat-*.txt | grep -A15 "FATAL EXCEPTION" | head -60
-! cat "$OUT"/logcat-*.txt | grep -qE "FATAL EXCEPTION|Fatal signal"
+# native crashes land in their own buffer
+adb logcat -d -b crash > "$OUT/crash.txt"
+grep -E "Fatal signal|signal [0-9]+|Abort message|#[0-9]+ pc|FATAL|Cause:|Process:" "$OUT/crash.txt" | head -50 | sed 's/^/CRASH /'
+grep -hE "ndk_translation|Unsupported|undefined instruction|UnsatisfiedLink|lowmemorykiller.*buddy" "$OUT"/logcat-*.txt | head -15 | sed 's/^/CRASH /'
+adb shell dumpsys activity exit-info $PKG | grep -E "reason=|description=" | head -10 | sed 's/^/CRASH /' 
+! cat "$OUT"/logcat-*.txt "$OUT/crash.txt" | grep -qE "FATAL EXCEPTION|Fatal signal"
 check $? "no crashes"
 adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:" | head -2
 grep -hE "Buddy(Capture|Vision|Mouse|Panel)" "$OUT"/logcat-*.txt | grep -v "control " | tail -40

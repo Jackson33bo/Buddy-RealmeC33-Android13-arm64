@@ -143,6 +143,7 @@ final class BuddyPanel {
             root = null;
             return;
         }
+        mouse.raise(); // the pointer is never under the panel
         refresh();
         if (android.util.Log.isLoggable("BuddyPanel", android.util.Log.DEBUG)) main.postDelayed(this::logControls, 700);
     }
@@ -305,6 +306,7 @@ final class BuddyPanel {
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         try {
             wm.addView(boxes, p);
+            mouse.raise();
             main.postDelayed(hideBoxes, 8000);
         } catch (Exception e) {
             boxes = null;
