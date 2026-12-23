@@ -208,7 +208,7 @@ final class BuddyVision {
             r = analyze(svc, shot, true);
             if (r.error == null) {
                 cachedHash = frameHash;
-                cachedAt = now;
+                cachedAt = SystemClock.elapsedRealtime();
                 cachedScreen = copyResult(r);
             }
         }
