@@ -57,6 +57,8 @@ jobs:
           cp "$BIN" app/src/main/assets/nanodet.bin
           curl -L --fail --retry 3 -o native/nanodet/NanoDet.cpp "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.cpp"
           curl -L --fail --retry 3 -o native/nanodet/NanoDet.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/NanoDet.h"
+          # CPU-only build: avoid querying Vulkan/GPU APIs not exposed by this NCNN package.
+          sed -i 's/hasGPU = ncnn::get_gpu_count() > 0;/hasGPU = false;/g' native/nanodet/NanoDet.cpp
           curl -L --fail --retry 3 -o native/nanodet/YoloV5.h "https://raw.githubusercontent.com/RangiLyu/nanodet/v1.0.0-alpha-1/demo_android_ncnn/app/src/main/cpp/YoloV5.h"
           sed -i 's/int input_size\[2\] = {320, 320}/int input_size[2] = {416, 416}/' native/nanodet/NanoDet.h
           cmake -S native/nanodet -B "$WORK/build" -G Ninja \
