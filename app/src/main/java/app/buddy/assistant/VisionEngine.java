@@ -121,18 +121,26 @@ final class VisionEngine {
     private static void scheduleDrain() {
         EXEC.execute(() -> {
             Pending next;
+            long delay = 0;
             synchronized (LOCK) {
                 if (busy) return;
                 next = pending;
                 pending = null;
                 if (next == null) return;
                 long now = SystemClock.elapsedRealtime();
-                if (!next.force && now - lastAnyAt < 450) {
+                long wait = 450 - (now - lastAnyAt);
+                if (!next.force && wait > 0) {
                     pending = next;
-                    return;
+                    delay = wait;
+                } else {
+                    busy = true;
+                    lastAnyAt = now;
                 }
-                busy = true;
-                lastAnyAt = now;
+            }
+            if (delay > 0) {
+                try { Thread.sleep(Math.min(delay, 450)); } catch (InterruptedException ignored) {}
+                scheduleDrain();
+                return;
             }
             runLoop(next, latestReqId);
         });

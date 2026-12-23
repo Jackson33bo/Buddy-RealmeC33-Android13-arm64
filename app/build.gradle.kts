@@ -52,24 +52,24 @@ android {
             // Realme C33 (RMX3624) - Android 13, arm64-v8a, compact phone.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             resValue("string", "buddy_device_profile", "realme_c33")
-            buildConfigField("String", "BUDDY_DEVICE_PROFILE", ""realme_c33"")
-            buildConfigField("String", "BUDDY_DEVICE_LABEL", ""Realme C33"")
+            buildConfigField("String", "BUDDY_DEVICE_PROFILE", "\"realme_c33\"")
+            buildConfigField("String", "BUDDY_DEVICE_LABEL", "\"Realme C33\"")
         }
         create("realmePad73") {
             dimension = "device"
             // Realme Pad 73 (tablet) - larger screen / density / touch-first.
             ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             resValue("string", "buddy_device_profile", "realme_pad_73")
-            buildConfigField("String", "BUDDY_DEVICE_PROFILE", ""realme_pad_73"")
-            buildConfigField("String", "BUDDY_DEVICE_LABEL", ""Realme Pad 73"")
+            buildConfigField("String", "BUDDY_DEVICE_PROFILE", "\"realme_pad_73\"")
+            buildConfigField("String", "BUDDY_DEVICE_LABEL", "\"Realme Pad 73\"")
         }
-        create("blissX86_64") {
+        create("blissOsX86") {
             dimension = "device"
             // Bliss OS on PC (x86_64) - mouse/keyboard/large screens/windows.
             ndk { abiFilters += listOf("x86_64", "x86") }
             resValue("string", "buddy_device_profile", "bliss_x86_64")
-            buildConfigField("String", "BUDDY_DEVICE_PROFILE", ""bliss_x86_64"")
-            buildConfigField("String", "BUDDY_DEVICE_LABEL", ""Bliss OS x86_64"")
+            buildConfigField("String", "BUDDY_DEVICE_PROFILE", "\"bliss_x86_64\"")
+            buildConfigField("String", "BUDDY_DEVICE_LABEL", "\"Bliss OS x86_64\"")
         }
     }
 

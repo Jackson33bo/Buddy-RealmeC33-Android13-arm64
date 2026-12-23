@@ -106,10 +106,6 @@ final class GodotProjectBuilder {
                 + "window/size/viewport_width=1280\n"
                 + "window/size/viewport_height=720\n"
                 + "window/stretch/mode=\"canvas_items\"\n\n"
-                + "[input]\n"
-                + "move_left={\"deadzone\":0.5,\"events\":[Object(InputEventKey,\"physical_keycode\":65),Object(InputEventKey,\"physical_keycode\":4194319)]}\n"
-                + "move_right={\"deadzone\":0.5,\"events\":[Object(InputEventKey,\"physical_keycode\":68),Object(InputEventKey,\"physical_keycode\":4194321)]}\n"
-                + "jump={\"deadzone\":0.5,\"events\":[Object(InputEventKey,\"physical_keycode\":32),Object(InputEventKey,\"physical_keycode\":87),Object(InputEventKey,\"physical_keycode\":4194320)]}\n\n"
                 + "[rendering]\n"
                 + "renderer/rendering_method=\"gl_compatibility\"\n";
     }
@@ -141,8 +137,9 @@ final class GodotProjectBuilder {
                 + "var score := 0\n\n"
                 + "func _physics_process(delta: float) -> void:\n"
                 + "\tif not is_on_floor():\n\t\tvelocity.y += gravity * delta\n"
-                + "\tif Input.is_action_just_pressed(\"jump\") and is_on_floor():\n\t\tvelocity.y = jump_velocity\n"
-                + "\tvar direction := Input.get_axis(\"move_left\", \"move_right\")\n"
+                + "\tvar jump_pressed := Input.is_action_just_pressed(\"ui_accept\") or Input.is_action_just_pressed(\"ui_up\")\n"
+                + "\tif jump_pressed and is_on_floor():\n\t\tvelocity.y = jump_velocity\n"
+                + "\tvar direction := Input.get_axis(\"ui_left\", \"ui_right\")\n"
                 + "\tif direction:\n\t\tvelocity.x = direction * speed\n\telse:\n\t\tvelocity.x = move_toward(velocity.x, 0, speed)\n"
                 + "\tmove_and_slide()\n\n"
                 + "func add_score(v: int) -> void:\n\tscore += v\n\tvar hud = get_tree().current_scene.find_child(\"HUD\", true, false)\n\tif hud and hud.has_method(\"set_score\"):\n\t\thud.set_score(score)\n";
@@ -190,7 +187,7 @@ final class GodotProjectBuilder {
     }
 
     private static String topdownPlayerGd() {
-        return "extends CharacterBody2D\n\n@export var speed := 260.0\n\nfunc _physics_process(_delta: float) -> void:\n\tvar dir := Input.get_vector(\"move_left\", \"move_right\", \"jump\", \"ui_down\")\n\t# jump is used as up in this simple template\n\tvelocity = dir * speed\n\tmove_and_slide()\n";
+        return "extends CharacterBody2D\n\n@export var speed := 260.0\n\nfunc _physics_process(_delta: float) -> void:\n\tvar dir := Input.get_vector(\"ui_left\", \"ui_right\", \"ui_up\", \"ui_down\")\n\tvelocity = dir * speed\n\tmove_and_slide()\n";
     }
 
     private static String topdownEnemyGd() {
@@ -273,7 +270,7 @@ final class GodotProjectBuilder {
                 + "[node name=\"Coin1\" parent=\".\" instance=ExtResource(\"3\")]\nposition = Vector2(420, 470)\n\n"
                 + "[node name=\"Coin2\" parent=\".\" instance=ExtResource(\"3\")]\nposition = Vector2(820, 370)\n\n"
                 + "[node name=\"Coin3\" parent=\".\" instance=ExtResource(\"3\")]\nposition = Vector2(1040, 560)\n\n"
-                + "[node name=\"Info\" type=\"Label\" parent=\".\"]\noffset_left = 24.0\noffset_top = 52.0\noffset_right = 640.0\noffset_bottom = 90.0\ntext = \"A/D o flechas: mover | Espacio/W: saltar | Esc: salir\"\n";
+                + "[node name=\"Info\" type=\"Label\" parent=\".\"]\noffset_left = 24.0\noffset_top = 52.0\noffset_right = 760.0\noffset_bottom = 90.0\ntext = \"Flechas/A-D: mover | Espacio/Enter/Flecha arriba: saltar | Esc: salir\"\n";
     }
 
     private static String topdownMainTscn() {

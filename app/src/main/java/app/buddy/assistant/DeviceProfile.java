@@ -18,15 +18,27 @@ public final class DeviceProfile {
 
     public static String id() {
         try {
-            // BuildConfig is generated per variant.
-            return BuildConfig.BUDDY_DEVICE_PROFILE;
-        } catch (Throwable t) {
-            return REALME_C33;
-        }
+            // BuildConfig is generated per variant (Gradle). Reflection keeps build.sh/on-device builds working.
+            Class<?> bc = Class.forName("app.buddy.assistant.BuildConfig");
+            Object v = bc.getField("BUDDY_DEVICE_PROFILE").get(null);
+            if (v != null) {
+                String s = String.valueOf(v).trim();
+                if (!s.isEmpty()) return s;
+            }
+        } catch (Throwable ignored) {}
+        return REALME_C33;
     }
 
     public static String label() {
-        try { return BuildConfig.BUDDY_DEVICE_LABEL; } catch (Throwable t) { return "Realme C33"; }
+        try {
+            Class<?> bc = Class.forName("app.buddy.assistant.BuildConfig");
+            Object v = bc.getField("BUDDY_DEVICE_LABEL").get(null);
+            if (v != null) {
+                String s = String.valueOf(v).trim();
+                if (!s.isEmpty()) return s;
+            }
+        } catch (Throwable ignored) {}
+        return "Realme C33";
     }
 
     public static boolean isRealmeC33() { return REALME_C33.equals(id()); }
@@ -35,6 +47,7 @@ public final class DeviceProfile {
 
     public static boolean isDesktopLike(Context c) {
         if (isBlissX86()) return true;
+        if (c == null) return false;
         try {
             DisplayMetrics dm = c.getResources().getDisplayMetrics();
             float swDp = Math.min(dm.widthPixels, dm.heightPixels) / Math.max(1f, dm.density);
@@ -70,6 +83,7 @@ public final class DeviceProfile {
         b.append("profile=").append(id()).append(" label=").append(label());
         b.append(" sdk=").append(Build.VERSION.SDK_INT);
         b.append(" abi=").append(Build.SUPPORTED_ABIS != null && Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "?");
+        if (c == null) return b.toString();
         try {
             DisplayMetrics dm = c.getResources().getDisplayMetrics();
             b.append(" screen=").append(dm.widthPixels).append("x").append(dm.heightPixels);

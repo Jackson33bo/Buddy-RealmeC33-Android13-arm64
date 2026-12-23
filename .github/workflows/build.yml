@@ -203,7 +203,7 @@ jobs:
       - name: Build APK (Gradle)
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:assembleGithubBlissX86_64Release --stacktrace
+          ./gradlew :app:assembleGithubBlissOsX86Release --stacktrace
           APK=$(find app/build/outputs/apk -name '*bliss*release*.apk' | head -n 1)
           test -n "$APK"
           mkdir -p dist
