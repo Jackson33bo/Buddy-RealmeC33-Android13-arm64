@@ -186,6 +186,7 @@ final class BuddyVision {
             none.error = "no picture of the screen arrived";
             return none;
         }
+        final int shotW = shot.getWidth(), shotH = shot.getHeight();
         Result r = analyze(svc, shot, true);
         shot.recycle();
         if (r.error != null) return r;
@@ -203,7 +204,7 @@ final class BuddyVision {
             out.items.add(s);
         }
         Log.i(TAG, "screen: " + out.count("text") + " texts, " + out.count("button") + " buttons, "
-                + out.count("icon") + " icons in " + out.ms + " ms");
+                + out.count("icon") + " icons in " + out.ms + " ms, capture " + shotW + "x" + shotH);
         return out;
     }
 

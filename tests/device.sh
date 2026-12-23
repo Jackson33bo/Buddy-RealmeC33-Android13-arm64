@@ -117,9 +117,12 @@ adb shell settings put system user_rotation 1
 sleep 4
 shot 6-landscape
 if [[ -z ${SKIP_VISION:-} ]]; then
+  adb shell am start -W -S -a android.settings.SETTINGS >/dev/null # a screen with plenty to read
+  sleep 3
   tap minimize; sleep 1; tap pill; sleep 2
-  scan
+  scan && logs | grep "BuddyVision.*screen:" | tail -1 | grep -qE "screen: ([5-9]|[1-9][0-9]+) texts.*capture 1600x720"
   check $? "capture and Vision follow a rotation"
+  shot 6b-landscape-scan
   logs | grep "BuddyVision.*screen:" | tail -1
 fi
 adb shell settings put system user_rotation 0
