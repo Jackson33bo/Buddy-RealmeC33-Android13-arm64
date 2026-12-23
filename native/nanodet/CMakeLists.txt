@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.18)
 project(buddynanodet LANGUAGES CXX)
 if(NOT DEFINED NCNN_DIR)
-    message(FATAL_ERROR "NCNN_DIR must point to the arm64-v8a/lib/cmake/ncnn directory")
+    message(FATAL_ERROR "NCNN_DIR must point to the ANDROID_ABI/lib/cmake/ncnn directory")
 endif()
 set(ncnn_DIR "${NCNN_DIR}" CACHE PATH "NCNN package directory")
 find_package(ncnn REQUIRED)
