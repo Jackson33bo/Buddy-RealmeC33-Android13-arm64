@@ -29,7 +29,6 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$NDK_PATH"
           bash native/build-x86_64.sh
-          VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
       - name: Build NanoDet-Plus for x86_64 (CPU)
         run: |
           set -euxo pipefail
@@ -69,7 +68,6 @@ jobs:
       - name: Verify APK architecture and image analyzer
         run: |
           unzip -l build/buddy-blissos-x86_64.apk | grep 'lib/x86_64/libbuddynanodet.so'
-          unzip -l build/buddy-blissos-x86_64.apk | grep 'lib/x86_64/libbuddyvision.so'
           unzip -l build/buddy-blissos-x86_64.apk | grep 'assets/nanodet.bin'
           unzip -l build/buddy-blissos-x86_64.apk | grep 'assets/nanodet.param'
       - uses: actions/upload-artifact@v4
