@@ -28,10 +28,14 @@ import java.util.zip.GZIPInputStream;
  */
 final class Linux {
     /** After the server's address (see Mirrors.alpine): the same file on Alpine's own servers and on every mirror. */
-    static final String ALPINE_PATH = "/v3.24/releases/aarch64/alpine-minirootfs-3.24.2-aarch64.tar.gz";
+    static final String ALPINE_PATH = Arch.X86_64
+            ? "/v3.24/releases/x86_64/alpine-minirootfs-3.24.2-x86_64.tar.gz"
+            : "/v3.24/releases/aarch64/alpine-minirootfs-3.24.2-aarch64.tar.gz";
     /** The DNS servers Buddy's Linux asks unless a mirror is chosen (resolv.conf). */
     static final String DNS = "nameserver 8.8.8.8\nnameserver 1.1.1.1\n";
-    static final String ALPINE_SHA256 = "9bf70a7f18ea44094cbb5f70c58f9af129c8214745743db0e68e5502cc2ce773";
+    static final String ALPINE_SHA256 = Arch.X86_64
+            ? "c5ca053cfe1d85c5b96dff8b9bc57045f7f184a30ffb6b65776409ca90388677"
+            : "9bf70a7f18ea44094cbb5f70c58f9af129c8214745743db0e68e5502cc2ce773";
 
     private Linux() {
     }
