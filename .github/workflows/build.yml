@@ -129,6 +129,9 @@ jobs:
           - name: Android 11 (delivered arm64 APK)
             api: 30
             abi: arm64-v8a
+            skip_vision: '1'
+    env:
+      SKIP_VISION: ${{ matrix.skip_vision }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

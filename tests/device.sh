@@ -59,22 +59,33 @@ sleep 2
 shot 2-connected
 tap minimize; sleep 1; tap pill; sleep 2
 
-PID=$(adb shell pidof $PKG)
-tap scan
-await "BuddyVision.*screen: [1-9][0-9]* texts" 60
-check $? "Buddy Vision reads texts on the real screen"
-[[ $(adb shell pidof $PKG) == "$PID" ]]
-check $? "same process after the scan (no crash)"
-sleep 1
-shot 3-vision
-logs | grep BuddyVision | tail -3
-sleep 14 # the surface is detached after 10 s without use
-tap minimize; sleep 1; tap pill; sleep 2
-before=$(logs | grep -c "BuddyVision.*screen:")
-tap scan
-for _ in $(seq 60); do [[ $(logs | grep -c "BuddyVision.*screen:") -gt $before ]] && break; sleep 1; done
-logs | grep "BuddyVision.*screen:" | tail -1 | grep -qE "screen: [1-9]"
-check $? "Vision works again after the idle detach"
+pss() { adb shell dumpsys meminfo $PKG | grep -E "TOTAL PSS|TOTAL:" | head -1 | awk '{print $1" "$2" "$3}'; }
+scans() { logs | grep -c "BuddyVision.*screen:"; }
+# taps Analyze and waits for one more result that found some text
+scan() {
+  local before; before=$(scans)
+  tap scan
+  for _ in $(seq 60); do [[ $(scans) -gt $before ]] && break; sleep 1; done
+  [[ $(scans) -gt $before ]] && logs | grep "BuddyVision.*screen:" | tail -1 | grep -qE "screen: [1-9]"
+}
+
+if [[ -n ${SKIP_VISION:-} ]]; then
+  echo "RESULT skip Buddy Vision: the ARM translator of this image lacks a NEON instruction (tested on real ARM64 instead)"
+else
+  PID=$(adb shell pidof $PKG)
+  scan
+  check $? "Buddy Vision reads texts on the real screen"
+  [[ $(adb shell pidof $PKG) == "$PID" ]]
+  check $? "same process after the scan (no crash)"
+  echo "RESULT info memory right after a scan: $(pss) KB"
+  sleep 1
+  shot 3-vision
+  sleep 55 # surface detached after 10 s, OCR engine freed after 45 s
+  echo "RESULT info memory after 55 s idle: $(pss) KB"
+  tap minimize; sleep 1; tap pill; sleep 2
+  scan
+  check $? "Vision works again after the idle release"
+fi
 
 # Mouse: the pointer starts in the middle; a click from the pad's tap, then a drag
 tap drag; sleep 1
@@ -93,12 +104,24 @@ await "BuddyMouse.*gesture at .* done" 15
 check $? "mouse click"
 sleep 2
 shot 5-click
+for kind in double long; do
+  before=$(logs | grep -c "BuddyMouse.*gesture at .* done")
+  tap $kind; sleep 4
+  [[ $(logs | grep -c "BuddyMouse.*gesture at .* done") -gt $before ]]
+  check $? "mouse $kind click"
+done
 
 # rotation: the capture follows the screen
 adb shell settings put system accelerometer_rotation 0
 adb shell settings put system user_rotation 1
 sleep 4
 shot 6-landscape
+if [[ -z ${SKIP_VISION:-} ]]; then
+  tap minimize; sleep 1; tap pill; sleep 2
+  scan
+  check $? "capture and Vision follow a rotation"
+  logs | grep "BuddyVision.*screen:" | tail -1
+fi
 adb shell settings put system user_rotation 0
 sleep 4
 

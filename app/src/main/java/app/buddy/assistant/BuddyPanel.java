@@ -36,7 +36,7 @@ final class BuddyPanel {
     private LinearLayout root;
     private WindowManager.LayoutParams lp;
     private TextView captureState, visionState, mouseState, pillDot;
-    private Button captureButton, stopButton, marksButton, dragButton, cursorButton, scanButton, minimizeButton;
+    private Button captureButton, stopButton, marksButton, dragButton, cursorButton, scanButton, minimizeButton, doubleButton, longButton;
     private Boxes boxes;
     private boolean locked, scanning;
     private int[] dragFrom;
@@ -115,7 +115,7 @@ final class BuddyPanel {
     private void render() {
         detach();
         pillDot = null;
-        captureButton = scanButton = dragButton = minimizeButton = null;
+        captureButton = scanButton = dragButton = minimizeButton = doubleButton = longButton = null;
         int mode = mode();
         if (locked || mode == HIDDEN) return;
         root = new LinearLayout(svc);
@@ -155,6 +155,8 @@ final class BuddyPanel {
         all.put("connect", captureButton);
         all.put("scan", scanButton);
         all.put("drag", dragButton);
+        all.put("double", doubleButton);
+        all.put("long", longButton);
         all.put("minimize", minimizeButton);
         for (java.util.Map.Entry<String, View> e : all.entrySet()) {
             View v = e.getValue();
@@ -212,9 +214,10 @@ final class BuddyPanel {
         pad.setBackground(pb);
         touchpad(pad);
         root.addView(pad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)));
+        doubleButton = button(str(R.string.vp_double), v -> mouse.doubleClick(this::gestureDone));
+        longButton = button(str(R.string.vp_long), v -> mouse.longPress(this::gestureDone));
         root.addView(buttons(button(str(R.string.vp_click), v -> mouse.click(this::gestureDone)),
-                button(str(R.string.vp_double), v -> mouse.doubleClick(this::gestureDone)),
-                button(str(R.string.vp_long), v -> mouse.longPress(this::gestureDone))));
+                doubleButton, longButton));
         dragButton = button(str(R.string.vp_drag), v -> {
             if (dragFrom == null) {
                 dragFrom = new int[]{mouse.x(), mouse.y()};
