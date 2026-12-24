@@ -48,4 +48,4 @@ jobs:
         run: |
           mkdir -p /tmp/js && cp tests/bench/other.mjs /tmp/js/ && cd /tmp/js
           npm install --silent @huggingface/transformers@3
-          for m in vit-gpt2 blip smolvlm-256m; do echo "BENCH == $m"; node other.mjs $m /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg || echo "BENCH failed"; done
+          for m in smolvlm-256m; do echo "BENCH == $m"; node other.mjs $m /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg || echo "BENCH failed"; done

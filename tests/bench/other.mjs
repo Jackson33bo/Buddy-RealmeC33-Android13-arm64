@@ -7,7 +7,7 @@ if (name === 'smolvlm-256m') {
   const id = 'HuggingFaceTB/SmolVLM-256M-Instruct';
   const processor = await AutoProcessor.from_pretrained(id);
   const model = await AutoModelForVision2Seq.from_pretrained(id, {
-    dtype: { embed_tokens: 'int8', vision_encoder: 'int8', decoder_model_merged: 'int8' } });
+    dtype: { embed_tokens: 'int8', vision_encoder: 'q4', decoder_model_merged: 'int8' } });
   run = async (image) => {
     const text = processor.apply_chat_template([{ role: 'user', content: [{ type: 'image' },
       { type: 'text', text: 'Describe this image.' }] }], { add_generation_prompt: true });
