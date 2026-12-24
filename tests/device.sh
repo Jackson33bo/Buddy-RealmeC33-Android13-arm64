@@ -210,6 +210,15 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -qE "BuddyEye.*open: The screen now"
   check $? "open_app returns the screen, without another read_screen"
   logs | grep -E "BuddyEye" | head -30 | cut -c1-300
+  # "open X" typed by the user opens the app at once, with or without a model to ask
+  adb shell input keyevent KEYCODE_HOME
+  adb shell am force-stop com.android.settings
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre Settings'" >/dev/null
+  await "BuddyQuickOpen.*opened com.android.settings" 30
+  check $? "a message asking to open an app opens it at once"
+  await "BuddyEye.*check done" 30
+  logs | grep -E "BuddyEye|BuddyQuickOpen" | cut -c1-300
 fi
 
 # the process dies: on the way back the panel offers RECONNECT

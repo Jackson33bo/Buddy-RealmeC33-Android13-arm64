@@ -681,6 +681,35 @@ final class ChatHub {
         if (wasWorking || (team == null && ses.carryScheduled)) Team.carryOnSoon(this, ses);
     }
 
+    /** Opens the app the message starts by asking for (see QuickOpen). The note for the model, or "". */
+    private String openAtOnce(Sessions.Session ses, String text) {
+        try {
+            BuddyService svc = BuddyService.get();
+            if (svc == null || Triggers.locked(svc) || !ToolSwitch.on(app, "open_app", ses) || Background.on(app, ses.id)) return "";
+            android.content.pm.PackageManager pm = app.getPackageManager();
+            List<String> names = new ArrayList<>(), packages = new ArrayList<>();
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new android.content.Intent(
+                    android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_LAUNCHER), 0)) {
+                String pkg = r.activityInfo.packageName;
+                if (pkg.equals(app.getPackageName()) || packages.contains(pkg)) continue;
+                names.add(String.valueOf(r.loadLabel(pm)));
+                packages.add(pkg);
+            }
+            int i = QuickOpen.match(text, names);
+            android.content.Intent launch = i < 0 ? null : pm.getLaunchIntentForPackage(packages.get(i));
+            if (launch == null) return "";
+            svc.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                    | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
+            return "\n\n[Buddy already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
+                    + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
+                    + "asked; if nothing else was, just confirm in a few words.]";
+        } catch (Exception e) {
+            android.util.Log.w("BuddyQuickOpen", e);
+            return "";
+        }
+    }
+
     private String send(final Sessions.Session ses, String text, List<String> files, String prompt) {
         return send(ses, text, files, prompt, false);
     }
@@ -743,6 +772,8 @@ final class ChatHub {
         Providers.P service = Providers.of(ses.model); // the chat's own pick: said, not quietly swapped for another model
         if (!auto && service != null && service.off) return app.getString(R.string.hub_service_off, service.name);
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? "Have a look at what I attached." : text;
+        // "abre YouTube": opened at once; the model is told, and thinks about the rest afterwards
+        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += openAtOnce(ses, text);
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
             ses.autoTried.clear();

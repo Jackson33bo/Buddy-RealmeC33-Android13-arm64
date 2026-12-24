@@ -10,7 +10,8 @@ import android.widget.TextView;
  * "Test screen vision" in Settings: steps aside, describes the screen behind with what is installed, comes back. Not exported; CI also starts it
  * (as root) with extras: download (fetch the local model), watch (seconds), gemini (a key: choose Gemini with it,
  * "" goes back to automatic and forgets it),
- * open (an app: run the open_app tool and log what the agent would get).
+ * open (an app: run the open_app tool and log what the agent would get), say (a message: send it in a new chat,
+ * which is deleted again).
  */
 public class VisionCheckActivity extends Activity {
     private TextView out;
@@ -39,6 +40,18 @@ public class VisionCheckActivity extends Activity {
         boolean download = getIntent().getBooleanExtra("download", false);
         int watch = getIntent().getIntExtra("watch", 0);
         String gemini = getIntent().getStringExtra("gemini");
+        String say = getIntent().getStringExtra("say");
+        if (say != null) {
+            ChatHub hub = ChatHub.get(this);
+            Sessions.Session chat = hub.create(Prefs.backend(this));
+            Log.i("BuddyEye", "say: " + hub.send(chat, say));
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                if (chat.running) hub.stop(chat);
+                hub.delete(chat);
+                Log.i("BuddyEye", "check done");
+            }, 5000);
+            return;
+        }
         String open = getIntent().getStringExtra("open");
         new Thread(() -> {
             try {

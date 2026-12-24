@@ -1,0 +1,61 @@
+package app.buddy.assistant;
+
+import java.text.Normalizer;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/**
+ * "Abre YouTube", "open WhatsApp and…": which installed app the message starts by asking for, so Buddy can open it at
+ * once, before the model has been asked. Only a sure match: the app's whole name, followed by nothing or by the rest
+ * of the task. No Android classes (tests/SpeedTests).
+ */
+final class QuickOpen {
+    private static final String LIVE = "User (live voice): ";
+    private static final Set<String> LEAD = words("buddy oye hey hola ok vale por favor porfa puedes podrias me quiero "
+            + "que please can could you");
+    private static final Set<String> VERBS = words("abre abreme abrir abra abrime open launch");
+    private static final Set<String> FILLER = words("la el los las mi mis una un app aplicacion de the my");
+    /** What may follow the name: the rest of the task. */
+    private static final Set<String> NEXT = words(", y e para luego despues and then to por please for porfa ahora now");
+
+    private QuickOpen() {}
+
+    private static Set<String> words(String s) {
+        return new HashSet<>(Arrays.asList(s.split(" ")));
+    }
+
+    private static String plain(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
+                .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");
+    }
+
+    /** The index in names of the app to open, or -1. */
+    static int match(String message, List<String> names) {
+        if (message == null) return -1;
+        int live = message.lastIndexOf(LIVE);
+        String[] w = plain(live < 0 ? message : message.substring(live + LIVE.length())).split(" ");
+        int i = 0;
+        while (i < w.length && (LEAD.contains(w[i]) || w[i].equals(","))) i++;
+        if (i >= w.length || !VERBS.contains(w[i])) return -1;
+        String[] plain = new String[names.size()];
+        for (int k = 0; k < plain.length; k++) plain[k] = plain(names.get(k));
+        for (i++; i < w.length; i++) { // as written first ("El País"), then without "la app de"
+            for (int n = Math.min(6, w.length - i); n > 0; n--) {
+                if (i + n < w.length && !NEXT.contains(w[i + n])) continue;
+                String name = String.join(" ", Arrays.copyOfRange(w, i, i + n));
+                int found = -1;
+                for (int k = 0; k < plain.length; k++) {
+                    if (!plain[k].equals(name)) continue;
+                    if (found >= 0) return -1; // two apps of that name: the model asks which
+                    found = k;
+                }
+                if (found >= 0) return found;
+            }
+            if (!FILLER.contains(w[i])) return -1;
+        }
+        return -1;
+    }
+}
