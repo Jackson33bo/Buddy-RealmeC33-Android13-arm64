@@ -3495,8 +3495,10 @@ final class Tools {
             return "Opened " + bestLabel + " (" + best + ") on " + (Background.outside(screenKey()) ? "your" : "this chat's") + " background screen. Call read_screen to see it.";
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        long started = android.os.SystemClock.elapsedRealtime();
         svc.startActivity(launch);
         awaitOpened(best);
+        android.util.Log.i("BuddyPerf", "open_app wait " + (android.os.SystemClock.elapsedRealtime() - started) + " ms");
         return "Opened " + bestLabel + " (" + best + "). Call read_screen to see it.";
     }
 

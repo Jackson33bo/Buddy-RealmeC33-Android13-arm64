@@ -686,6 +686,7 @@ final class ChatHub {
         try {
             BuddyService svc = BuddyService.get();
             if (svc == null || Triggers.locked(svc) || !ToolSwitch.on(app, "open_app", ses) || Background.on(app, ses.id)) return "";
+            long start = android.os.SystemClock.elapsedRealtime();
             android.content.pm.PackageManager pm = app.getPackageManager();
             List<String> names = new ArrayList<>(), packages = new ArrayList<>();
             for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(new android.content.Intent(
@@ -696,6 +697,7 @@ final class ChatHub {
                 packages.add(pkg);
             }
             int i = QuickOpen.match(text, names);
+            android.util.Log.i("BuddyPerf", "quickopen lookup " + (android.os.SystemClock.elapsedRealtime() - start) + " ms");
             android.content.Intent launch = i < 0 ? null : pm.getLaunchIntentForPackage(packages.get(i));
             if (launch == null) return "";
             svc.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK

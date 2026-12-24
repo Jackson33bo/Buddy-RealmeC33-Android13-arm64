@@ -219,6 +219,21 @@ if [[ -n ${TEST_EYE:-} ]]; then
   check $? "a message asking to open an app opens it at once"
   await "BuddyEye.*check done" 30
   logs | grep -E "BuddyEye|BuddyQuickOpen" | cut -c1-300
+  # timings: the same app already running (open_app), and messages that ask and don't ask to open one
+  for n in 1 2 3; do
+    adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es open Settings >/dev/null
+    await "BuddyEye.*check done" 60
+    logs | grep BuddyPerf | sed "s/^/RESULT info warm run $n: /"
+    adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre Settings'" >/dev/null
+    await "BuddyEye.*check done" 30
+    logs | grep BuddyPerf | sed "s/^/RESULT info ask run $n: /"
+    adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es say "hola" >/dev/null
+    await "BuddyEye.*check done" 30
+    logs | grep BuddyPerf | sed "s/^/RESULT info plain message run $n: /"
+  done
 fi
 
 # the process dies: on the way back the panel offers RECONNECT
