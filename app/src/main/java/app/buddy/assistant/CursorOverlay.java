@@ -34,6 +34,8 @@ final class CursorOverlay {
     private WindowManager.LayoutParams lp;
     private CursorView view;
     private boolean shown;
+    private volatile float px, py;
+    private boolean pinned, locked;
     private final Runnable settle = () -> {
         if (view != null && shown) view.setState(CursorView.NORMAL);
     };
@@ -43,12 +45,90 @@ final class CursorOverlay {
         this.wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
     }
 
+    float x() { return px; }
+
+    float y() { return py; }
+
+    /** Keep the image cursor at the current pointer coordinate. */
+    void setPosition(float x, float y) {
+        px = x;
+        py = y;
+        main.post(() -> {
+            if (shown || pinned) showAtMain(px, py);
+        });
+    }
+
+    void setPinned(boolean on) {
+        main.post(() -> {
+            pinned = on;
+            if (on && !locked) showAtMain(px, py);
+            else if (!on) removeNow();
+        });
+    }
+
+    void setLocked(boolean on) {
+        main.post(() -> {
+            locked = on;
+            if (on) removeNow();
+            else if (pinned) showAtMain(px, py);
+        });
+    }
+
+    /** Restore the cursor above overlays added later. */
+    void raise() {
+        main.post(() -> {
+            if (!shown || view == null || wm == null) return;
+            try {
+                wm.removeViewImmediate(view);
+                wm.addView(view, lp);
+            } catch (Exception e) {
+                shown = false;
+            }
+        });
+    }
+
+    void follow(float fromX, float fromY, float toX, float toY, long ms) {
+        main.post(() -> {
+            if (locked) return;
+            if (view == null || !shown) showAtMain(fromX, fromY);
+            else {
+                px = fromX;
+                py = fromY;
+            }
+            if (motion != null) motion.cancel();
+            motion = ValueAnimator.ofFloat(0f, 1f);
+            final float sx = fromX, sy = fromY;
+            motion.setDuration(Math.max(80, ms));
+            motion.setInterpolator(new LinearInterpolator());
+            motion.addUpdateListener(a -> {
+                float t = (Float) a.getAnimatedValue();
+                showAtMain(sx + (toX - sx) * t, sy + (toY - sy) * t);
+            });
+            motion.start();
+        });
+    }
+
+    void pulse() { tapPulse(); }
+
+    private ValueAnimator motion;
+
+    private void removeNow() {
+        main.removeCallbacks(settle);
+        if (motion != null) motion.cancel();
+        if (shown && view != null) {
+            try { wm.removeView(view); } catch (Exception ignored) {}
+        }
+        shown = false;
+    }
+
     void showAt(float x, float y) {
         main.post(() -> showAtMain(x, y));
     }
 
     void showAtMain(float x, float y) {
-        if (wm == null) return;
+        if (wm == null || locked) return;
+        px = x;
+        py = y;
         int width = dp(46), height = dp(52);
         if (view == null) {
             view = new CursorView(ctx);
@@ -83,12 +163,7 @@ final class CursorOverlay {
     }
 
     void hide() {
-        main.post(() -> {
-            main.removeCallbacks(settle);
-            if (!shown || view == null) return;
-            try { wm.removeView(view); } catch (Exception ignored) {}
-            shown = false;
-        });
+        main.post(this::removeNow);
     }
 
     void tapPulse() {
