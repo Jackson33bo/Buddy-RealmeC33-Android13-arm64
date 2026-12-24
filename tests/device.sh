@@ -200,6 +200,16 @@ if [[ -n ${TEST_EYE:-} ]]; then
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es gemini '""' >/dev/null
   await "BuddyEye.*check done" 180
+  # an action's result brings the screen with it
+  adb shell input keyevent KEYCODE_HOME
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es open Settings >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -qE "BuddyEye.*open: Opened Settings"
+  check $? "open_app opens the app"
+  logs | grep -qE "BuddyEye.*open: The screen now"
+  check $? "open_app returns the screen, without another read_screen"
+  logs | grep -E "BuddyEye" | head -30 | cut -c1-300
 fi
 
 # the process dies: on the way back the panel offers RECONNECT

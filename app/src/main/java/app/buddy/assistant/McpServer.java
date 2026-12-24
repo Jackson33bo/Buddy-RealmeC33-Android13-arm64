@@ -33,7 +33,9 @@ final class McpServer {
     private static final String DEFAULT_PROTOCOL = "2025-06-18";
     /** What a client shows its model ahead of the tools: how to work with them, and the rules Buddy enforces anyway. */
     static final String INSTRUCTIONS = "Tools to see and operate this Android phone, through the Buddy app. "
-            + "Start with read_screen, and call it again after every action: element ids change with each read. "
+            + "Start with read_screen (not needed before open_app). Actions return the screen as it is afterwards: use it "
+            + "and go straight to the next action, without calling read_screen again. Element ids change each time. "
+            + "Be quick: don't deliberate over simple steps, and use do_steps when you already know several. "
             + "Prefer read_screen over screenshot; use screenshot for images, maps, games and other drawn content. "
             + "When asked what is on the screen or what is happening, call describe_screen (watch_screen for video): "
             + "never say you can't see it without trying. "

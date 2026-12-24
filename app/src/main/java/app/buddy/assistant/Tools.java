@@ -74,7 +74,8 @@ final class Tools {
         JSONArray t = new JSONArray();
         t.put(tool("read_screen",
                 "Read what is on the phone screen as a list of UI elements with ids, text, and tap coordinates. "
-                        + "Call this first and after every action to see the result. Element ids are only valid until the next read_screen. "
+                        + "Call this first. Actions (tap, type_text, open_app…) already return the screen afterwards: don't call this again "
+                        + "after them unless the screen is still loading. Element ids are only valid until the next action or read. "
                         + "Elements can also show a field's error, its hint, a heading, a tooltip or a pane title; \"(covered by ...)\" means "
                         + "a tap there would land on something else. A toast that just showed is listed at the end.",
                 props().put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
@@ -601,6 +602,7 @@ final class Tools {
             }
             StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
+        appendScreen(name, r); // (after the step is noted: the screen's words aren't the action's result)
         // what a tool read from outside (a page, the screen, a calendar, a command's output) can't pass for Buddy's
         // own lines: its markers are taken apart, and a real update of the user's gets this run's mark
         final String mark = Untrusted.updateMark(McpServer.CALLER_CHAT.get());
@@ -630,6 +632,34 @@ final class Tools {
                             + "asks something, answer it in your final reply too, not only the first task:\n" + notes));
         }
         return r;
+    }
+
+    /** Actions whose result brings the screen with it, so the model needn't be asked again only to look. */
+    private static final java.util.Set<String> SHOWS_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps"));
+
+    private void appendScreen(String name, JSONObject r) {
+        try {
+            if (!SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
+            JSONArray parts = r.optJSONArray("content");
+            JSONObject first = parts == null ? null : parts.optJSONObject(0);
+            String said = first == null ? "" : first.optString("text");
+            // only after something happened: not after a refusal, a pause or a block
+            boolean happened = "do_steps".equals(name) ? said.matches("(?s).*Done [1-9]\\d* of \\d+ steps.*")
+                    : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Pressed|Opened).*");
+            if (!happened) return;
+            if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
+            USER_SCREEN.set(false);
+            String screen = readScreen();
+            synchronized (lock) {
+                if (lastNodes.isEmpty()) return; // a game or a drawing: nothing to list
+            }
+            first.put("text", said.replaceAll(" ?Call read_screen (to see [a-z ]+|before going on)\\.", ""));
+            parts.put(new JSONObject().put("type", "text").put("text",
+                    "\nThe screen now (no need to call read_screen; these ids are the current ones):\n" + screen));
+        } catch (Exception e) {
+            android.util.Log.w("BuddyTools", "screen after " + name, e);
+        }
     }
 
     private JSONObject call0(String name, JSONObject a) throws Exception {
@@ -2711,10 +2741,6 @@ final class Tools {
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
-        if (after.contains(NOTHING_CHANGED) && mayLook()) {
-            // the accessibility tree says nothing happened: check with a new capture
-            after += "\nA fresh capture after the action:\n" + ScreenEye.look(svc, null, false);
-        }
         return done + (after.isEmpty() ? " Call read_screen to see the result." : after);
     }
 

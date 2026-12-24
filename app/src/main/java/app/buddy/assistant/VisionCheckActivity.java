@@ -9,7 +9,8 @@ import android.widget.TextView;
 /**
  * "Test screen vision" in Settings: steps aside, describes the screen behind with what is installed, comes back. Not exported; CI also starts it
  * (as root) with extras: download (fetch the local model), watch (seconds), gemini (a key: choose Gemini with it,
- * "" goes back to automatic and forgets it).
+ * "" goes back to automatic and forgets it),
+ * open (an app: run the open_app tool and log what the agent would get).
  */
 public class VisionCheckActivity extends Activity {
     private TextView out;
@@ -38,8 +39,22 @@ public class VisionCheckActivity extends Activity {
         boolean download = getIntent().getBooleanExtra("download", false);
         int watch = getIntent().getIntExtra("watch", 0);
         String gemini = getIntent().getStringExtra("gemini");
+        String open = getIntent().getStringExtra("open");
         new Thread(() -> {
             try {
+                if (open != null) {
+                    try {
+                        org.json.JSONObject r = svc.tools().call("open_app", new org.json.JSONObject().put("app", open));
+                        org.json.JSONArray parts = r.getJSONArray("content");
+                        for (int i = 0; i < parts.length(); i++) {
+                            for (String line : parts.getJSONObject(i).optString("text").split("\n")) Log.i("BuddyEye", "open: " + line);
+                        }
+                    } catch (Exception e) {
+                        Log.w("BuddyEye", "open failed", e);
+                    }
+                    Log.i("BuddyEye", "check done");
+                    return;
+                }
                 if (gemini != null) {
                     String name = Providers.secretName(VisionClient.GEMINI_ID);
                     Prefs.setVisionEngine(this, gemini.isEmpty() ? "" : "gemini");
