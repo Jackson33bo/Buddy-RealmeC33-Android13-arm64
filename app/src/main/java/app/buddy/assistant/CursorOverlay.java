@@ -210,7 +210,7 @@ final class CursorOverlay {
 
             // Thin glass edge, white-cyan body and internal crystal facets.
             p.setShader(null); p.setStyle(Paint.Style.FILL);
-            p.setColor(0xEAF5FFFF); p.setShadowLayer(d(5), 0, 0, 0xAA53DFFFFF);
+            p.setColor(0xEAF5FFFF); p.setShadowLayer(d(5), 0, 0, 0xAA53DFFF);
             c.drawPath(silhouette, p); p.clearShadowLayer();
             p.setShader(new LinearGradient(0, 0, d(39), d(48),
                     new int[]{0xFFFFFFFF, 0xFFB9F4FF, 0xFF8278E8},
