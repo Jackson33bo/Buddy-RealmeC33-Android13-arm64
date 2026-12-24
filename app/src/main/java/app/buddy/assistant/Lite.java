@@ -38,8 +38,9 @@ final class Lite {
                     "device_status", "notifications", "reply_notification", "location", "calendar_events", "call_log",
                     "sms_list", "media",
                     "clipboard_read", "clipboard_write"},
-            {"quick", "set an alarm or a timer, add a calendar event, share something, take a photo",
-                    "set_alarm", "set_timer", "add_calendar_event", "share", "take_photo"},
+            {"quick", "set an alarm or a timer, add a calendar event, share something, take a photo, make a game or "
+                    + "other project as files in Downloads",
+                    "set_alarm", "set_timer", "add_calendar_event", "share", "take_photo", "save_project"},
             {"browser", "the background browser, for web pages",
                     "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back",
                     "browser_screenshot", "browser_tabs"},

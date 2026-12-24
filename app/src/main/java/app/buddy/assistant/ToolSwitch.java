@@ -28,7 +28,7 @@ final class ToolSwitch {
             {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "scroll", "swipe", "press",
                     "find", "collect", "do_steps", "routine", "wait", "wait_for", "point_out", "vision_scan", "mouse",
                     "describe_screen", "watch_screen", "visual_find"},
-            {"apps", "open_app", "list_apps", "open_url", "share", "save_to_downloads", "install_apk",
+            {"apps", "open_app", "list_apps", "open_url", "share", "save_to_downloads", "save_project", "install_apk",
                     "wait_for_install", "update_buddy"},
             {"info", "device_status", "notifications", "reply_notification", "location", "calendar_events",
                     "add_calendar_event", "media", "clipboard_read", "clipboard_write", "call_log", "sms_list"},

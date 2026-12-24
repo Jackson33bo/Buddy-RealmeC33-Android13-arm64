@@ -42,12 +42,12 @@ import org.json.JSONObject;
  */
 final class PhoneTools {
     static final java.util.Set<String> NAMES = new java.util.HashSet<>(java.util.Arrays.asList(
-            "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "device_status",
+            "clipboard_read", "clipboard_write", "set_alarm", "set_timer", "share", "save_to_downloads", "save_project", "device_status",
             "take_photo", "location", "notifications", "media", "calendar_events", "add_calendar_event", "call_log",
             "sms_list"));
     /** Not in a notification rule's run: they read the user's things or send something out. */
     private static final java.util.Set<String> NOT_IN_RULES = new java.util.HashSet<>(java.util.Arrays.asList(
-            "clipboard_read", "share", "save_to_downloads", "take_photo", "location", "notifications", "calendar_events",
+            "clipboard_read", "share", "save_to_downloads", "save_project", "take_photo", "location", "notifications", "calendar_events",
             "call_log", "sms_list"));
 
     private final BuddyService svc;
@@ -83,6 +83,19 @@ final class PhoneTools {
                 Tools.props().put("path", Tools.strProp("Full path of the file in Buddy's Linux"))
                         .put("name", Tools.strProp("Optional: the file's name in Downloads")),
                 "path"));
+        t.put(Tools.tool("save_project", "Write a project made of text files, such as a game, as one .zip in the phone's "
+                        + "Downloads/Buddy. Needs no Linux or shell: you write every file's content here. For a Godot 4 "
+                        + "game give project.godot (with the main scene set), a .tscn scene and .gd scripts, with touch "
+                        + "controls and built-in nodes only; then open_app Godot and import the zip in its Project "
+                        + "Manager (Godot draws its own screen: use screenshot and tap, or ask the user to do that step).",
+                Tools.props().put("name", Tools.strProp("The project's name, used for the zip"))
+                        .put("files", new JSONObject().put("type", "array").put("description", "The files")
+                                .put("items", new JSONObject().put("type", "object")
+                                        .put("properties", Tools.props()
+                                                .put("path", Tools.strProp("Path in the project, e.g. project.godot"))
+                                                .put("content", Tools.strProp("The file's whole text")))
+                                        .put("required", new JSONArray().put("path").put("content")))),
+                "name", "files"));
         t.put(Tools.tool("device_status", "The phone's battery, charging, network, local date and time with time zone, "
                 + "free storage, ringer mode, and the phone's name, model and Android version.", Tools.props()));
         t.put(Tools.tool("take_photo", "Open the camera so the user takes a photo; returns the picture (and where it's "
@@ -140,6 +153,7 @@ final class PhoneTools {
             case "set_timer": return text(setTimer(a));
             case "share": return text(share(a));
             case "save_to_downloads": return text(saveToDownloads(a));
+            case "save_project": return text(saveProject(a));
             case "device_status": return text(deviceStatus());
             case "take_photo": return takePhoto(a.optString("why"));
             case "location": return text(location());
@@ -296,6 +310,36 @@ final class PhoneTools {
         if (name.isEmpty()) name = f.getName();
         Uri u = toDownloads(svc, new FileInputStream(f), name, null);
         if (u == null) return "Couldn't save to Downloads.";
+        return saved(u, name);
+    }
+
+    private String saveProject(JSONObject a) throws Exception {
+        String name = a.getString("name").replaceAll("[/\\\\:*?\"<>|]", "_").trim();
+        if (name.isEmpty()) name = "project";
+        JSONArray list = a.getJSONArray("files");
+        java.util.Map<String, String> files = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject f = list.getJSONObject(i);
+            if (files.put(f.getString("path"), f.getString("content")) != null) return "Twice: " + f.getString("path");
+        }
+        byte[] zip;
+        try {
+            zip = ProjectZip.of(files);
+        } catch (IllegalArgumentException e) {
+            return e.getMessage();
+        }
+        Uri u = toDownloads(svc, new java.io.ByteArrayInputStream(zip), name + ".zip", null);
+        if (u == null) return "Couldn't save to Downloads.";
+        // (a second project of that name is renamed by Android: say the name it really has)
+        String real = name + ".zip";
+        try (android.database.Cursor c = svc.getContentResolver().query(u,
+                new String[]{MediaStore.MediaColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) real = c.getString(0);
+        }
+        return saved(u, real);
+    }
+
+    private String saved(Uri u, String name) throws Exception {
         // the chat shows it under the agent's reply, a tap opens it (it said where it saved it, and nothing to open)
         String chat = McpServer.CALLER_CHAT.get();
         boolean chip = false;

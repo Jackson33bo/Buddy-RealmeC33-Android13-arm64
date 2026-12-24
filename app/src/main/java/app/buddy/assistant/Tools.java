@@ -533,7 +533,7 @@ final class Tools {
     /** The actions "View steps" keeps (see StepLog). */
     private static final java.util.Set<String> STEPPED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
-            "find", "take_photo", "set_alarm", "set_timer", "share", "save_to_downloads", "add_calendar_event", "media",
+            "find", "take_photo", "set_alarm", "set_timer", "share", "save_to_downloads", "save_project", "add_calendar_event", "media",
             "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "routine",
             "run_on_computer"));
     /** Of those, the ones that don't change the screen: listed without a picture. */
@@ -1257,7 +1257,7 @@ final class Tools {
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
             "add_notification_rule",
             "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
-            "set_timer", "take_photo", "clipboard_write", "save_to_downloads"));
+            "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project"));
 
     /** Tools that act on the screen: the point_out marks go first, as the screen is about to change. */
     private static final java.util.Set<String> ACTIONS = new java.util.HashSet<>(java.util.Arrays.asList(

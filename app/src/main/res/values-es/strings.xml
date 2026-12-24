@@ -2405,6 +2405,8 @@
     <string name="tool_share_info">Abre el menú para compartir de Android con un texto o un archivo</string>
     <string name="tool_save_to_downloads">Guardar en Downloads</string>
     <string name="tool_save_to_downloads_info">Copia un archivo del Linux de Buddy a tu carpeta Downloads</string>
+    <string name="tool_save_project">Guardar un proyecto</string>
+    <string name="tool_save_project_info">Guarda en tu carpeta Downloads, como .zip, un juego o proyecto que hace Buddy</string>
     <string name="tool_install_apk">Instalar una app</string>
     <string name="tool_install_apk_info">Abre el instalador de Android para una app creada por un agente; tú tocas Instalar</string>
     <string name="tool_wait_for_install">Esperar una instalación</string>
