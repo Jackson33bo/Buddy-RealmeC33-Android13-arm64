@@ -3,6 +3,10 @@ package app.buddy.assistant;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.RectF;
+import android.util.Base64;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -22,6 +26,8 @@ import android.os.Looper;
  * actions remain aligned with the visible point. The overlay never consumes touches.
  */
 final class CursorOverlay {
+    // Compressed WebP artwork cropped from the cursor reference supplied by the user.
+    private static final String CURSOR_WEBP = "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";
     private final Context ctx;
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -126,6 +132,8 @@ final class CursorOverlay {
         private final Path node = new Path();
         private final Path orbit = new Path();
         private final float density;
+        private final Bitmap cursorBitmap;
+        private final Paint imagePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private int state = NORMAL;
         private float phase;
         private ValueAnimator animator;
@@ -133,6 +141,8 @@ final class CursorOverlay {
         CursorView(Context context) {
             super(context);
             density = context.getResources().getDisplayMetrics().density;
+            byte[] imageBytes = Base64.decode(CURSOR_WEBP, Base64.DEFAULT);
+            cursorBitmap = BitmapFactory.decodeByteArray(imageBytes, 0, imageBytes.length);
             setWillNotDraw(false);
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
@@ -200,63 +210,46 @@ final class CursorOverlay {
         protected void onDraw(Canvas c) {
             super.onDraw(c);
             float pulse = (float)(0.5 + 0.5 * Math.sin(phase * Math.PI * 2));
-            float glow = state == THINKING ? 0.45f + pulse * 0.45f : 0.62f;
-
-            // Soft cyan aura and a precise luminous apex.
+            float cx = getWidth() * 0.5f, cy = getHeight() * 0.5f;
             p.clearShadowLayer();
-            p.setShader(new RadialGradient(d(19), d(24), d(29),
-                    new int[]{0x6675F7FF, 0x2270DFFF, 0x0000BFFF}, null, Shader.TileMode.CLAMP));
-            c.drawCircle(d(21), d(25), d(27), p);
-
-            // Thin glass edge, white-cyan body and internal crystal facets.
-            p.setShader(null); p.setStyle(Paint.Style.FILL);
-            p.setColor(0xEAF5FFFF); p.setShadowLayer(d(5), 0, 0, 0xAA53DFFF);
-            c.drawPath(silhouette, p); p.clearShadowLayer();
-            p.setShader(new LinearGradient(0, 0, d(39), d(48),
-                    new int[]{0xFFFFFFFF, 0xFFB9F4FF, 0xFF8278E8},
-                    null, Shader.TileMode.CLAMP));
-            c.drawPath(silhouette, p);
-            p.setShader(null); p.setColor(0xBFFFFFFF); c.drawPath(facetA, p);
-            p.setColor(0x8866DFFF); c.drawPath(facetB, p);
-            p.setColor(0xAA7D8BFF); c.drawPath(facetC, p);
-
-            // Glowing central AI crystal.
-            p.setShader(new RadialGradient(d(22), d(25), d(10),
-                    new int[]{0xFFFFFFFF, 0xFF38E8FF, 0xFF2868E8}, null, Shader.TileMode.CLAMP));
-            c.drawPath(core, p); p.setShader(null);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(0.8f)); p.setColor(0xDDFFFFFF);
-            c.drawPath(silhouette, p); p.setStyle(Paint.Style.FILL);
-
-            // Floating orbital crystal node.
-            p.setColor(0xFFBDFBFF); p.setShadowLayer(d(4), 0, 0, 0xFF35DFFF);
-            c.drawPath(node, p); p.clearShadowLayer();
-
-            if (state == MOVING) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(1.3f)); p.setColor(0x8856E8FF);
+            p.setShader(new RadialGradient(cx, cy, d(28),
+                    new int[]{0x5575F7FF, 0x2270DFFF, 0x0000BFFF}, null, Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, d(28), p);
+            p.setShader(null);
+            c.save();
+            float rotation = state == MOVING ? -2f : (state == THINKING ? (float)Math.sin(phase * Math.PI * 2) * 2f : 0f);
+            float scale = state == CLICK ? 0.91f + pulse * 0.05f : 1f;
+            c.rotate(rotation, cx, cy);
+            c.scale(scale, scale, cx, cy);
+            imagePaint.setAlpha(255);
+            imagePaint.setShadowLayer(d(3.5f), 0, 0, 0xAA54DFFF);
+            if (cursorBitmap != null) c.drawBitmap(cursorBitmap, null, new RectF(0, 0, getWidth(), getHeight()), imagePaint);
+            imagePaint.clearShadowLayer();
+            c.restore();
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(d(1.3f));
+            if (state == CLICK) {
+                p.setColor((int)(0x3377EFFF + 0x5577EFFF * pulse));
+                c.drawCircle(d(5), d(5), d(8 + 10 * pulse), p);
+            } else if (state == SELECTING) {
+                p.setColor(0xAA48E9FF);
+                float r = d(5 + 2 * pulse);
+                c.drawRoundRect(d(0), d(0), getWidth() - d(1), getHeight() - d(1), r, r, p);
+            } else if (state == THINKING) {
+                p.setColor(0x9975EFFF);
+                c.drawCircle(cx, cy, d(23 + pulse * 5), p);
+                c.drawCircle(cx, cy, d(28 + pulse * 4), p);
+            } else if (state == DRAGGING) {
+                p.setColor(0xCC45E7FF);
+                c.drawLine(d(28), d(30), getWidth() - d(2), getHeight() - d(4), p);
+                c.drawCircle(getWidth() - d(2), getHeight() - d(4), d(2 + pulse * 1.5f), p);
+            } else if (state == MOVING) {
+                p.setColor(0x8856E8FF);
                 c.drawLine(d(9), d(39), d(1), d(48), p);
                 c.drawLine(d(14), d(43), d(7), d(50), p);
-                p.setStyle(Paint.Style.FILL);
-            } else if (state == CLICK) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(1.5f));
-                p.setColor((int)(0x5577EFFF + (0x5577EFFF * pulse)));
-                c.drawCircle(d(5), d(5), d(7 + 7*pulse), p);
-                p.setStyle(Paint.Style.FILL);
-            } else if (state == SELECTING) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(1.2f)); p.setColor(0xAA48E9FF);
-                float r=d(5 + 2*pulse);
-                c.drawRoundRect(d(0),d(0),d(45),d(50),r,r,p);
-                p.setStyle(Paint.Style.FILL);
-            } else if (state == THINKING) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(1.4f));
-                p.setColor((int)(0x6675EFFF + 0x6675EFFF*pulse));
-                c.drawCircle(d(22),d(25),d(15 + pulse*3),p);
-                p.setStyle(Paint.Style.FILL);
-            } else if (state == DRAGGING) {
-                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(d(1.3f)); p.setColor(0xCC45E7FF);
-                c.drawLine(d(28),d(28),d(44),d(39),p);
-                c.drawCircle(d(44),d(39),d(2 + pulse*1.5f),p);
-                p.setStyle(Paint.Style.FILL);
             }
+            p.setStyle(Paint.Style.FILL);
         }
     }
 }
