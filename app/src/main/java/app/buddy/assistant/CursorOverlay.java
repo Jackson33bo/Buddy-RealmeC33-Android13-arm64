@@ -129,7 +129,7 @@ final class CursorOverlay {
         if (wm == null || locked) return;
         px = x;
         py = y;
-        int width = dp(46), height = dp(52);
+        int width = dp(35), height = dp(39);
         if (view == null) {
             view = new CursorView(ctx);
             lp = new WindowManager.LayoutParams(
