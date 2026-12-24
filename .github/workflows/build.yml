@@ -166,6 +166,8 @@ jobs:
         run: |
           cp="/tmp/lib/ort.jar:/tmp/lib/json.jar"
           javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/FlorenceCore.java tests/FlorenceHarness.java
+          javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/GeminiCore.java tests/GeminiHarness.java
+          java -cp /tmp/classes:$cp app.buddy.assistant.GeminiHarness
           java -cp /tmp/classes:$cp app.buddy.assistant.FlorenceHarness /tmp/model /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg
 
   # GitHub's Android 13 emulator only runs x86_64 code, so it gets the same sources built for x86_64. The delivered

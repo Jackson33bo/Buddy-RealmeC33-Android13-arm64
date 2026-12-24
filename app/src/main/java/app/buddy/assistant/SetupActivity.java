@@ -1069,8 +1069,21 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         tog.addView(sw, wrap());
         c.addView(tog, full());
 
-        // Provider picker
-        c.addView(fieldLabel(getString(R.string.vision_provider), null), topGap(10));
+        // Who describes pictures
+        String chosen = Prefs.visionEngine(this);
+        c.addView(fieldLabel(getString(R.string.vision_engine), null), topGap(10));
+        c.addView(segmented(this, new String[][]{{"", getString(R.string.vision_engine_auto)},
+                        {"local", getString(R.string.vision_engine_local)}, {"gemini", "Gemini"}},
+                chosen, false, v -> {
+                    Prefs.setVisionEngine(this, v);
+                    render();
+                }), topGap(8));
+        if ("gemini".equals(chosen)) geminiRows(c);
+        if ("local".equals(chosen)) c.addView(text(this, getString(R.string.vision_engine_local_sub), 13, MUTED), topGap(8));
+
+        // Provider picker (automatic only)
+        LinearLayout auto = column(this);
+        auto.addView(fieldLabel(getString(R.string.vision_provider), null), topGap(10));
         String pid = Prefs.visionProvider(this);
         Providers.P sel = pid == null || pid.isEmpty() ? null : Providers.find(pid);
         String providerName = sel == null ? getString(R.string.vision_provider_none) : (sel.name == null || sel.name.isEmpty() ? sel.id : sel.name);
@@ -1082,10 +1095,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         pr.addView(prv, weight1());
         pr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
         pr.setOnClickListener(v -> pickVisionProvider());
-        c.addView(pr, topGap(6));
+        auto.addView(pr, topGap(6));
 
         // Model picker
-        c.addView(fieldLabel(getString(R.string.vision_model), null), topGap(12));
+        auto.addView(fieldLabel(getString(R.string.vision_model), null), topGap(12));
         String vm = Prefs.visionModel(this);
         String modelName = (vm == null || vm.trim().isEmpty()) ? getString(R.string.vision_model_none) : vm;
         LinearLayout mr = row(this);
@@ -1096,45 +1109,49 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         mr.addView(mrv, weight1());
         mr.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
         mr.setOnClickListener(v -> pickVisionModel());
-        c.addView(mr, topGap(6));
+        auto.addView(mr, topGap(6));
 
-        // Image support / status
-        VisionClient.Target target = VisionClient.resolve(this);
-        String status;
-        int statusColor = MUTED;
-        boolean declaredImage = target != null && target.provider != null && VisionClient.supportsImage(target.provider, target.model);
-        if (target == null) {
-            status = getString(R.string.vision_status_no_provider);
-            statusColor = 0xFFE6A23C;
-        } else if (target.provider != null && target.provider.off) {
-            status = getString(R.string.vision_status_provider_off);
-            statusColor = ERR;
-        } else if (target.provider != null && !target.provider.local() && (Secrets.get(this, Providers.secretName(target.provider.id)) == null || Secrets.get(this, Providers.secretName(target.provider.id)).trim().isEmpty())) {
-            status = getString(R.string.vision_status_no_key);
-            statusColor = ERR;
-        } else if (target.model == null || target.model.trim().isEmpty()) {
-            status = getString(R.string.vision_status_no_provider);
-            statusColor = 0xFFE6A23C;
-        } else if (!declaredImage) {
-            status = getString(R.string.vision_status_no_image) + " (" + target.provider.name + " / " + target.model + ")";
-            statusColor = 0xFFE6A23C;
-        } else {
-            status = getString(R.string.vision_status_ok) + " (" + target.provider.name + " / " + target.model + ")";
-            statusColor = OK;
+        if (chosen.isEmpty()) c.addView(auto, full());
+
+        if (!"local".equals(chosen)) {
+            // Image support / status
+            VisionClient.Target target = VisionClient.resolve(this);
+            String status;
+            int statusColor = MUTED;
+            boolean declaredImage = target != null && target.provider != null && VisionClient.supportsImage(target.provider, target.model);
+            if (target == null) {
+                status = getString(R.string.vision_status_no_provider);
+                statusColor = 0xFFE6A23C;
+            } else if (target.provider != null && target.provider.off) {
+                status = getString(R.string.vision_status_provider_off);
+                statusColor = ERR;
+            } else if (target.provider != null && !target.provider.local() && VisionClient.key(this, target.provider).isEmpty()) {
+                status = getString(R.string.vision_status_no_key);
+                statusColor = ERR;
+            } else if (target.model == null || target.model.trim().isEmpty()) {
+                status = getString(R.string.vision_status_no_provider);
+                statusColor = 0xFFE6A23C;
+            } else if (!declaredImage) {
+                status = getString(R.string.vision_status_no_image) + " (" + target.provider.name + " / " + target.model + ")";
+                statusColor = 0xFFE6A23C;
+            } else {
+                status = getString(R.string.vision_status_ok) + " (" + target.provider.name + " / " + target.model + ")";
+                statusColor = OK;
+            }
+            TextView st = text(this, status, 13, statusColor);
+            st.setPaddingRelative(0, dp(this, 8), 0, 0);
+            c.addView(st);
+
+            LinearLayout check = row(this);
+            check.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            check.setPaddingRelative(0, dp(this, 10), 0, dp(this, 0));
+            TextView checkT = title(this, getString(R.string.vision_test), 14);
+            checkT.setTextColor(ACCENT);
+            check.addView(checkT, weight1());
+            check.setBackgroundResource(ripple(this, false));
+            check.setOnClickListener(v -> checkVisionProvider());
+            c.addView(check, full());
         }
-        TextView st = text(this, status, 13, statusColor);
-        st.setPaddingRelative(0, dp(this, 8), 0, 0);
-        c.addView(st);
-
-        LinearLayout check = row(this);
-        check.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        check.setPaddingRelative(0, dp(this, 10), 0, dp(this, 0));
-        TextView checkT = title(this, getString(R.string.vision_test), 14);
-        checkT.setTextColor(ACCENT);
-        check.addView(checkT, weight1());
-        check.setBackgroundResource(ripple(this, false));
-        check.setOnClickListener(v -> checkVisionProvider());
-        c.addView(check, full());
 
         // Interval
         c.addView(fieldLabel(getString(R.string.vision_interval), null), topGap(16));
@@ -1210,6 +1227,75 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             m.addView(desc);
         }
         addCard(m);
+    }
+
+    /** The user's Gemini key and model, for describing pictures. The saved key is never shown again. */
+    private void geminiRows(LinearLayout c) {
+        c.addView(text(this, getString(R.string.vision_gemini_sends), 13, MUTED), topGap(8));
+        c.addView(text(this, getString(R.string.conn_fact_gemini_privacy), 13, MUTED), topGap(4));
+        String name = Providers.secretName(VisionClient.GEMINI_ID);
+        boolean own = Secrets.get(this, name) != null;
+        VisionClient.Target t = VisionClient.resolve(this);
+        boolean any = t != null && !VisionClient.key(this, t.provider).isEmpty();
+        EditText key = geminiField(getString(own ? R.string.vision_gemini_key_saved
+                : any ? R.string.vision_gemini_key_service : R.string.vision_gemini_key), "");
+        key.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        c.addView(key, topGap(10));
+        c.addView(fieldLabel(getString(R.string.vision_model), null), topGap(10));
+        EditText model = geminiField(GeminiCore.DEFAULT_MODEL, Prefs.geminiModel(this));
+        c.addView(model, topGap(6));
+        android.widget.Button save = button(this, getString(R.string.vision_gemini_save), true);
+        save.setOnClickListener(v -> {
+            String m = GeminiCore.model(model.getText().toString());
+            if (m == null) {
+                model.setError(getString(R.string.vision_gemini_bad_model));
+                return;
+            }
+            Prefs.setGeminiModel(this, m);
+            String typed = key.getText().toString().trim();
+            if (!typed.isEmpty()) {
+                try {
+                    Secrets.put(this, name, typed);
+                } catch (Exception e) {
+                    android.widget.Toast.makeText(this, String.valueOf(e.getMessage()), android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            render();
+        });
+        c.addView(save, topGap(8));
+        android.widget.Button get = button(this, getString(R.string.vision_gemini_get), false);
+        get.setOnClickListener(v -> {
+            try {
+                startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://aistudio.google.com/apikey")));
+            } catch (android.content.ActivityNotFoundException e) {
+                android.widget.Toast.makeText(this, "aistudio.google.com/apikey", android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        c.addView(get, topGap(8));
+        if (own) {
+            android.widget.Button forget = button(this, getString(R.string.vision_gemini_delete), false);
+            forget.setOnClickListener(v -> {
+                Secrets.remove(this, name);
+                render();
+            });
+            c.addView(forget, topGap(8));
+        }
+    }
+
+    private EditText geminiField(String hint, String value) {
+        EditText et = new EditText(this);
+        Ui.caret(et);
+        et.setHint(hint);
+        et.setHintTextColor(MUTED);
+        et.setTextColor(TEXT);
+        et.setTextSize(14);
+        et.setSingleLine(true);
+        et.setText(value);
+        et.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
+        et.setBackground(outlined(this, BG, 12, OUTLINE, 1));
+        return et;
     }
 
     private void pickVisionProvider() {

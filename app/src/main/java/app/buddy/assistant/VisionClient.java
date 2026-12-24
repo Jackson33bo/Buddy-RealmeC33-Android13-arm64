@@ -54,7 +54,40 @@ final class VisionClient {
 
     private VisionClient() {}
 
+    /** Gemini for pictures only: not one of the saved services, so chats and agents don't get this key. */
+    static final String GEMINI_ID = "vision-gemini";
+
+    private static Providers.P gemini(String model) {
+        Providers.P p = new Providers.P(GEMINI_ID);
+        p.name = "Gemini";
+        try {
+            p.models = new JSONArray().put(new JSONObject().put("id", model).put("image", true));
+        } catch (Exception ignored) {
+        }
+        return p;
+    }
+
+    /** The key for this target. Gemini: the one typed for vision, else a saved Google AI Studio service's. */
+    static String key(Context c, Providers.P p) {
+        String key = Secrets.get(c, Providers.secretName(p.id));
+        if (GEMINI_ID.equals(p.id) && (key == null || key.trim().isEmpty())) {
+            for (Providers.P saved : Providers.all()) {
+                if (!saved.off && "generativelanguage.googleapis.com".equals(saved.host())) {
+                    key = Secrets.get(c, Providers.secretName(saved.id));
+                    if (key != null && !key.trim().isEmpty()) break;
+                }
+            }
+        }
+        return key == null ? "" : key.trim();
+    }
+
     static Target resolve(Context c) {
+        String engine = Prefs.visionEngine(c);
+        if ("local".equals(engine)) return null; // pictures stay on this phone
+        if ("gemini".equals(engine)) {
+            String model = Prefs.geminiModel(c);
+            return new Target(gemini(model), model, "gemini", true);
+        }
         String selectedModel = Prefs.visionModel(c);
         String pid = Prefs.visionProvider(c);
         if (pid != null && !pid.trim().isEmpty()) {
@@ -125,12 +158,16 @@ final class VisionClient {
         if (t.model == null || t.model.trim().isEmpty()) return Result.err("No hay modelo visual seleccionado.", t.provider.name, "", t.api);
         // If metadata does not declare image support, we still allow a manual test/request.
         // The provider/API will reject incompatible models; we surface that error.
-        String key = Secrets.get(c, Providers.secretName(t.provider.id));
-        if (key == null) key = "";
+        String key = key(c, t.provider);
         if (key.trim().isEmpty() && !t.provider.local()) {
             return Result.err("El proveedor visual no tiene clave configurada.", t.provider.name, t.model, t.api);
         }
         try {
+            if ("gemini".equals(t.api)) {
+                String text = GeminiCore.ask(GeminiCore.BASE, key, t.model,
+                        Base64.encodeToString(jpeg, Base64.NO_WRAP), prompt, false, 40_000);
+                return new Result(true, text, "", t.provider.name, t.model, t.api);
+            }
             if ("messages".equals(t.api)) return callAnthropic(t, key, jpeg, prompt);
             return callOpenAiChat(t, key, jpeg, prompt);
         } catch (Exception e) {

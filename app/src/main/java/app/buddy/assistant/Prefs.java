@@ -1063,6 +1063,23 @@ final class Prefs {
         sp(c).edit().putBoolean("vision_enabled", on).apply();
     }
 
+    /** Who describes pictures: "local" (the model on this phone), "gemini" (the user's key), "" automatic. */
+    static String visionEngine(Context c) {
+        return sp(c).getString("vision_engine", "");
+    }
+
+    static void setVisionEngine(Context c, String engine) {
+        sp(c).edit().putString("vision_engine", engine == null ? "" : engine).apply();
+    }
+
+    static String geminiModel(Context c) {
+        return sp(c).getString("vision_gemini_model", GeminiCore.DEFAULT_MODEL);
+    }
+
+    static void setGeminiModel(Context c, String model) {
+        sp(c).edit().putString("vision_gemini_model", model).apply();
+    }
+
     /** Provider id used for visual analysis ("" = auto: first provider with an image-capable model). */
     static String visionProvider(Context c) {
         return sp(c).getString("vision_provider", "");

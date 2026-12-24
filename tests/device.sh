@@ -184,6 +184,22 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -qE "BuddyEye.*check: Watched 6 s"
   check $? "watch reports representative frames"
   logs | grep -E "BuddyEye" | cut -c1-400
+  # Gemini chosen with a key Google turns down: the real address is reached, and the local model still answers
+  adb shell input keyevent KEYCODE_BACK
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es gemini not-a-real-key >/dev/null
+  await "BuddyEye.*check done" 180
+  check $? "screen analysis with Gemini chosen finishes"
+  logs | grep -qE "BuddyEye.*vision provider: HTTP 400: API key not valid"
+  check $? "the Gemini API is reached and its refusal is reported"
+  logs | grep -qE "BuddyEye.*check: Visual description \[Florence-2"
+  check $? "the local model answers when Gemini fails"
+  logs | grep -E "BuddyEye" | cut -c1-400
+  adb shell input keyevent KEYCODE_BACK
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es gemini '""' >/dev/null
+  await "BuddyEye.*check done" 180
 fi
 
 # the process dies: on the way back the panel offers RECONNECT

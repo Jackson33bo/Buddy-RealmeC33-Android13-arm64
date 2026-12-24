@@ -8,7 +8,8 @@ import android.widget.TextView;
 
 /**
  * "Test screen vision" in Settings: steps aside, describes the screen behind with what is installed, comes back. Not exported; CI also starts it
- * (as root) with extras: download (fetch the local model), watch (seconds).
+ * (as root) with extras: download (fetch the local model), watch (seconds), gemini (a key: choose Gemini with it,
+ * "" goes back to automatic and forgets it).
  */
 public class VisionCheckActivity extends Activity {
     private TextView out;
@@ -36,8 +37,19 @@ public class VisionCheckActivity extends Activity {
         out.setText(R.string.vision_test_running);
         boolean download = getIntent().getBooleanExtra("download", false);
         int watch = getIntent().getIntExtra("watch", 0);
+        String gemini = getIntent().getStringExtra("gemini");
         new Thread(() -> {
             try {
+                if (gemini != null) {
+                    String name = Providers.secretName(VisionClient.GEMINI_ID);
+                    Prefs.setVisionEngine(this, gemini.isEmpty() ? "" : "gemini");
+                    try {
+                        if (gemini.isEmpty()) Secrets.remove(this, name);
+                        else Secrets.put(this, name, gemini);
+                    } catch (Exception e) {
+                        Log.w("BuddyEye", "check key", e);
+                    }
+                }
                 if (download) {
                     Florence.download(this);
                     while (Florence.progress() != null) Thread.sleep(1000);

@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Looking at the screen on demand: one capture when something asks for it, reused analysis while the screen stays the
- * same. The description comes from the vision provider the user picked, else the on-phone model ({@link Florence}),
- * else an image provider they configured; OCR, NanoDet-Plus and accessibility complement it. Every method blocks:
+ * same. The description comes from who the user chose (Gemini or the on-phone model, {@link Florence}); on automatic,
+ * from the vision provider they picked, else the on-phone model, else an image provider they configured; OCR, NanoDet-Plus and accessibility complement it. Every method blocks:
  * never on the main thread.
  */
 final class ScreenEye {
@@ -164,17 +164,24 @@ final class ScreenEye {
         }
     }
 
-    /** Understanding the picture: the user's chosen provider, the local model, or a configured image provider. */
+    /** Does a service online describe the pictures first? */
+    private static boolean online(Context c) {
+        String engine = Prefs.visionEngine(c);
+        if (!engine.isEmpty()) return "gemini".equals(engine);
+        return !Prefs.visionProvider(c).trim().isEmpty() || !Florence.installed(c);
+    }
+
+    /** Understanding the picture: what the user chose, with the local model as the fallback. */
     private static Described understand(Context c, Bitmap shot, String cloudPrompt, String localPrompt, int tokens, long timeout) {
-        boolean chosen = !Prefs.visionProvider(c).trim().isEmpty();
         boolean local = Florence.installed(c);
         String why = "";
-        if (chosen || !local) {
+        if (online(c)) {
             VisionClient.Target t = VisionClient.resolve(c);
             if (t != null && t.provider != null && !t.provider.off && t.imageCapable) {
                 VisionClient.Result r = VisionClient.describe(c, jpeg(shot, 1024), cloudPrompt);
                 if (r.ok && !r.text.isEmpty()) return new Described(r.text, "vision provider " + r.provider + " / " + r.model);
                 why = r.error;
+                Log.w(TAG, "vision provider: " + why);
             }
         }
         if (local) {
@@ -184,7 +191,7 @@ final class ScreenEye {
         }
         return new Described("", why.isEmpty()
                 ? "no picture model: the user can download the local one in Buddy's Settings > Screen vision ("
-                        + Florence.DOWNLOAD_MB + " MB), or pick a provider with image support there"
+                        + Florence.DOWNLOAD_MB + " MB), or choose Gemini there with their API key"
                 : why);
     }
 
@@ -235,6 +242,24 @@ final class ScreenEye {
                 if (!i.text.isEmpty() && i.text.toLowerCase(Locale.ROOT).contains(want)) {
                     found.add("\"" + Untrusted.line(i.text) + "\" (OCR) at " + Math.round(i.cx() * sx) + "," + Math.round(i.cy() * sy));
                     if (found.size() >= 4) break;
+                }
+            }
+            if (found.isEmpty() && "gemini".equals(Prefs.visionEngine(svc))) {
+                VisionClient.Target t = VisionClient.resolve(svc);
+                String key = VisionClient.key(svc, t.provider);
+                if (!key.isEmpty()) {
+                    try {
+                        String answer = GeminiCore.ask(GeminiCore.BASE, key, t.model,
+                                android.util.Base64.encodeToString(jpeg(shot, 1024), android.util.Base64.NO_WRAP),
+                                GeminiCore.locatePrompt(what), true, 30_000);
+                        for (int[] box : GeminiCore.boxes(answer, screen.width(), screen.height())) {
+                            found.add("\"" + what + "\" (Gemini, a guess to check) at " + (box[0] + box[2]) / 2 + ","
+                                    + (box[1] + box[3]) / 2);
+                            if (found.size() >= 4) break;
+                        }
+                    } catch (Exception e) {
+                        Log.w(TAG, "Gemini locate: " + e.getMessage());
+                    }
                 }
             }
             if (found.isEmpty() && Florence.installed(svc)) {
@@ -311,7 +336,7 @@ final class ScreenEye {
             StringBuilder b = new StringBuilder("Watched " + seconds + " s (" + sampled + " samples, " + frames.size()
                     + " representative frames; no audio).\n");
             if (frames.size() == 1) b.append("Nothing visibly changed during that time.\n");
-            boolean sheet = frames.size() > 1 && (!Prefs.visionProvider(svc).trim().isEmpty() || !Florence.installed(svc));
+            boolean sheet = frames.size() > 1 && online(svc);
             if (sheet) {
                 Bitmap grid = sheet(frames);
                 Described d = understand(svc, grid, "Estos son fotogramas consecutivos de la pantalla de un móvil, numerados "
