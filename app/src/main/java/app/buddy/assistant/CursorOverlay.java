@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.RectF;
+import android.graphics.Rect;
 import android.util.Base64;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -48,6 +49,13 @@ final class CursorOverlay {
     float x() { return px; }
 
     float y() { return py; }
+
+    /** Screen-space bounds used to avoid detecting Buddy's own cursor as an icon. */
+    Rect bounds() {
+        int left = Math.round(px) - dp(2);
+        int top = Math.round(py) - dp(2);
+        return new Rect(left, top, left + dp(35), top + dp(39));
+    }
 
     /** Keep the image cursor at the current pointer coordinate. */
     void setPosition(float x, float y) {
