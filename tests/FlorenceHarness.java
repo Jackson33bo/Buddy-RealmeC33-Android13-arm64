@@ -17,6 +17,18 @@ public class FlorenceHarness {
 
     public static void main(String[] args) throws Exception {
         String[] expected = {"(?i).*(fruit|orange|apple|lemon|strawberr).*", "(?i).*(soccer|football|ball|player).*"};
+        // as the app runs it: lean and staged, at full size and at the small size used on phones with little RAM
+        FlorenceCore.lean = true;
+        FlorenceCore.staged = true;
+        for (int side : new int[]{768, 384}) {
+            FlorenceCore.side = side;
+            run(args, expected);
+        }
+        if (failures > 0) System.exit(1);
+    }
+
+    private static void run(String[] args, String[] expected) throws Exception {
+        System.out.println("side " + FlorenceCore.side);
         long start = System.nanoTime();
         try (FlorenceCore f = new FlorenceCore(new File(args[0]), 4)) {
             System.out.println("loaded in " + (System.nanoTime() - start) / 1000000 + " ms");
@@ -32,7 +44,7 @@ public class FlorenceHarness {
                 String text = f.ask(seen, FlorenceCore.DETAILED, 160, System.nanoTime() + 120_000_000_000L);
                 System.out.println(args[i] + " (" + (System.nanoTime() - t) / 1000000 + " ms): " + text);
                 check(text.matches(expected[i - 1]), "describes " + new File(args[i]).getName());
-                if (i == 2) {
+                if (i == 2 && FlorenceCore.side == 768) {
                     String where = f.ask(seen, FlorenceCore.locatePrompt("ball"), 40, System.nanoTime() + 60_000_000_000L);
                     System.out.println("locate ball: " + where);
                     java.util.List<int[]> boxes = FlorenceCore.boxes(where, src.getWidth(), src.getHeight());
@@ -42,6 +54,5 @@ public class FlorenceHarness {
                 }
             }
         }
-        if (failures > 0) System.exit(1);
     }
 }

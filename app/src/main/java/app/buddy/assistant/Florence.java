@@ -29,9 +29,10 @@ final class Florence {
     private static final String BASE =
             "https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f/";
     static final int DOWNLOAD_MB = 265;
-    private static final long IDLE_MS = 90_000;
-    /** Free memory needed before the model is loaded. */
-    private static final long NEEDED = 700L << 20;
+    /** Freed soon after answering; long enough for the next frame of a video. */
+    private static final long IDLE_MS = 5_000;
+    /** Phones with more RAM than this describe at full size. */
+    private static final long BIG_PHONE = 6L << 30;
 
     /** {local name, path on the server, SHA-256} */
     static final String[][] FILES = {
@@ -159,17 +160,25 @@ final class Florence {
         java.util.concurrent.Future<Answer> job = EXEC.submit(() -> {
             if (idle != null) idle.cancel(false);
             try {
+                ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+                app.getSystemService(ActivityManager.class).getMemoryInfo(m);
+                // Measured (desktop Java, same ONNX Runtime): about 630 MB at 768, 400 MB at 384. Locating needs 768:
+                // the model gives positions on that grid.
+                int side = prompt.startsWith("Locate ") || m.totalMem > BIG_PHONE ? 768 : 384;
+                if (m.lowMemory || m.availMem < (side == 768 ? 750L : 500L) << 20) {
+                    return new Answer("", "not enough free memory right now");
+                }
+                FlorenceCore.side = side;
+                FlorenceCore.lean = true;
+                FlorenceCore.staged = true; // picture half and text half are never loaded together
                 if (core == null) {
-                    ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
-                    app.getSystemService(ActivityManager.class).getMemoryInfo(m);
-                    if (m.lowMemory || m.availMem < NEEDED) return new Answer("", "not enough free memory right now");
                     core = new FlorenceCore(dir(app), Math.min(4, Runtime.getRuntime().availableProcessors()));
                 }
                 long start = System.currentTimeMillis();
-                Bitmap square = Bitmap.createScaledBitmap(picture, FlorenceCore.side, FlorenceCore.side, true);
+                Bitmap square = Bitmap.createScaledBitmap(picture, side, side, true);
                 if (lastPicture == null || !lastPicture.sameAs(square)) {
-                    int[] px = new int[FlorenceCore.side * FlorenceCore.side];
-                    square.getPixels(px, 0, FlorenceCore.side, 0, 0, FlorenceCore.side, FlorenceCore.side);
+                    int[] px = new int[side * side];
+                    square.getPixels(px, 0, side, 0, 0, side, side);
                     lastFeatures = core.see(px);
                     forgetPicture();
                     lastPicture = square.copy(Bitmap.Config.ARGB_8888, false);
