@@ -1,4 +1,5 @@
 name: Build Buddy APK (Android 13 ARM64)
+# Rebuild after BUDDY AI CURSOR visual update
 
 on:
   push:
