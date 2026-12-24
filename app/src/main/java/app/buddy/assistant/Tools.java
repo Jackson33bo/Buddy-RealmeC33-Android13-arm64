@@ -181,7 +181,7 @@ final class Tools {
                         + "changed. Optional \"until\" on a step waits for something after it (as in wait_for). The same "
                         + "approvals apply to every step. The batch stops at the first step that fails or is blocked, "
                         + "when an approval card comes up, or when another app comes to the front. Returns what each "
-                        + "step did; call read_screen after.",
+                        + "step did, then the screen as it is afterwards.",
                 props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", 12)
                         .put("items", new JSONObject().put("type", "object").put("properties", props()
                                 .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "wait"))
