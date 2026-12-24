@@ -5,6 +5,7 @@
 - **Accesibilidad:** botones del panel de 48 dp, nombres para TalkBack en minimizar/cerrar, y el panel táctil permite mover el puntero desde el menú de acciones.
 - **Órdenes cortas** ("sube el volumen", "activa el wifi", "abre X"): se pide esfuerzo bajo al modelo, si lo admite y no has elegido otro. No se aplica si hay que escribir, enviar, llamar, comprar o borrar. Velocidad ganada sin medir.
 - **Menos vueltas al modelo:** las instrucciones ya no le piden releer la pantalla después de cada acción (las acciones ya la devuelven) y le piden agrupar pasos con `do_steps`. Ahorro sin medir.
+- **Juegos con Godot:** instrucciones para que escriba el proyecto, lo guarde en Descargas y lo importe en Godot, en vez de negarse. Sin probar con Godot.
 - **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
 
 # Buddy: optimización de velocidad (22-12-2026)
