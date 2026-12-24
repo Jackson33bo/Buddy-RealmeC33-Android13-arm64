@@ -32,7 +32,10 @@ import java.util.regex.Pattern;
  * cache, decoded greedily. No Android in it, so CI runs this very class against the real model (tests/FlorenceTest).
  */
 final class FlorenceCore implements AutoCloseable {
-    static final int SIDE = 768;
+    /** Square the picture is scaled to; the model was trained at 768, smaller ones take much less memory. */
+    static int side = 768;
+    /** lean: no memory arena or pre-packed weights. staged: the picture half and the text half are never both loaded. */
+    static boolean lean, staged;
     static final String VISION = "vision_encoder_q4.onnx", EMBED = "embed_tokens_int8.onnx",
             ENCODER = "encoder_model_int8.onnx", DECODER = "decoder_model_merged_int8.onnx",
             TOKENIZER = "tokenizer.json";
@@ -57,28 +60,59 @@ final class FlorenceCore implements AutoCloseable {
     private final char[] byteToChar = new char[256];
     private final Map<Character, Integer> charToByte = new HashMap<>();
 
+    private final File dir;
+    private final int threads;
+
     FlorenceCore(File dir, int threads) throws OrtException, IOException, JSONException {
-        boolean ok = false;
+        this.dir = dir;
+        this.threads = threads;
+        tokenizer(new File(dir, TOKENIZER));
+        if (!staged) {
+            boolean ok = false;
+            try {
+                vision = open(VISION);
+                openText();
+                ok = true;
+            } finally {
+                if (!ok) close();
+            }
+        }
+    }
+
+    private OrtSession open(String file) throws OrtException {
         try (OrtSession.SessionOptions o = new OrtSession.SessionOptions()) {
             o.setIntraOpNumThreads(threads);
             o.setMemoryPatternOptimization(false); // sizes change at every step: it only holds memory
-            vision = env.createSession(new File(dir, VISION).getAbsolutePath(), o);
-            embed = env.createSession(new File(dir, EMBED).getAbsolutePath(), o);
-            encoder = env.createSession(new File(dir, ENCODER).getAbsolutePath(), o);
-            decoder = env.createSession(new File(dir, DECODER).getAbsolutePath(), o);
-            tokenizer(new File(dir, TOKENIZER));
-            ok = true;
-        } finally {
-            if (!ok) close();
+            if (lean) {
+                o.setCPUArenaAllocator(false);
+                o.addConfigEntry("session.disable_prepacking", "1");
+            }
+            return env.createSession(new File(dir, file).getAbsolutePath(), o);
         }
+    }
+
+    private void openText() throws OrtException {
+        if (embed == null) embed = open(EMBED);
+        if (encoder == null) encoder = open(ENCODER);
+        if (decoder == null) decoder = open(DECODER);
+    }
+
+    private static void shut(OrtSession s) {
+        if (s != null) try { s.close(); } catch (Exception ignored) {}
+    }
+
+    private void shutText() {
+        shut(embed);
+        shut(encoder);
+        shut(decoder);
+        embed = encoder = decoder = null;
     }
 
     @Override
     public void close() {
-        for (OrtSession s : new OrtSession[]{vision, embed, encoder, decoder}) {
-            if (s != null) try { s.close(); } catch (Exception ignored) {}
-        }
-        vision = embed = encoder = decoder = null;
+        shut(vision);
+        vision = null;
+        shutText();
     }
 
     // ------------------------------------------------------------ tokenizer (byte-level BPE, as BART's)
@@ -167,25 +201,32 @@ final class FlorenceCore implements AutoCloseable {
 
     // ------------------------------------------------------------ the picture
 
-    /** ARGB pixels of a SIDE x SIDE picture to the normalised planes the vision encoder takes. */
+    /** ARGB pixels of a side x side picture to the normalised planes the vision encoder takes. */
     static FloatBuffer pixels(int[] argb) {
-        FloatBuffer out = floats(3 * SIDE * SIDE);
+        FloatBuffer out = floats(3 * side * side);
         float[] mean = {0.485f, 0.456f, 0.406f}, std = {0.229f, 0.224f, 0.225f};
         for (int c = 0; c < 3; c++) {
             int shift = 16 - 8 * c;
-            for (int i = 0; i < SIDE * SIDE; i++) out.put(c * SIDE * SIDE + i, (((argb[i] >> shift) & 0xff) / 255f - mean[c]) / std[c]);
+            for (int i = 0; i < side * side; i++) out.put(c * side * side + i, (((argb[i] >> shift) & 0xff) / 255f - mean[c]) / std[c]);
         }
         return out;
     }
 
     /** The picture's features: the slow half, done once and used for every question about the same picture. */
     float[] see(int[] argb) throws OrtException {
-        try (OnnxTensor in = OnnxTensor.createTensor(env, pixels(argb), new long[]{1, 3, SIDE, SIDE});
+        if (staged) shutText();
+        if (vision == null) vision = open(VISION);
+        try (OnnxTensor in = OnnxTensor.createTensor(env, pixels(argb), new long[]{1, 3, side, side});
              OrtSession.Result r = vision.run(one(vision, in))) {
             FloatBuffer f = ((OnnxTensor) r.get(0)).getFloatBuffer();
             float[] out = new float[f.remaining()];
             f.get(out);
             return out;
+        } finally {
+            if (staged) {
+                shut(vision);
+                vision = null;
+            }
         }
     }
 
@@ -211,6 +252,7 @@ final class FlorenceCore implements AutoCloseable {
 
     /** Asks about a picture seen with {@link #see}. Stops at maxTokens or deadline (System.nanoTime). */
     String ask(float[] features, String prompt, int maxTokens, long deadline) throws OrtException {
+        openText();
         long[] ids = encode(prompt);
         float[] text = embed(ids);
         int width = text.length / ids.length;

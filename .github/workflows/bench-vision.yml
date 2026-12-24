@@ -1,0 +1,51 @@
+name: Bench picture model memory
+on:
+  workflow_dispatch:
+  push:
+    branches: [buddy-blissos-cursor]
+    paths: [tests/bench/**, .github/workflows/bench-vision.yml]
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download
+        run: |
+          mkdir -p /tmp/model /tmp/int8 /tmp/lib /tmp/pics
+          base=https://huggingface.co/onnx-community/Florence-2-base-ft/resolve/e88a44eaf3791a35eae0c5a47b3dbcd36e67eb6f
+          for f in vision_encoder_q4 vision_encoder_quantized embed_tokens_int8 encoder_model_int8 decoder_model_merged_int8; do
+            curl -fsSL --retry 3 -o /tmp/model/$f.onnx $base/onnx/$f.onnx
+          done
+          curl -fsSL --retry 3 -o /tmp/model/tokenizer.json $base/tokenizer.json
+          cp /tmp/model/* /tmp/int8/; mv /tmp/int8/vision_encoder_quantized.onnx /tmp/int8/vision_encoder_q4.onnx
+          ls -l /tmp/model
+          m=https://repo1.maven.org/maven2
+          curl -fsSL -o /tmp/lib/ort.jar $m/com/microsoft/onnxruntime/onnxruntime/1.23.2/onnxruntime-1.23.2.jar
+          curl -fsSL -o /tmp/lib/json.jar $m/org/json/json/20240303/json-20240303.jar
+          s=https://raw.githubusercontent.com/opencv/opencv/4.10.0/samples/data
+          curl -fsSL -o /tmp/pics/fruits.jpg $s/fruits.jpg
+          curl -fsSL -o /tmp/pics/messi5.jpg $s/messi5.jpg
+      - name: Florence-2 configurations
+        run: |
+          cp="/tmp/lib/ort.jar:/tmp/lib/json.jar"
+          javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/FlorenceCore.java tests/bench/FlorenceBench.java
+          run() { echo "BENCH == vision=$1 side=$2 lean=$3 staged=$4"
+            java -Xmx128m -cp /tmp/classes:$cp app.buddy.assistant.FlorenceBench /tmp/$1 $2 $3 $4 /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg || echo "BENCH failed"; }
+          for side in 768 576 384; do
+            run model $side false false
+            run model $side true true
+          done
+          run model 768 true false
+          run model 768 false true
+          run int8 768 true true
+          run int8 576 true true
+      - name: Other small models
+        run: |
+          mkdir -p /tmp/js && cp tests/bench/other.mjs /tmp/js/ && cd /tmp/js
+          npm install --silent @huggingface/transformers@3
+          for m in vit-gpt2 blip smolvlm-256m; do echo "BENCH == $m"; node other.mjs $m /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg || echo "BENCH failed"; done

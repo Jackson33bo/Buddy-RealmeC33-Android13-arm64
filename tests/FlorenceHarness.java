@@ -22,13 +22,13 @@ public class FlorenceHarness {
             System.out.println("loaded in " + (System.nanoTime() - start) / 1000000 + " ms");
             for (int i = 1; i < args.length; i++) {
                 BufferedImage src = ImageIO.read(new File(args[i]));
-                BufferedImage img = new BufferedImage(FlorenceCore.SIDE, FlorenceCore.SIDE, BufferedImage.TYPE_INT_RGB);
+                BufferedImage img = new BufferedImage(FlorenceCore.side, FlorenceCore.side, BufferedImage.TYPE_INT_RGB);
                 Graphics2D g = img.createGraphics();
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-                g.drawImage(src, 0, 0, FlorenceCore.SIDE, FlorenceCore.SIDE, null);
+                g.drawImage(src, 0, 0, FlorenceCore.side, FlorenceCore.side, null);
                 g.dispose();
                 long t = System.nanoTime();
-                float[] seen = f.see(img.getRGB(0, 0, FlorenceCore.SIDE, FlorenceCore.SIDE, null, 0, FlorenceCore.SIDE));
+                float[] seen = f.see(img.getRGB(0, 0, FlorenceCore.side, FlorenceCore.side, null, 0, FlorenceCore.side));
                 String text = f.ask(seen, FlorenceCore.DETAILED, 160, System.nanoTime() + 120_000_000_000L);
                 System.out.println(args[i] + " (" + (System.nanoTime() - t) / 1000000 + " ms): " + text);
                 check(text.matches(expected[i - 1]), "describes " + new File(args[i]).getName());

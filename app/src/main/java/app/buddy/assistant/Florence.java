@@ -166,10 +166,10 @@ final class Florence {
                     core = new FlorenceCore(dir(app), Math.min(4, Runtime.getRuntime().availableProcessors()));
                 }
                 long start = System.currentTimeMillis();
-                Bitmap square = Bitmap.createScaledBitmap(picture, FlorenceCore.SIDE, FlorenceCore.SIDE, true);
+                Bitmap square = Bitmap.createScaledBitmap(picture, FlorenceCore.side, FlorenceCore.side, true);
                 if (lastPicture == null || !lastPicture.sameAs(square)) {
-                    int[] px = new int[FlorenceCore.SIDE * FlorenceCore.SIDE];
-                    square.getPixels(px, 0, FlorenceCore.SIDE, 0, 0, FlorenceCore.SIDE, FlorenceCore.SIDE);
+                    int[] px = new int[FlorenceCore.side * FlorenceCore.side];
+                    square.getPixels(px, 0, FlorenceCore.side, 0, 0, FlorenceCore.side, FlorenceCore.side);
                     lastFeatures = core.see(px);
                     forgetPicture();
                     lastPicture = square.copy(Bitmap.Config.ARGB_8888, false);
