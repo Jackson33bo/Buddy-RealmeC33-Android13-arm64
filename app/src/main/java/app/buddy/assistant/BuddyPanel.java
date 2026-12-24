@@ -193,12 +193,15 @@ final class BuddyPanel {
         LinearLayout head = row();
         TextView title = label(str(R.string.vp_title), 14, 0xFFF3EFE8);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
-        head.addView(title, new LinearLayout.LayoutParams(0, dp(36), 1));
+        head.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
         movable(title, null);
         minimizeButton = button("–", v -> setMode(PILL));
-        head.addView(minimizeButton, new LinearLayout.LayoutParams(dp(40), dp(36)));
-        head.addView(button("×", v -> setMode(HIDDEN)), new LinearLayout.LayoutParams(dp(40), dp(36)));
+        minimizeButton.setContentDescription(str(R.string.vp_minimize));
+        head.addView(minimizeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        Button close = button("×", v -> setMode(HIDDEN));
+        close.setContentDescription(str(R.string.vp_close));
+        head.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(head);
 
         // in landscape the screen is too low for one column: capture and Vision left, Mouse right
@@ -230,6 +233,7 @@ final class BuddyPanel {
         left.addView(buttons(scanButton, marksButton));
 
         mouseState = label("", 13, 0xFFF3EFE8);
+        mouseState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         right.addView(mouseState);
         TextView pad = label(str(R.string.vp_pad), 12, GREY);
         pad.setGravity(Gravity.CENTER);
@@ -238,6 +242,7 @@ final class BuddyPanel {
         pb.setCornerRadius(dp(10));
         pad.setBackground(pb);
         touchpad(pad);
+        padActions(pad);
         right.addView(pad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)));
         doubleButton = button(str(R.string.vp_double), v -> mouse.doubleClick(this::gestureDone));
         longButton = button(str(R.string.vp_long), v -> mouse.longPress(this::gestureDone));
@@ -420,7 +425,7 @@ final class BuddyPanel {
     private LinearLayout buttons(Button... all) {
         LinearLayout r = row();
         for (Button b : all) {
-            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(36), 1);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(48), 1);
             p.setMargins(dp(2), dp(3), dp(2), dp(3));
             r.addView(b, p);
         }
@@ -452,6 +457,37 @@ final class BuddyPanel {
                 else if (click != null) click.run();
             }
             return true;
+        });
+    }
+
+    /** The pad for TalkBack and switch access, which can't slide on it: move by steps from the actions menu, or click. */
+    private void padActions(View pad) {
+        final int[] ids = {R.id.vp_move_up, R.id.vp_move_down, R.id.vp_move_left, R.id.vp_move_right};
+        final int[] names = {R.string.vp_move_up, R.string.vp_move_down, R.string.vp_move_left, R.string.vp_move_right};
+        final int[][] steps = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
+        pad.setFocusable(true);
+        pad.setOnClickListener(v -> mouse.click(this::gestureDone)); // (touches are handled by touchpad())
+        pad.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, android.view.accessibility.AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                for (int i = 0; i < ids.length; i++) {
+                    info.addAction(new android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction(ids[i], str(names[i])));
+                }
+            }
+
+            @Override
+            public boolean performAccessibilityAction(View host, int action, android.os.Bundle args) {
+                for (int i = 0; i < ids.length; i++) {
+                    if (action != ids[i]) continue;
+                    if (!mouse.visible()) mouse.setVisible(true);
+                    mouse.moveBy(steps[i][0] * dp(32), steps[i][1] * dp(32));
+                    mouse.save();
+                    refresh();
+                    return true;
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
         });
     }
 

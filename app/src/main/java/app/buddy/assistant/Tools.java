@@ -3362,23 +3362,8 @@ final class Tools {
         return ok ? "Pressed " + button + "." + afterAction(before, 1000, 800) : "Could not press " + button + ".";
     }
 
-    private final java.util.Map<String, String> appNames = new java.util.concurrent.ConcurrentHashMap<>();
-
-    /** A launcher entry's name; reading it opens the app's resources, so it is kept until the app or language changes. */
-    private String appName(PackageManager pm, ResolveInfo ri) {
-        String key = ri.activityInfo.packageName + '/' + ri.activityInfo.name + '/'
-                + ri.activityInfo.applicationInfo.sourceDir + '/' + Locale.getDefault();
-        String name = appNames.get(key);
-        if (name == null) {
-            name = String.valueOf(ri.loadLabel(pm));
-            appNames.put(key, name);
-        }
-        return name;
-    }
-
     private List<ResolveInfo> launchables() {
-        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-        return svc.getPackageManager().queryIntentActivities(i, 0);
+        return AppNames.launchables(svc.getPackageManager());
     }
 
     /**
@@ -3401,7 +3386,7 @@ final class Tools {
         List<String[]> top = new ArrayList<>();
         int best = 0;
         for (ResolveInfo ri : launchables()) {
-            String pkg = ri.activityInfo.packageName, label = String.valueOf(ri.loadLabel(pm));
+            String pkg = ri.activityInfo.packageName, label = AppNames.of(pm, ri);
             String l = label.toLowerCase(Locale.ROOT);
             int score = pkg.equalsIgnoreCase(query) ? 4 : l.equals(query) ? 3 : l.startsWith(query) ? 2 : l.contains(query) ? 1 : 0;
             if (score == 0 || score < best) continue;
@@ -3452,7 +3437,7 @@ final class Tools {
         int bestScore = 0;
         for (ResolveInfo ri : launchables()) {
             String pkg = ri.activityInfo.packageName;
-            String label = appName(pm, ri);
+            String label = AppNames.of(pm, ri);
             String l = label.toLowerCase(Locale.ROOT);
             int score = pkg.equalsIgnoreCase(q) ? 4 : l.equals(q) ? 3 : l.startsWith(q) ? 2 : l.contains(q) ? 1 : 0;
             if (score == 0 || score < bestScore) continue;
@@ -3504,7 +3489,7 @@ final class Tools {
 
     /**
      * Waits for the app just started to be in front, drawn and quiet: a fraction of a second for one already running,
-     * up to 4 s for a cold start on a slow phone. The floor of 500 ms keeps a splash screen from passing for the app.
+     * up to 4 s for a cold start on a slow phone. The floor of 400 ms keeps a splash screen from passing for the app.
      */
     private void awaitOpened(String pkg) throws InterruptedException {
         long start = android.os.SystemClock.elapsedRealtime();
@@ -3513,8 +3498,8 @@ final class Tools {
             if (pkg.equals(svc.foregroundPkg())) break;
             svc.ui.awaitAfter(mark, 150);
         }
-        Thread.sleep(Math.max(0, 500 - (android.os.SystemClock.elapsedRealtime() - start)));
-        svc.ui.awaitQuiet(350, 1000);
+        Thread.sleep(Math.max(0, 400 - (android.os.SystemClock.elapsedRealtime() - start)));
+        svc.ui.awaitQuiet(250, 1000); // (content events come every 100 ms while a screen is still drawing)
     }
 
     private long installedVersion(String pkg) {
@@ -3931,7 +3916,7 @@ final class Tools {
         PackageManager pm = svc.getPackageManager();
         List<String> lines = new ArrayList<>();
         for (ResolveInfo ri : launchables()) {
-            lines.add(appName(pm, ri) + " — " + ri.activityInfo.packageName);
+            lines.add(AppNames.of(pm, ri) + " — " + ri.activityInfo.packageName);
         }
         Collections.sort(lines, String.CASE_INSENSITIVE_ORDER);
         StringBuilder sb = new StringBuilder();

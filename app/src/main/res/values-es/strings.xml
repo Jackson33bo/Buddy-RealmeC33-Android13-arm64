@@ -3458,6 +3458,12 @@
     <string name="vp_cursor_hide">Ocultar cursor</string>
     <string name="vp_cursor_show">Mostrar cursor</string>
     <string name="vp_gesture_failed">El gesto se canceló</string>
+    <string name="vp_minimize">Minimizar</string>
+    <string name="vp_close">Cerrar</string>
+    <string name="vp_move_up">Mover puntero arriba</string>
+    <string name="vp_move_down">Mover puntero abajo</string>
+    <string name="vp_move_left">Mover puntero a la izquierda</string>
+    <string name="vp_move_right">Mover puntero a la derecha</string>
     <string name="tool_vision_scan">Buddy Vision</string>
     <string name="tool_vision_scan_info">Lee textos, botones e iconos en el teléfono, sin IA</string>
     <string name="tool_mouse">Buddy Mouse</string>

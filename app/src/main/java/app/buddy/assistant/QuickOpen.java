@@ -32,17 +32,31 @@ final class QuickOpen {
                 .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");
     }
 
-    /** The index in names of the app to open, or -1. */
-    static int match(String message, List<String> names) {
-        if (message == null) return -1;
+    /** The message's words and the index of the first one after "open", or null when it doesn't start by asking. */
+    private static String[] request(String message, int[] from) {
+        if (message == null) return null;
         int live = message.lastIndexOf(LIVE);
         String[] w = plain(live < 0 ? message : message.substring(live + LIVE.length())).split(" ");
         int i = 0;
         while (i < w.length && (LEAD.contains(w[i]) || w[i].equals(","))) i++;
-        if (i >= w.length || !VERBS.contains(w[i])) return -1;
+        if (i >= w.length || !VERBS.contains(w[i])) return null;
+        from[0] = i + 1;
+        return w;
+    }
+
+    /** Whether the message starts by asking to open something: cheap, so it is asked before the apps are listed. */
+    static boolean asks(String message) {
+        return request(message, new int[1]) != null;
+    }
+
+    /** The index in names of the app to open, or -1. */
+    static int match(String message, List<String> names) {
+        int[] from = new int[1];
+        String[] w = request(message, from);
+        if (w == null) return -1;
         String[] plain = new String[names.size()];
         for (int k = 0; k < plain.length; k++) plain[k] = plain(names.get(k));
-        for (i++; i < w.length; i++) { // as written first ("El País"), then without "la app de"
+        for (int i = from[0]; i < w.length; i++) { // as written first ("El País"), then without "la app de"
             for (int n = Math.min(6, w.length - i); n > 0; n--) {
                 if (i + n < w.length && !NEXT.contains(w[i + n])) continue;
                 String name = String.join(" ", Arrays.copyOfRange(w, i, i + n));

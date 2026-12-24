@@ -3815,6 +3815,12 @@
     <string name="vp_cursor_hide">Hide cursor</string>
     <string name="vp_cursor_show">Show cursor</string>
     <string name="vp_gesture_failed">The gesture was cancelled</string>
+    <string name="vp_minimize">Minimize</string>
+    <string name="vp_close">Close</string>
+    <string name="vp_move_up">Move pointer up</string>
+    <string name="vp_move_down">Move pointer down</string>
+    <string name="vp_move_left">Move pointer left</string>
+    <string name="vp_move_right">Move pointer right</string>
     <string name="tool_vision_scan">Buddy Vision</string>
     <string name="tool_vision_scan_info">Reads texts, buttons and icons on the phone, without AI</string>
     <string name="tool_mouse">Buddy Mouse</string>

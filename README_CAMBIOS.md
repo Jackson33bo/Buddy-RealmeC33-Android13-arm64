@@ -1,3 +1,10 @@
+# Buddy para realme C33: ratón, apertura de apps y accesibilidad (24-12-2026)
+
+- **Ratón:** la misma imagen (mismos bytes), ahora en su proporción original (64×67), con un borde oscuro suave para verse sobre fondos claros. Se compone una vez; quieto no consume CPU. El vértice marca el punto exacto, también en los bordes.
+- **Abrir apps:** los mensajes que no piden abrir nada ya no consultan la lista de apps; los nombres se leen una vez en segundo plano; la espera mínima tras abrir baja de 0,85 s a 0,65 s.
+- **Accesibilidad:** botones del panel de 48 dp, nombres para TalkBack en minimizar/cerrar, y el panel táctil permite mover el puntero desde el menú de acciones.
+- **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
+
 # Buddy: optimización de velocidad (22-12-2026)
 
 Misma aplicación, misma interfaz, mismas funciones y mismo cerebro de IA. Solo cambia cómo se ejecutan y esperan las acciones.

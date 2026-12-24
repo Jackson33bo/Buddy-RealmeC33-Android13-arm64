@@ -93,7 +93,7 @@ fi
 tap drag; sleep 1
 at=($(control drag))
 pad_x=${at[0]}
-pad_y=$((at[1] - 190))
+pad_y=$((at[1] - 266)) # the pad's centre: 133 dp above the last row, at density 320
 adb shell input swipe $pad_x $((pad_y + 40)) $pad_x $((pad_y - 40)) 500
 sleep 1
 tap drag
