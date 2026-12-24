@@ -64,9 +64,15 @@ final class LiveVision {
             if (active) return;
             active = true;
             appCtx = app;
+            // Start every Live session with a fresh cadence and no stale frame from a previous session.
+            interval = INTERVAL_MS;
             lastCaptureAt = 0;
             lastMeaningfulAt = 0;
             lastSignature = null;
+            frameFile = null;
+            frameW = 0;
+            frameH = 0;
+            frameAt = 0;
         }
         // Foreground service shows the required capture indicator and keeps MediaProjection alive.
         if (ScreenCapture.hasPermission() || ScreenCapture.hasSavedConsent() || ScreenCapture.wasGrantedBefore(app)) {
