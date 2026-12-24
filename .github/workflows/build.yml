@@ -1,5 +1,5 @@
 name: Build Buddy APK (Android 13 ARM64)
-# Rebuild after BUDDY AI CURSOR visual update
+# Build includes the reference-image BUDDY cursor integration (animated Canvas overlay).
 
 on:
   push:
