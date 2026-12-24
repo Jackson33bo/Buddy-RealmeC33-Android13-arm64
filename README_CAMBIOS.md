@@ -3,6 +3,7 @@
 - **Ratón:** la misma imagen (mismos bytes), ahora en su proporción original (64×67), con un borde oscuro suave para verse sobre fondos claros. Se compone una vez; quieto no consume CPU. El vértice marca el punto exacto, también en los bordes.
 - **Abrir apps:** los mensajes que no piden abrir nada ya no consultan la lista de apps; los nombres se leen una vez en segundo plano; la espera mínima tras abrir baja de 0,85 s a 0,65 s.
 - **Accesibilidad:** botones del panel de 48 dp, nombres para TalkBack en minimizar/cerrar, y el panel táctil permite mover el puntero desde el menú de acciones.
+- **Órdenes cortas** ("sube el volumen", "activa el wifi", "abre X"): se pide esfuerzo bajo al modelo, si lo admite y no has elegido otro. No se aplica si hay que escribir, enviar, llamar, comprar o borrar. Velocidad ganada sin medir.
 - **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
 
 # Buddy: optimización de velocidad (22-12-2026)

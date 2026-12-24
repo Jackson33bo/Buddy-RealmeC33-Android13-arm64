@@ -681,6 +681,12 @@ final class ChatHub {
         if (wasWorking || (team == null && ses.carryScheduled)) Team.carryOnSoon(this, ses);
     }
 
+    private static boolean hasLowEffort(Sessions.Session ses) {
+        String[][] levels = Models.efforts(ses);
+        if (levels != null) for (String[] l : levels) if ("low".equals(l[0])) return true;
+        return false;
+    }
+
     /** Opens the app the message starts by asking for (see QuickOpen). The note for the model, or "". */
     private String openAtOnce(Sessions.Session ses, String text) {
         try {
@@ -834,12 +840,15 @@ final class ChatHub {
         // only the user's own message lifts a Stop: a queued rule run must not undo it
         if (svc != null && prompt == null) svc.allowControl();
         if (!sendingOwn) ses.carriedOn = 0; // (the user's word: the leader may carry on by itself again)
+        // "sube el volumen": the agent's low effort, unless the user picked a level for this chat
+        final String effort = userSend && !scheduled && !rule && !sendingOwn && !resuming && !hasFiles && team == null
+                && ses.effort.isEmpty() && QuickOpen.simple(text) && hasLowEffort(ses) ? "low" : ses.effort;
         final int[] run = {-1}; // this run's id, once it has started
         try {
             // a rule's run works for someone else's message: no shell, files or web, even with Linux tools on
             Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, rule ? "rule" : devArg(ses), forAgent,
-                    model(ses), hasFiles ? android.text.TextUtils.join(",", files) : "", ses.effort, fresh ? "fresh" : "",
+                    model(ses), hasFiles ? android.text.TextUtils.join(",", files) : "", effort, fresh ? "fresh" : "",
                     lite ? "lite" : "", ses.folder);
         } catch (Exception e) {
             heardNow.clear();

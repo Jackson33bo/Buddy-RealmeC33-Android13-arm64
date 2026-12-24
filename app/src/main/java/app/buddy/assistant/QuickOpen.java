@@ -21,6 +21,14 @@ final class QuickOpen {
     /** What may follow the name: the rest of the task. */
     private static final Set<String> NEXT = words(", y e para luego despues and then to por please for porfa ahora now");
 
+    /** Orders that only work the phone's own switches: nothing is written, sent, bought or deleted by them. */
+    private static final Set<String> SIMPLE = words("abre abreme abrir abra abrime open launch sube subeme baja bajame "
+            + "activa activame desactiva enciende apaga pausa reanuda play pause mute silencia");
+    /** A word that makes it more than that, so the model gets to think as usual. */
+    private static final Set<String> MORE = words("manda mandale envia enviale escribe escribele responde contesta llama "
+            + "compra paga borra elimina transfiere publica send write reply call buy pay delete post transfer");
+    private static final int SHORT = 10;
+
     private QuickOpen() {}
 
     private static Set<String> words(String s) {
@@ -32,14 +40,28 @@ final class QuickOpen {
                 .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");
     }
 
+    /** A short order to work the phone ("sube el volumen"), which needs little thought. */
+    static boolean simple(String message) {
+        if (message == null) return false;
+        int[] from = new int[1];
+        String[] w = order(message, from, SIMPLE);
+        if (w == null || w.length > SHORT + 4) return false; // (some room for "buddy, por favor")
+        if (w.length - from[0] > SHORT) return false;
+        for (String word : w) if (MORE.contains(word)) return false;
+        return true;
+    }
+
     /** The message's words and the index of the first one after "open", or null when it doesn't start by asking. */
     private static String[] request(String message, int[] from) {
-        if (message == null) return null;
+        return message == null ? null : order(message, from, VERBS);
+    }
+
+    private static String[] order(String message, int[] from, Set<String> verbs) {
         int live = message.lastIndexOf(LIVE);
         String[] w = plain(live < 0 ? message : message.substring(live + LIVE.length())).split(" ");
         int i = 0;
         while (i < w.length && (LEAD.contains(w[i]) || w[i].equals(","))) i++;
-        if (i >= w.length || !VERBS.contains(w[i])) return null;
+        if (i >= w.length || !verbs.contains(w[i])) return null;
         from[0] = i + 1;
         return w;
     }
