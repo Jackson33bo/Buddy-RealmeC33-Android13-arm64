@@ -71,6 +71,20 @@ scan() {
   newer "BuddyVision.*screen:" "$before" 60 && last "BuddyVision.*screen:" | grep -qE "screen: [1-9]"
 }
 
+# screenshots carry numbers that can be tapped, and a part of the screen can be zoomed into
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
+adb shell am start -n $PKG/.VisionCheckActivity --ez marks true >/dev/null
+await "BuddyEye.*check done" 90
+logs | grep -qE "BuddyEye.*shot: 1 "
+check $? "a screenshot numbers what can be tapped"
+logs | grep -qE "BuddyEye.*zoom: Zoomed picture"
+check $? "a screenshot can zoom into a part of the screen"
+logs | grep -qE "BuddyEye.*tap: Tapped"
+check $? "tap by number works"
+logs | grep -E "BuddyEye|BuddyTools" | head -60 | cut -c1-300 | sed "s/^/RESULT info marks: /"
+adb shell am force-stop com.android.settings
+adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
+
 if [[ -n ${SKIP_VISION:-} ]]; then
   echo "RESULT skip Buddy Vision: the ARM translator of this image lacks a NEON instruction (tested on real ARM64 instead)"
 else

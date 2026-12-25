@@ -53,8 +53,24 @@ public class VisionCheckActivity extends Activity {
             return;
         }
         String open = getIntent().getStringExtra("open");
+        boolean marks = getIntent().getBooleanExtra("marks", false);
         new Thread(() -> {
             try {
+                if (marks) { // numbered screenshot, tap by number, zoom: of what is behind Buddy
+                    runOnUiThread(() -> moveTaskToBack(true));
+                    Thread.sleep(2000);
+                    try {
+                        logCall(svc, "shot", "screenshot", new org.json.JSONObject());
+                        logCall(svc, "zoom", "screenshot", new org.json.JSONObject()
+                                .put("zoom_x", 0).put("zoom_y", 0).put("zoom_width", 360).put("zoom_height", 400));
+                        logCall(svc, "shot again", "screenshot", new org.json.JSONObject());
+                        logCall(svc, "tap", "tap", new org.json.JSONObject().put("mark", 1));
+                    } catch (Exception e) {
+                        Log.w("BuddyEye", "marks failed", e);
+                    }
+                    Log.i("BuddyEye", "check done");
+                    return;
+                }
                 if (open != null) {
                     try {
                         org.json.JSONObject r = svc.tools().call("open_app", new org.json.JSONObject().put("app", open));
@@ -98,5 +114,14 @@ public class VisionCheckActivity extends Activity {
             } catch (InterruptedException ignored) {
             }
         }, "vision-check").start();
+    }
+
+    private static void logCall(BuddyService svc, String tag, String tool, org.json.JSONObject args) throws Exception {
+        org.json.JSONArray parts = svc.tools().call(tool, args).getJSONArray("content");
+        for (int i = 0; i < parts.length(); i++) {
+            for (String line : parts.getJSONObject(i).optString("text").split("\n")) {
+                if (!line.isEmpty()) Log.i("BuddyEye", tag + ": " + line);
+            }
+        }
     }
 }

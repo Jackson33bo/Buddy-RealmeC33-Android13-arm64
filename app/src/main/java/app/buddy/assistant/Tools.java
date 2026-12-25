@@ -85,6 +85,7 @@ final class Tools {
                 "Tap an element (by id from the last read_screen) or a screen coordinate in pixels. The result says NOTHING CHANGED "
                         + "when the screen reads the same afterwards, and an element under another window isn't tapped.",
                 props().put("element", intProp("Element id from read_screen"))
+                        .put("mark", intProp("A number drawn on the last screenshot (instead of x and y)"))
                         .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))));
         t.put(tool("long_press",
                 "Press and hold an element (by id from the last read_screen) or a screen coordinate in pixels, for "
@@ -92,6 +93,7 @@ final class Tools {
                         + "copy, delete, react), selecting items or text, moving icons. Use tap for normal taps. Returns "
                         + "\"Long-pressed\" and where; call read_screen to see the menu or selection it opened.",
                 props().put("element", intProp("Element id from read_screen (give this, or x and y)"))
+                        .put("mark", intProp("A number drawn on the last screenshot (instead of x and y)"))
                         .put("x", intProp("X in screen pixels, when there's no element id"))
                         .put("y", intProp("Y in screen pixels, when there's no element id"))));
         t.put(tool("type_text",
@@ -155,8 +157,14 @@ final class Tools {
                 props().put("url", strProp("The URL or deep link, e.g. https://example.com or tel:+491234")), "url"));
         t.put(tool("screenshot",
                 "Take a screenshot (JPEG). Use only when read_screen is not enough (images, games, canvas UIs). "
-                        + "The reply says how to convert image coordinates to screen pixels.",
-                props().put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
+                        + "Things that can be tapped carry numbers: tap or long_press with mark. To see small things, "
+                        + "zoom into a part of the screen with zoom_x, zoom_y, zoom_width, zoom_height. The reply says how "
+                        + "to convert image coordinates to screen pixels.",
+                props().put("zoom_x", intProp("Zoom: left of the part, screen pixels"))
+                        .put("zoom_y", intProp("Zoom: top of the part"))
+                        .put("zoom_width", intProp("Zoom: width of the part"))
+                        .put("zoom_height", intProp("Zoom: height of the part"))
+                        .put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
                         + "\"own\" (the default) reads that screen; \"user\" reads the user's real screen instead, read only, "
                         + "e.g. when they ask about what they're looking at. Taps and typing always go to your own screen."))));
         t.put(tool("wait", "Wait for the UI to settle, up to 10000 ms. To wait for something to happen, wait_for is "
@@ -540,7 +548,26 @@ final class Tools {
     private static final java.util.Set<String> UNSEEN = new java.util.HashSet<>(java.util.Arrays.asList(
             "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "run_on_computer"));
 
+    /** Each chat's last numbered screenshot: its marks and the app they were on. */
+    private final java.util.Map<String, ScreenMarks> marksByChat = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, String> marksApp = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String marksKey() {
+        String chat = McpServer.CALLER_CHAT.get();
+        return chat == null ? "" : chat;
+    }
+
     JSONObject call(String name, JSONObject a) throws Exception {
+        if (("tap".equals(name) || "long_press".equals(name)) && a != null && a.has("mark")) {
+            ScreenMarks marks = marksByChat.get(marksKey());
+            ScreenMarks.Mark m = marks == null ? null : marks.get(a.optInt("mark", -1));
+            if (m == null || !String.valueOf(svc.foregroundPkg()).equals(marksApp.get(marksKey()))) {
+                return text("Not tapped: that number isn't on the screen now. Take a new screenshot.");
+            }
+            a = new JSONObject(a.toString()).put("x", m.x).put("y", m.y);
+            a.remove("mark");
+            a.remove("element");
+        }
         // a team call's step shows as it comes in, whatever becomes of the call (also one that is refused): each
         // call is then one arrival and one report by its agent, and the two are told apart (see ChatHub.ownStep)
         if ("team".equals(name) || "team_change".equals(name)) {
@@ -873,7 +900,7 @@ final class Tools {
             case "open_app": return text(openApp(a.getString("app")));
             case "list_apps": return text(listApps());
             case "open_url": return text(openUrlChecked(a.getString("url")));
-            case "screenshot": return screenshot();
+            case "screenshot": return screenshot(a);
             case "vision_scan":
                 return text(Background.onFor(svc, screenKey())
                         ? "vision_scan sees the user's real screen, not your background one: use read_screen or screenshot."
@@ -2828,6 +2855,66 @@ final class Tools {
                 + "something different rather than repeating this.";
     }
 
+    /**
+     * What can be tapped in the pictured part: from the apps' own elements, or, on a screen an app draws itself, from
+     * the texts and icons Buddy Vision finds in the picture.
+     */
+    private ScreenMarks findMarks(Bitmap full, int[] part) {
+        ScreenMarks marks = new ScreenMarks(part);
+        try {
+            if (drawnScreen()) {
+                // (a zoomed part is looked at by itself: small things are found better at full size)
+                Bitmap seen = Bitmap.createBitmap(full, part[0], part[1], part[2], part[3]);
+                BuddyVision.Result r = BuddyVision.analyze(svc, seen, true);
+                if (seen != full) seen.recycle();
+                for (BuddyVision.Item i : r.items) {
+                    marks.add(part[0] + i.cx(), part[1] + i.cy(), i.text == null || i.text.isEmpty() ? i.type : i.text);
+                }
+            } else {
+                for (AccessibilityWindowInfo w : windows()) {
+                    if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                    markNodes(w.getRoot(), marks, new int[]{600});
+                }
+            }
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "marks", e); // a screenshot without numbers still helps
+        }
+        return marks;
+    }
+
+    private void markNodes(AccessibilityNodeInfo n, ScreenMarks marks, int[] left) {
+        if (n == null || left[0]-- <= 0 || !n.isVisibleToUser()) return;
+        if (n.isClickable() || n.isEditable() || n.isLongClickable()) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            CharSequence label = n.isPassword() ? "password field"
+                    : n.getText() != null && n.getText().length() > 0 ? n.getText() : n.getContentDescription();
+            if (!r.isEmpty() && !Guard.offLimits(svc, n)) {
+                marks.add(r.centerX(), r.centerY(), label == null ? (n.isEditable() ? "text field" : "button") : label.toString());
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) markNodes(n.getChild(i), marks, left);
+    }
+
+    private static Bitmap drawMarks(Bitmap picture, ScreenMarks marks, int[] part, float scale) {
+        Bitmap out = picture.copy(Bitmap.Config.ARGB_8888, true);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.Paint box = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.Paint digits = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        digits.setTextSize(Math.max(14, out.getWidth() / 45f));
+        digits.setFakeBoldText(true);
+        digits.setColor(0xFFFFFFFF);
+        for (int i = 0; i < marks.list.size(); i++) {
+            String n = String.valueOf(i + 1);
+            float x = (marks.list.get(i).x - part[0]) * scale, y = (marks.list.get(i).y - part[1]) * scale;
+            float w = digits.measureText(n) + 6, h = digits.getTextSize() + 4;
+            box.setColor(0xE6C4006A); // a colour apps seldom use
+            c.drawRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, box);
+            c.drawText(n, x - w / 2 + 3, y + h / 2 - 4, digits);
+        }
+        return out;
+    }
+
     /** Whether the app in front draws everything itself (Godot, most games): nothing on it to read or press. */
     private boolean drawnScreen() {
         String pkg = svc.foregroundPkg();
@@ -4023,7 +4110,11 @@ final class Tools {
         return "Opened " + url + ". Call read_screen to see it.";
     }
 
-    private JSONObject screenshot() throws Exception {
+    /** What the screenshot being taken on this thread was asked for. */
+    private final ThreadLocal<JSONObject> shotAsked = new ThreadLocal<>();
+
+    private JSONObject screenshot(JSONObject asked) throws Exception {
+        shotAsked.set(asked);
         if (background()) {
             byte[] jpg = Background.frame(svc, screenKey(), 0, 92);
             Bitmap full = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
@@ -4089,20 +4180,35 @@ final class Tools {
      * manager ended Buddy for it.
      */
     private JSONObject picture(Bitmap full) throws JSONException {
-        float scale = Math.min(1f, (float) SCREENSHOT_SHORT_SIDE / Math.min(full.getWidth(), full.getHeight()));
-        Bitmap small = scale < 1f
-                ? Bitmap.createScaledBitmap(full, Math.round(full.getWidth() * scale), Math.round(full.getHeight() * scale), true)
-                : full;
+        JSONObject asked = shotAsked.get();
+        if (asked == null) asked = new JSONObject();
+        int[] part = ScreenMarks.region(full.getWidth(), full.getHeight(), asked.optInt("zoom_x"), asked.optInt("zoom_y"),
+                asked.optInt("zoom_width"), asked.optInt("zoom_height"));
+        boolean zoom = part[2] < full.getWidth() || part[3] < full.getHeight();
+        float scale = ScreenMarks.scale(part, zoom, SCREENSHOT_SHORT_SIDE);
+        // (numbers only on the user's own screen: a background one has no windows to read them from)
+        ScreenMarks marks = background() || "user".equals(asked.optString("screen")) && Background.onFor(svc, screenKey())
+                ? null : findMarks(full, part);
+        Bitmap cut = zoom ? Bitmap.createBitmap(full, part[0], part[1], part[2], part[3]) : full;
+        Bitmap small = scale != 1f
+                ? Bitmap.createScaledBitmap(cut, Math.round(part[2] * scale), Math.round(part[3] * scale), true)
+                : cut;
+        if (cut != full && cut != small) cut.recycle();
         ByteArrayOutputStream jpg = new ByteArrayOutputStream();
         small.compress(Bitmap.CompressFormat.JPEG, 70, jpg);
-        byte[] jpgBytes = jpg.toByteArray();
+        byte[] jpgBytes = jpg.toByteArray(); // without the numbers: what the vision engine gets
         String note = String.format(Locale.ROOT,
                 "Screenshot %dx%d (screen is %dx%d). To tap something you see, multiply image coordinates by %.3f.",
                 small.getWidth(), small.getHeight(), full.getWidth(), full.getHeight(), 1f / scale);
+        if (zoom) {
+            note = String.format(Locale.ROOT, "Zoomed picture %dx%d of the screen part from (%d, %d), %dx%d. Screen x = %d "
+                            + "+ image x * %.3f, screen y = %d + image y * %.3f.", small.getWidth(), small.getHeight(),
+                    part[0], part[1], part[2], part[3], part[0], 1f / scale, part[1], 1f / scale);
+        }
 
         // Feed this frame to the vision engine (local + optional AI) and include textual vision context.
         try {
-            if (Prefs.visionEnabled(svc)) {
+            if (!zoom && Prefs.visionEnabled(svc)) { // (a zoomed part must not pass for the screen)
                 VisionEngine.submit(svc, jpgBytes, full.getWidth(), full.getHeight(), true);
             }
         } catch (Exception ignored) {}
@@ -4118,6 +4224,22 @@ final class Tools {
             }
         } catch (Exception ignored) {}
 
+        if (marks != null && !marks.list.isEmpty()) {
+            Bitmap numbered = drawMarks(small, marks, part, scale);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            numbered.compress(Bitmap.CompressFormat.JPEG, 70, out);
+            jpgBytes = out.toByteArray();
+            numbered.recycle();
+            StringBuilder list = new StringBuilder("\nNumbered on the picture (tap or long_press with mark):");
+            for (int i = 0; i < marks.list.size(); i++) {
+                list.append('\n').append(i + 1).append(' ').append(marks.list.get(i).what);
+            }
+            note += list;
+            marksByChat.put(marksKey(), marks);
+            marksApp.put(marksKey(), String.valueOf(svc.foregroundPkg()));
+        } else {
+            marksByChat.remove(marksKey());
+        }
         if (small != full) small.recycle();
         full.recycle();
         return new JSONObject().put("content", new JSONArray()
