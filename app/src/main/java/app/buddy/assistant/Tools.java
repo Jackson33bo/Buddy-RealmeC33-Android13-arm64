@@ -2808,9 +2808,67 @@ final class Tools {
         String toast = svc.takeToast(TOAST_FRESH_MS);
         if (toast != null) return " A toast showed: \"" + clip(toast) + "\".";
         if (before == null || changed || !before.equals(screenPrint())) return "";
+        // a game engine's screen reads the same whatever happens on it: saying nothing changed made agents give up
+        if (drawnScreen()) {
+            return " This app draws its own screen, so only a picture shows what happened: call screenshot.";
+        }
         return " " + NOTHING_CHANGED + ": the screen reads the same as before. It may have missed, the app may be slow, or it "
                 + "draws something Buddy can't read. Look with read_screen or screenshot before trying again, and try "
                 + "something different rather than repeating this.";
+    }
+
+    /** Whether the app in front draws everything itself (Godot, most games): nothing on it to read or press. */
+    private boolean drawnScreen() {
+        String pkg = svc.foregroundPkg();
+        if (pkg == null) return false;
+        if (pkg.startsWith("org.godotengine.")) return true;
+        boolean seen = false;
+        for (AccessibilityWindowInfo w : windows()) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null) return false; // (can't tell)
+            seen = true;
+            if (readable(root, new int[]{200})) return false;
+        }
+        return seen;
+    }
+
+    private static boolean readable(AccessibilityNodeInfo n, int[] left) {
+        if (n == null) return false;
+        if (left[0]-- <= 0) return true; // a big tree is a real one
+        if (n.isVisibleToUser() && (n.isClickable() || n.getText() != null && n.getText().length() > 0
+                || n.getContentDescription() != null && n.getContentDescription().length() > 0)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (readable(n.getChild(i), left)) return true;
+        return false;
+    }
+
+    /**
+     * Types into a drawn app's own text box, which has no field to find: through the keyboard connection the app
+     * opened (Android 13). Null when that isn't the case. Never passwords or money apps, and never presses Enter.
+     */
+    private String typeDrawn(String text, boolean append) throws Exception {
+        if (android.os.Build.VERSION.SDK_INT < 33 || ownDisplay() || !drawnScreen()) return null;
+        android.accessibilityservice.InputMethod im = svc.getInputMethod();
+        if (im == null || !im.getCurrentInputStarted()) return null;
+        android.view.inputmethod.EditorInfo info = im.getCurrentInputEditorInfo();
+        android.accessibilityservice.InputMethod.AccessibilityInputConnection in = im.getCurrentInputConnection();
+        String pkg = svc.foregroundPkg();
+        if (info == null || in == null || !pkg.equals(info.packageName) || pkg.equals(svc.getPackageName())
+                || Guard.moneyApp(svc, pkg)) return null;
+        int cls = info.inputType & android.text.InputType.TYPE_MASK_CLASS;
+        int kind = info.inputType & android.text.InputType.TYPE_MASK_VARIATION;
+        if (cls == android.text.InputType.TYPE_CLASS_TEXT && (kind == android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+                || kind == android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                || kind == android.text.InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+                || cls == android.text.InputType.TYPE_CLASS_NUMBER
+                && kind == android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD) {
+            return "Not typed: this is a password field. Ask the user to type it.";
+        }
+        firstUse(pkg);
+        if (!append) in.performContextMenuAction(android.R.id.selectAll);
+        in.commitText(text, 1, null);
+        return "Sent " + text.length() + " characters to the app's text box. It draws its own screen: call screenshot "
+                + "to check them (Enter wasn't pressed; tap the button on screen).";
     }
 
     /**
@@ -3035,6 +3093,10 @@ final class Tools {
         String text = a.getString("text");
         AccessibilityNodeInfo target = node(a);
         if (target == null) target = findFocusedInput();
+        if (target == null) {
+            String drawn = typeDrawn(text, a.optBoolean("append"));
+            if (drawn != null) return drawn;
+        }
         if (target == null)
             throw new IllegalStateException("No text field is focused. Tap the text field first, then type.");
         if (Guard.offLimits(svc, target)) return ownScreen("types in");

@@ -226,7 +226,7 @@ Turn on **Settings → Background and automation → Background browser**: the f
 ### What Buddy can't do
 
 - **Screens an app hides:** banking and payment apps, password managers and some video apps block screenshots (`FLAG_SECURE`), and some hide their content from accessibility services too: there the agent sees little or nothing.
-- **Games and drawn content:** a game or a map draws its own screen without text; the agent can only look at a screenshot and tap by position, which often fails.
+- **Games and drawn content:** a game or a map draws its own screen without text; the agent works from screenshots and taps by position. It needs a model that sees pictures, and it is slower and less exact than in ordinary apps.
 - **Captchas, passwords, one-time codes and payment details:** the agent hands those to you. Buddy refuses to type into a password field for an agent.
 - **The lock screen:** with a PIN, pattern or fingerprint, only you unlock the phone.
 - **Some custom ROMs' kernels:** Buddy's Linux runs through proot, and on a few kernels (known: 4.14.357 "openela" builds of LineageOS and crDroid for older phones) every program started inside it hangs, so an agent's install never finishes and ends with "timed out". It's a fault of that kernel, not of proot: it has the "cgroup v2 freezer" backport without the upstream fix that belongs to it (commit `05b289263772`, "signal: unconditionally leave the frozen state in ptrace_stop()"), so every program that traces another (proot, strace) hangs when the traced one starts a process. A kernel with that one-line fix works: a user rebuilt theirs and Buddy then ran normally (issue #113; see also [termux/proot#417](https://github.com/termux/proot/issues/417)). Until the ROM has it, Buddy can't work there.
