@@ -2873,6 +2873,13 @@ final class Tools {
             } else {
                 for (AccessibilityWindowInfo w : windows()) {
                     if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                    // (Back, Home and Recents have press_key: no numbers spent on them)
+                    Rect at = new Rect();
+                    w.getBoundsInScreen(at);
+                    if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM && at.top > full.getHeight() * 3 / 4
+                            && at.height() < full.getHeight() / 8) {
+                        continue;
+                    }
                     markNodes(w.getRoot(), marks, new int[]{600});
                 }
             }
@@ -2882,13 +2889,24 @@ final class Tools {
         return marks;
     }
 
+    private static CharSequence markLabel(AccessibilityNodeInfo n, int[] left) {
+        if (n == null || n.isPassword() || left[0]-- <= 0) return null;
+        if (n.getText() != null && n.getText().length() > 0) return n.getText();
+        if (n.getContentDescription() != null && n.getContentDescription().length() > 0) return n.getContentDescription();
+        for (int i = 0; i < n.getChildCount(); i++) {
+            CharSequence inside = markLabel(n.getChild(i), left);
+            if (inside != null) return inside;
+        }
+        return null;
+    }
+
     private void markNodes(AccessibilityNodeInfo n, ScreenMarks marks, int[] left) {
         if (n == null || left[0]-- <= 0 || !n.isVisibleToUser()) return;
         if (n.isClickable() || n.isEditable() || n.isLongClickable()) {
             Rect r = new Rect();
             n.getBoundsInScreen(r);
-            CharSequence label = n.isPassword() ? "password field"
-                    : n.getText() != null && n.getText().length() > 0 ? n.getText() : n.getContentDescription();
+            // (a row's name is often on a text inside it)
+            CharSequence label = n.isPassword() ? "password field" : markLabel(n, new int[]{12});
             if (!r.isEmpty() && !Guard.offLimits(svc, n)) {
                 marks.add(r.centerX(), r.centerY(), label == null ? (n.isEditable() ? "text field" : "button") : label.toString());
             }
