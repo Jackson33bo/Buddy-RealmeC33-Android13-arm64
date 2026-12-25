@@ -133,8 +133,8 @@ final class BuddyPanel {
         root = new LinearLayout(svc);
         root.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF21D1B19);
-        bg.setStroke(dp(1), 0x66FFFFFF);
+        bg.setColor(0xF20A1626);
+        bg.setStroke(dp(1), 0x9954DFFF);
         bg.setCornerRadius(dp(mode == PILL ? 22 : 16));
         root.setBackground(bg);
         lp = new WindowManager.LayoutParams(
@@ -410,7 +410,7 @@ final class BuddyPanel {
         b.setTextColor(new android.content.res.ColorStateList(
                 new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFF5F7A8E, 0xFFEAF9FF}));
         GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF3A3631);
+        g.setColor(0xFF17395A);
         g.setCornerRadius(dp(8));
         b.setBackground(g);
         b.setMinWidth(0);
