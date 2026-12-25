@@ -83,18 +83,32 @@ fi
 python3 tools/zipalign.py "$OUT/unaligned.apk" "$OUT/aligned.apk"
 
 echo "6/6 Signing"
-if [ ! -f "$KEYSTORE" ]; then
-  echo "Creating release keystore at $KEYSTORE (keep it safe; updates need the same key)"
+# Never silently create a new release identity: Android updates require the original private key.
+KEY_ALIAS=${BUDDY_KEY_ALIAS:-buddy}
+if [ ! -f "$KEYSTORE" ] && [ -n "${BUDDY_KEYSTORE_BASE64:-}" ]; then
   mkdir -p "$(dirname "$KEYSTORE")"
   chmod 700 "$(dirname "$KEYSTORE")"
-  PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
-  printf '%s' "$PASS" > "$(dirname "$KEYSTORE")/password"
-  chmod 600 "$(dirname "$KEYSTORE")/password"
-  keytool -genkeypair -keystore "$KEYSTORE" -alias buddy -keyalg RSA -keysize 4096 -validity 10000 \
-    -storepass "$PASS" -keypass "$PASS" -dname "CN=Buddy, O=Personal" >/dev/null 2>&1
+  printf '%s' "$BUDDY_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+  printf '%s' "${BUDDY_KEYSTORE_PASSWORD:?BUDDY_KEYSTORE_PASSWORD is required}" > "$(dirname "$KEYSTORE")/password"
+  chmod 600 "$KEYSTORE" "$(dirname "$KEYSTORE")/password"
 fi
-apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
-  --ks-pass "file:$(dirname "$KEYSTORE")/password" \
+if [ ! -f "$KEYSTORE" ]; then
+  echo "ERROR: release keystore missing. Set KEYSTORE to the original .jks/.keystore or provide BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD." >&2
+  echo "Refusing to generate a different signing key: it would make this APK incompatible with installed Buddy." >&2
+  exit 1
+fi
+PASSFILE="$(dirname "$KEYSTORE")/password"
+if [ ! -f "$PASSFILE" ]; then
+  if [ -n "${BUDDY_KEYSTORE_PASSWORD:-}" ]; then
+    printf '%s' "$BUDDY_KEYSTORE_PASSWORD" > "$PASSFILE"
+    chmod 600 "$PASSFILE"
+  else
+    echo "ERROR: keystore password file missing and BUDDY_KEYSTORE_PASSWORD is unset." >&2
+    exit 1
+  fi
+fi
+apksigner sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
+  --ks-pass "file:$PASSFILE" \
   --out "$OUT/buddy-release.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/buddy-release.apk"
 
