@@ -25,6 +25,20 @@ public final class ScreenMarksTests {
         m.add(250, 250, null);
         check(m.list.size() == 2 && "Play game".equals(m.get(1).what), "outside and doubles left out");
         check(m.get(0) == null && m.get(3) == null && m.get(2).x == 250, "numbers from 1");
+        ScreenMarks r = new ScreenMarks(ScreenMarks.region(720, 1500, 0, 0, 0, 0));
+        r.add(600, 40, "Run");
+        r.add(100, 50, "File");
+        r.add(300, 1400, "Output");
+        r.sort();
+        check(r.get(1).what.equals("File") && r.get(2).what.equals("Run"), "numbered as one reads");
+        check(r.layout().equals("Top:\n  1 File (100,50) | 2 Run (600,40)\nBottom:\n  3 Output (300,1400)"), "laid out by zone and row");
+        ScreenMarks s = new ScreenMarks(ScreenMarks.region(720, 1500, 0, 0, 0, 0));
+        s.add(100, 50, "File");
+        s.add(600, 40, "Run");
+        s.add(300, 1400, "Error");
+        s.sort();
+        check(r.changes(r) == null, "no change");
+        check("Appeared: Error. Gone: Output.".equals(s.changes(r)), "what appeared and what is gone");
         if (failed > 0) System.exit(1);
     }
 }

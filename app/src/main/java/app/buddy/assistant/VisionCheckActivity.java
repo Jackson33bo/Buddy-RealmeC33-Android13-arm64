@@ -54,8 +54,22 @@ public class VisionCheckActivity extends Activity {
         }
         String open = getIntent().getStringExtra("open");
         boolean marks = getIntent().getBooleanExtra("marks", false);
+        boolean asText = getIntent().getBooleanExtra("astext", false);
         new Thread(() -> {
             try {
+                if (asText) { // a part of the screen read as numbered text, then a tap by one of those numbers
+                    runOnUiThread(() -> moveTaskToBack(true));
+                    Thread.sleep(2000);
+                    try {
+                        logCall(svc, "astext", "read_screen", new org.json.JSONObject()
+                                .put("zoom_x", 0).put("zoom_y", 0).put("zoom_width", 720).put("zoom_height", 800));
+                        logCall(svc, "astext tap", "tap", new org.json.JSONObject().put("mark", 1));
+                    } catch (Exception e) {
+                        Log.w("BuddyEye", "reading as text failed", e);
+                    }
+                    Log.i("BuddyEye", "check done");
+                    return;
+                }
                 if (marks) { // numbered screenshot, tap by number, zoom: of what is behind Buddy
                     runOnUiThread(() -> moveTaskToBack(true));
                     Thread.sleep(2000);

@@ -250,6 +250,21 @@ logs | grep -E "BuddyEye|BuddyTools" | head -60 | cut -c1-300 | sed "s/^/RESULT 
 adb shell am force-stop com.android.settings
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
 
+# and a part of the screen can be read as numbered text, for models that see no pictures
+if [[ -z ${SKIP_VISION:-} ]]; then
+  adb shell am force-stop com.android.settings
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --ez astext true >/dev/null
+  await "BuddyEye.*check done" 120
+  logs | grep -qE "BuddyEye.*astext: .*[0-9] .*\([0-9]+,[0-9]+\)"
+  check $? "the screen reads as numbered text with positions"
+  logs | grep -qE "BuddyEye.*astext tap: Tapped"
+  check $? "tap by a number from that reading"
+  logs | grep -E "BuddyEye|BuddyTools" | head -40 | cut -c1-300 | sed "s/^/RESULT info astext: /"
+  adb shell am force-stop com.android.settings
+  adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
+fi
+
 # the process dies: on the way back the panel offers RECONNECT
 logs > "$OUT/logcat-1.txt"
 adb logcat -c

@@ -42,6 +42,55 @@ final class ScreenMarks {
         return n >= 1 && n <= list.size() ? list.get(n - 1) : null;
     }
 
+    /** Numbers the marks as one reads: row by row from the top, left to right. */
+    void sort() {
+        java.util.Collections.sort(list, (a, b) -> a.y != b.y ? a.y - b.y : a.x - b.x);
+        for (int from = 0; from < list.size(); ) {
+            int to = from + 1;
+            while (to < list.size() && list.get(to).y - list.get(from).y <= NEAR) to++;
+            java.util.Collections.sort(list.subList(from, to), (a, b) -> a.x - b.x);
+            from = to;
+        }
+    }
+
+    /** The sorted marks as text, for a model that sees no pictures: by zone (thirds of the part) and by row. */
+    String layout() {
+        String[] zones = {"Top", "Middle", "Bottom"};
+        StringBuilder b = new StringBuilder();
+        int zone = -1, rowY = 0;
+        for (int i = 0; i < list.size(); i++) {
+            Mark m = list.get(i);
+            boolean row = i == 0 || m.y - rowY > NEAR;
+            if (row) {
+                rowY = m.y;
+                int z = Math.max(zone, Math.min(2, (m.y - top) * 3 / Math.max(1, bottom - top)));
+                if (z != zone) b.append(b.length() == 0 ? "" : "\n").append(zones[z]).append(':');
+                zone = z;
+                b.append("\n ");
+            } else {
+                b.append(" |");
+            }
+            b.append(' ').append(i + 1).append(' ').append(m.what).append(" (").append(m.x).append(',').append(m.y).append(')');
+        }
+        return b.toString();
+    }
+
+    /** What is new and what is gone since the earlier look; null when everything is where it was. */
+    String changes(ScreenMarks before) {
+        boolean same = before.list.size() == list.size();
+        for (int i = 0; same && i < list.size(); i++) {
+            Mark a = before.list.get(i), m = list.get(i);
+            same = a.what.equals(m.what) && Math.abs(a.x - m.x) <= NEAR && Math.abs(a.y - m.y) <= NEAR;
+        }
+        if (same) return null;
+        List<String> gone = new ArrayList<>(), appeared = new ArrayList<>();
+        for (Mark m : before.list) gone.add(m.what);
+        for (Mark m : list) if (!gone.remove(m.what)) appeared.add(m.what);
+        if (gone.isEmpty() && appeared.isEmpty()) return "The same things, in other places.";
+        return (appeared.isEmpty() ? "" : "Appeared: " + String.join(", ", appeared) + ". ")
+                + (gone.isEmpty() ? "" : "Gone: " + String.join(", ", gone) + ".");
+    }
+
     /** {left, top, width, height} inside the screen; the whole screen when no usable part was asked for. */
     static int[] region(int screenW, int screenH, int x, int y, int w, int h) {
         if (w <= 0 || h <= 0) return new int[]{0, 0, screenW, screenH};

@@ -77,15 +77,21 @@ final class Tools {
                         + "Call this first. Actions (tap, type_text, open_app…) already return the screen afterwards: don't call this again "
                         + "after them unless the screen is still loading. Element ids are only valid until the next action or read. "
                         + "Elements can also show a field's error, its hint, a heading, a tooltip or a pane title; \"(covered by ...)\" means "
-                        + "a tap there would land on something else. A toast that just showed is listed at the end.",
-                props().put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
+                        + "a tap there would land on something else. A toast that just showed is listed at the end. On a screen "
+                        + "with no readable text (games, Godot) it lists the texts and icons seen there, numbered for tap with "
+                        + "mark; zoom_x, zoom_y, zoom_width, zoom_height read one part of the screen for small things.",
+                props().put("zoom_x", intProp("Read one part: its left, screen pixels"))
+                        .put("zoom_y", intProp("Read one part: its top"))
+                        .put("zoom_width", intProp("Read one part: its width"))
+                        .put("zoom_height", intProp("Read one part: its height"))
+                        .put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
                         + "\"own\" (the default) reads that screen; \"user\" reads the user's real screen instead, read only, "
                         + "e.g. when they ask about what they're looking at. Taps and typing always go to your own screen."))));
         t.put(tool("tap",
                 "Tap an element (by id from the last read_screen) or a screen coordinate in pixels. The result says NOTHING CHANGED "
                         + "when the screen reads the same afterwards, and an element under another window isn't tapped.",
                 props().put("element", intProp("Element id from read_screen"))
-                        .put("mark", intProp("A number drawn on the last screenshot (instead of x and y)"))
+                        .put("mark", intProp("A number from the last screenshot or read_screen (instead of x and y)"))
                         .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))));
         t.put(tool("long_press",
                 "Press and hold an element (by id from the last read_screen) or a screen coordinate in pixels, for "
@@ -93,7 +99,7 @@ final class Tools {
                         + "copy, delete, react), selecting items or text, moving icons. Use tap for normal taps. Returns "
                         + "\"Long-pressed\" and where; call read_screen to see the menu or selection it opened.",
                 props().put("element", intProp("Element id from read_screen (give this, or x and y)"))
-                        .put("mark", intProp("A number drawn on the last screenshot (instead of x and y)"))
+                        .put("mark", intProp("A number from the last screenshot or read_screen (instead of x and y)"))
                         .put("x", intProp("X in screen pixels, when there's no element id"))
                         .put("y", intProp("Y in screen pixels, when there's no element id"))));
         t.put(tool("type_text",
@@ -688,6 +694,20 @@ final class Tools {
             if (!happened) return;
             if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
             USER_SCREEN.set(false);
+            // a chat that reads a drawn screen as text gets what changed there, without asking
+            ScreenMarks before = drawnByChat.get(marksKey());
+            if (before != null && mayScan() && drawnScreen()) {
+                Seen now = see(new JSONObject(), false);
+                if (now != null) {
+                    drawnByChat.put(marksKey(), now.marks);
+                    String changes = now.marks.changes(before);
+                    first.put("text", said.replace(DRAWN_HINT, ""));
+                    parts.put(new JSONObject().put("type", "text").put("text", changes == null
+                            ? "\nThe texts and icons on the screen are as before (the numbers still hold)."
+                            : "\n" + Untrusted.line(changes) + "\nOn the screen now" + now.text(false)));
+                    return;
+                }
+            }
             String screen = readScreen();
             synchronized (lock) {
                 if (lastNodes.isEmpty()) return; // a game or a drawing: nothing to list
@@ -886,8 +906,14 @@ final class Tools {
                 String read = readScreen();
                 boolean blind;
                 synchronized (lock) { blind = lastNodes.isEmpty(); }
-                if (blind && !background() && !Background.onFor(svc, screenKey()) && ToolSwitch.onForCaller(svc, "describe_screen")) {
-                    read += "\n\nNothing readable here, so Buddy looked at the screen:\n" + ScreenEye.look(svc, null, true);
+                boolean zoom = a.optInt("zoom_width") > 0 && a.optInt("zoom_height") > 0;
+                if ((zoom || blind || drawnScreen()) && mayScan()) {
+                    Seen seen = see(a, true);
+                    if (seen != null) {
+                        drawnByChat.put(marksKey(), seen.marks);
+                        return text(read + "\n\n" + (zoom ? "That part of the screen" : "Nothing readable here, so Buddy looked at the screen")
+                                + seen.text(zoom));
+                    }
                 }
                 return text(read);
             }
@@ -2794,6 +2820,8 @@ final class Tools {
     // ------------------------------------------------------------- did the action do anything?
 
     private static final String NOTHING_CHANGED = "NOTHING CHANGED";
+    private static final String DRAWN_HINT = " This app draws its own screen: call screenshot to see what happened "
+            + "(read_screen if you can't see pictures).";
     /** A toast older than this isn't news to the agent. */
     private static final long TOAST_FRESH_MS = 8000;
 
@@ -2848,11 +2876,79 @@ final class Tools {
         if (before == null || changed || !before.equals(screenPrint())) return "";
         // a game engine's screen reads the same whatever happens on it: saying nothing changed made agents give up
         if (drawnScreen()) {
-            return " This app draws its own screen, so only a picture shows what happened: call screenshot.";
+            return DRAWN_HINT;
         }
         return " " + NOTHING_CHANGED + ": the screen reads the same as before. It may have missed, the app may be slow, or it "
                 + "draws something Buddy can't read. Look with read_screen or screenshot before trying again, and try "
                 + "something different rather than repeating this.";
+    }
+
+    /** Each chat's last text reading of a screen with nothing readable. */
+    private final java.util.Map<String, ScreenMarks> drawnByChat = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** May Buddy Vision look at the screen for this call: the real screen, unlocked, with vision and the tool on. */
+    private boolean mayScan() {
+        return !background() && !Background.onFor(svc, screenKey()) && Prefs.visionEnabled(svc) && !Triggers.locked(svc)
+                && svc.controlRevoked() == null && ToolSwitch.onForCaller(svc, "vision_scan");
+    }
+
+    /** A screen (or a part of it) as numbered text. */
+    private static final class Seen {
+        ScreenMarks marks;
+        String description = "";
+
+        String text(boolean zoom) {
+            return (marks.list.isEmpty()
+                    ? ": Buddy Vision found no texts or icons" + (zoom ? " in it." : ".")
+                    : " (on-phone reading, may have mistakes; tap or long_press with mark):\n" + Untrusted.block(marks.layout()))
+                    + (description.isEmpty() ? "" : "\n" + description);
+        }
+    }
+
+    /**
+     * Reads the screen from a picture with Buddy Vision and numbers what it finds (tap with mark). With describe, the
+     * vision provider or the downloaded model also says what is in the picture. Null when there's no picture.
+     */
+    private Seen see(JSONObject asked, boolean describe) {
+        Bitmap shot = null, cut = null;
+        try {
+            shot = ScreenEye.capture(svc);
+            if (shot == null) return null;
+            Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+            float sx = (float) screen.width() / shot.getWidth(), sy = (float) screen.height() / shot.getHeight();
+            int[] part = ScreenMarks.region(screen.width(), screen.height(), asked.optInt("zoom_x"), asked.optInt("zoom_y"),
+                    asked.optInt("zoom_width"), asked.optInt("zoom_height"));
+            int left = Math.round(part[0] / sx), top = Math.round(part[1] / sy);
+            cut = Bitmap.createBitmap(shot, left, top, Math.min(shot.getWidth() - left, Math.round(part[2] / sx)),
+                    Math.min(shot.getHeight() - top, Math.round(part[3] / sy)));
+            BuddyVision.Result r = BuddyVision.analyze(svc, cut, true);
+            if (r.error != null) return null;
+            Seen seen = new Seen();
+            seen.marks = new ScreenMarks(part);
+            // texts first: of two things in one place, the one with a name is kept
+            for (int named = 1; named >= 0; named--) {
+                for (BuddyVision.Item i : r.items) {
+                    boolean has = i.text != null && !i.text.isEmpty();
+                    if (has == (named == 1)) {
+                        seen.marks.add(Math.round((left + i.cx()) * sx), Math.round((top + i.cy()) * sy), has ? i.text : i.type);
+                    }
+                }
+            }
+            seen.marks.sort();
+            marksByChat.put(marksKey(), seen.marks);
+            marksApp.put(marksKey(), String.valueOf(svc.foregroundPkg()));
+            if (describe) seen.description = ScreenEye.description(svc, cut);
+            return seen;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "reading the picture", e);
+            return null;
+        } finally {
+            if (cut != null && cut != shot) cut.recycle();
+            if (shot != null) shot.recycle();
+        }
     }
 
     /**
@@ -2886,6 +2982,7 @@ final class Tools {
         } catch (Exception | LinkageError e) {
             android.util.Log.w("BuddyTools", "marks", e); // a screenshot without numbers still helps
         }
+        marks.sort();
         return marks;
     }
 
