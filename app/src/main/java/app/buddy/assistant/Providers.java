@@ -74,6 +74,11 @@ final class Providers {
         String defaultModel() {
             if (!model.isEmpty() || models.length() == 0) return model;
             List<String> chat = chatModels(offered());
+            // NVIDIA lists a hundred models by name, and many can't call tools: a chat on one of those only talks,
+            // so without a pick of the user's the default is one of the families that work the phone
+            if (host().equals("integrate.api.nvidia.com")) {
+                for (String family : TOOL_FAMILIES) for (String id : chat) if (id.startsWith(family)) return id;
+            }
             return chat.isEmpty() ? offered().optJSONObject(0).optString("id") : chat.get(0);
         }
 
@@ -91,6 +96,9 @@ final class Providers {
         }
     }
 
+    private static final String[] TOOL_FAMILIES = {"z-ai/glm-5", "moonshotai/kimi-k", "nvidia/nemotron-3.5-super",
+            "mistralai/mistral-large", "meta/llama-3.3-70b-instruct"};
+
     /** Presets for the editor: name, Anthropic-style address, OpenAI-style address, Chat Completions only. */
     static final String[][] PRESETS = {
             {"DeepSeek", "https://api.deepseek.com/anthropic", "https://api.deepseek.com", ""},
@@ -104,6 +112,7 @@ final class Providers {
             {"xAI", "", "https://api.x.ai/v1", ""},
             {"Groq", "", "https://api.groq.com/openai/v1", ""},
             {"Cerebras", "", "https://api.cerebras.ai/v1", "chat"},
+            {"NVIDIA", "", "https://integrate.api.nvidia.com/v1", "chat"},
             // your own server: on this phone as given, or on a PC with its address on your network instead of localhost
             {"Ollama", "", "http://localhost:11434/v1", ""},
             {"LM Studio", "", "http://localhost:1234/v1", ""},

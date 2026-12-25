@@ -78,6 +78,17 @@ jobs:
           ./build/nanodet_hosttest *.param *.bin messi.ppm | tee found.txt
           grep -q '^person ' found.txt && grep -q '^sports ball ' found.txt
 
+      - name: Sign with the same key every time (secret BUDDY_KEYSTORE), so a new APK updates the old one
+        env:
+          KEYS: ${{ secrets.BUDDY_KEYSTORE }}
+        run: |
+          if [ -n "$KEYS" ]; then
+            mkdir -p "$HOME/.buddy-keys" && printf '%s' "$KEYS" | base64 -d | tar -xz -C "$HOME/.buddy-keys"
+            echo "Signing with the saved key"
+          else
+            echo "::warning::No BUDDY_KEYSTORE secret: this APK has a one-off key and can't update an installed one"
+          fi
+
       - name: Build APK (arm64-v8a, Android 13 compatible)
         run: |
           export PATH="$ANDROID_SDK_ROOT/build-tools/34.0.0:$PATH"
@@ -274,6 +285,17 @@ jobs:
         with:
           path: ~/.cache/buddy-vision
           key: vision-x86_64-${{ hashFiles('native/vision/build.sh') }}
+      - name: Sign with the same key every time (secret BUDDY_KEYSTORE), so a new APK updates the old one
+        env:
+          KEYS: ${{ secrets.BUDDY_KEYSTORE }}
+        run: |
+          if [ -n "$KEYS" ]; then
+            mkdir -p "$HOME/.buddy-keys" && printf '%s' "$KEYS" | base64 -d | tar -xz -C "$HOME/.buddy-keys"
+            echo "Signing with the saved key"
+          else
+            echo "::warning::No BUDDY_KEYSTORE secret: this APK has a one-off key and can't update an installed one"
+          fi
+
       - name: Build the APK
         run: |
           SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"

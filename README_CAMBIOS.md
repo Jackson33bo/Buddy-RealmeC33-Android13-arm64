@@ -13,6 +13,8 @@
 - **Ver mejor la pantalla:** las capturas llevan números (`tap mark`), admiten zoom por zonas y, en apps que dibujan su pantalla, los textos e iconos se detectan solos. Sin probar en Godot.
 - **Modelos de solo texto:** donde no hay texto legible (Godot, juegos), `read_screen` entrega textos e iconos numerados, ordenados por zonas y filas, con zoom por zonas y aviso de lo que aparece o desaparece tras tocar. Si hay un proveedor de visión o el modelo descargado, añade una descripción. Sin probar en Godot.
 - **«Hey Buddy»:** interruptor en los ajustes de voz (apagado por defecto). Con la pantalla encendida y desbloqueada, escucha la frase con un detector local (sherpa-onnx, modelo en inglés) y empieza a escuchar la orden. En pruebas de ordenador con voces sintéticas: 80/80 en inglés, 6/18 en voces españolas, 0 activaciones falsas en 192 frases. Sin probar en un teléfono; batería sin medir. Solo en el APK de `build.sh` (no en Gradle).
+- **NVIDIA:** servicio ya preparado en «Añadir conexión»; sin un modelo elegido usa uno de las familias que admiten herramientas. Sin probar contra NVIDIA.
+- **Firma fija:** con el secreto `BUDDY_KEYSTORE` del repositorio, cada APK se firma con la misma clave y actualiza al anterior.
 - **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
 
 # Buddy: optimización de velocidad (22-12-2026)
