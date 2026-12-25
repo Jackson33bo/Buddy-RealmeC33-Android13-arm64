@@ -37,6 +37,7 @@
     <!-- Screen capture (MediaProjection) so Buddy can see the screen with official Android permission -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- Needed on Android 11+ to see launchable apps for open_app / list_apps -->
     <queries>
@@ -337,6 +338,12 @@
             android:name=".CaptureService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- "Hey Buddy" (off until switched on): the microphone, for a keyword spotter on this phone -->
+        <service
+            android:name=".WakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
 
         <!-- Notification rules: sees notifications from the apps the user's rules watch (Settings → Notification rules) -->
         <service

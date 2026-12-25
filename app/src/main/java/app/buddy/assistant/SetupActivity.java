@@ -105,6 +105,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         super.onResume();
         if (isFinishing()) return;
         Account.addListener(this);
+        WakeService.apply(this);
         if (GitHub.login == null && Linux.installed(this)) GitHub.refresh(this); // for the GitHub row, next time it's drawn
         RemoteSession.addListener(this);
         SshServer.addListener(this);
@@ -1558,6 +1559,12 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         vc.addView(text(this, getString(R.string.setup_assist_info), 13, MUTED), topGap(8));
         vc.addView(switchRow(this, getString(R.string.setup_assist_unlocked), getString(R.string.setup_assist_unlocked_info),
                 Prefs.assistUnlockedOnly(this), on -> Prefs.setAssistUnlockedOnly(this, on)), topGap(8));
+        if (WakeWord.built(this)) vc.addView(switchRow(this, getString(R.string.wake_word), getString(R.string.wake_word_info),
+                Prefs.wakeWord(this), on -> {
+                    Prefs.setWakeWord(this, on);
+                    if (on && !Voice.micAllowed(this)) Voice.askMic(this, 71); // (onResume starts it after the answer)
+                    else WakeService.apply(this);
+                }), topGap(8));
         // the agent of the new chat that live voice starts from the hold menu or the power button
         vc.addView(fieldLabel(getString(R.string.setup_live_agent), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"", getString(R.string.setup_live_agent_default)},

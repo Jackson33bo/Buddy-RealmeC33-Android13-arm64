@@ -87,6 +87,7 @@ $CC -shared -fPIC -O2 -Wall $LDPAGE "${JNI[@]}" -o pty.so "$HERE/pty.c"
 finish pty.so libbuddypty.so
 
 # stt and clshim
+$CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/kws" "$HERE/kws.c" -ldl && finish "$WORK/kws" libbuddykws.so
 $CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/stt" "$HERE/stt.c" -ldl 2>/dev/null && finish "$WORK/stt" libbuddystt.so || echo "skipped stt (no sherpa-onnx header)"
 $CC -shared -fPIC -O2 -fvisibility=hidden -Wall -Wextra $LDPAGE -Wl,-soname,libOpenCL.so -Wl,-Bsymbolic \
   -Wl,--no-undefined -o "$WORK/clshim.so" "$HERE/clshim.c" -ldl 2>/dev/null && finish "$WORK/clshim.so" libbuddyopencl.so || echo "skipped clshim"

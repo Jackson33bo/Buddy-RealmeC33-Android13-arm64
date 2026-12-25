@@ -88,7 +88,8 @@ jobs:
         run: |
           for f in lib/arm64-v8a/libbuddyvision.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libproot.so \
                    lib/arm64-v8a/libbuddynanodet.so lib/arm64-v8a/libonnxruntime.so lib/arm64-v8a/libonnxruntime4j_jni.so \
-                   assets/nanodet.param assets/nanodet.bin assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
+                   assets/nanodet.param assets/nanodet.bin lib/arm64-v8a/libbuddykws.so \
+                   assets/kws/encoder.int8.onnx assets/kws/libsherpa-onnx-c-api.so assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
             unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
 
@@ -225,7 +226,7 @@ jobs:
           export PATH="$SDK/build-tools/34.0.0:$PATH"
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
           # the built-in Linux and speech libraries play no part in this test
-          touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so}
+          touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so,libbuddykws.so}
           ABI=x86_64 bash build.sh
           mkdir -p apk && cp build/buddy-release.apk apk/
       - name: Enable KVM

@@ -54,6 +54,12 @@ public class VisionCheckActivity extends Activity {
         }
         String open = getIntent().getStringExtra("open");
         boolean marks = getIntent().getBooleanExtra("marks", false);
+        if (getIntent().getBooleanExtra("wake", false)) { // "Hey Buddy" switched on, from the front as the setting does
+            Prefs.setWakeWord(this, true);
+            WakeService.apply(this);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 1500);
+            return;
+        }
         boolean asText = getIntent().getBooleanExtra("astext", false);
         new Thread(() -> {
             try {

@@ -265,6 +265,17 @@ if [[ -z ${SKIP_VISION:-} ]]; then
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
 fi
 
+# "Hey Buddy": the keyword helper loads from the APK and keeps the microphone with Buddy in the background
+adb shell pm grant $PKG android.permission.RECORD_AUDIO
+adb logcat -c
+adb shell am start -n $PKG/.VisionCheckActivity --ez wake true >/dev/null
+await "BuddyWake.*ready" 60
+check $? "wake word helper loads its model"
+await "BuddyWake.*listening, silenced=false" 30
+check $? "wake word microphone is not silenced in the background"
+logs | grep -E "BuddyWake" | head -20 | cut -c1-300 | sed "s/^/RESULT info wake: /"
+pss | sed "s/^/RESULT info memory with the wake word: /"
+
 # the process dies: on the way back the panel offers RECONNECT
 logs > "$OUT/logcat-1.txt"
 adb logcat -c
