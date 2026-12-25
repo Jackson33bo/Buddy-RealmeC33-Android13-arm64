@@ -236,6 +236,8 @@ if [[ -n ${TEST_EYE:-} ]]; then
   done
 fi
 
+# (not under the ARM translator: it runs the helper program itself through its own loader, which crashes)
+if [[ -z ${SKIP_VISION:-} ]]; then
 # "Hey Buddy": the keyword helper loads from the APK and keeps the microphone with Buddy in the background
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 adb logcat -c
@@ -246,6 +248,9 @@ await "BuddyWake.*listening, silenced=false" 30
 check $? "wake word microphone is not silenced in the background"
 logs | grep -E "BuddyWake" | head -20 | cut -c1-300 | sed "s/^/RESULT info wake: /"
 pss | sed "s/^/RESULT info memory with the wake word: /"
+sleep 10
+adb shell 'ps -A -o PID,RSS,%CPU,TIME+,NAME | grep buddykws' | sed "s/^/RESULT info wake helper (pid, KB, cpu%, time): /"
+fi
 
 # screenshots carry numbers that can be tapped, and a part of the screen can be zoomed into
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c

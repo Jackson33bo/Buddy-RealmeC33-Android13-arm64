@@ -32,6 +32,14 @@ public final class WakeService extends Service {
         }
     }
 
+    /** It can't listen: switched off, and the user is told. */
+    static void failed(Context c) {
+        Prefs.setWakeWord(c, false);
+        c.stopService(new Intent(c, WakeService.class));
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
+                android.widget.Toast.makeText(c, R.string.wake_word_failed, android.widget.Toast.LENGTH_LONG).show());
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();

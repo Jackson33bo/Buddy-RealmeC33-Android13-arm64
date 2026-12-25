@@ -3857,4 +3857,5 @@
     <string name="wake_word_info">With the screen on and unlocked, saying \"Hey Buddy\" starts listening. The waiting audio is checked on this phone and not kept or sent. Uses some battery.</string>
     <string name="wake_word_on">Waiting for \"Hey Buddy\"</string>
     <string name="wake_word_off">Switch off</string>
+    <string name="wake_word_failed">\"Hey Buddy\" could not start on this phone, so it was switched off</string>
 </resources>

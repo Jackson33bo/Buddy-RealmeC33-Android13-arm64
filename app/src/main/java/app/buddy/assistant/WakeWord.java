@@ -99,7 +99,10 @@ final class WakeWord implements Runnable {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            if (!stopped) Log.w(TAG, "stopped", e);
+            if (!stopped) {
+                Log.w(TAG, "stopped", e);
+                WakeService.failed(c); // the switch mustn't stay on with nothing listening
+            }
         } finally {
             release(mic);
             end();

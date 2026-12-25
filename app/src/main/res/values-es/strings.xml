@@ -3500,4 +3500,5 @@
     <string name="wake_word_info">Con la pantalla encendida y desbloqueada, al decir «Hey Buddy» empieza a escuchar. El audio de espera se comprueba en este teléfono y no se guarda ni se envía. Gasta algo de batería.</string>
     <string name="wake_word_on">Esperando «Hey Buddy»</string>
     <string name="wake_word_off">Apagar</string>
+    <string name="wake_word_failed">«Hey Buddy» no ha podido arrancar en este teléfono y se ha desactivado</string>
 </resources>
