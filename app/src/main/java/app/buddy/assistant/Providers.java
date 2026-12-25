@@ -100,6 +100,7 @@ final class Providers {
             {"OpenAI", "", "https://api.openai.com/v1", ""},
             // (each address as the service's own docs give it; "chat" where they show no Responses API there)
             {"Google AI Studio", "", "https://generativelanguage.googleapis.com/v1beta/openai", "chat"},
+            {"NVIDIA", "", "https://integrate.api.nvidia.com/v1", "chat"}, // NVIDIA NIM: OpenAI-compatible Chat Completions
             {"Mistral", "", "https://api.mistral.ai/v1", ""},
             {"xAI", "", "https://api.x.ai/v1", ""},
             {"Groq", "", "https://api.groq.com/openai/v1", ""},
