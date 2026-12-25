@@ -834,7 +834,7 @@ final class TeamUi {
         t.setIncludeFontPadding(false);
         t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, sizeDp * (mark.length() > 1 ? 0.42f : 0.5f));
         t.setTypeface(sans(c, 700));
-        t.setTextColor(Theme.luminance(color) > 0.5 ? 0xFF1A1714 : 0xFFFFFFFF);
+        t.setTextColor(Theme.luminance(color) > 0.5 ? 0xFF07101C : 0xFFFFFFFF);
         t.setBackground(oval(color));
         t.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp));
@@ -919,7 +919,7 @@ final class TeamUi {
                 FrameLayout tick = new FrameLayout(a);
                 int color = (Integer) r[2];
                 tick.setBackground(outlined(a, ticked ? color : 0x00000000, 5, color, 2));
-                if (ticked) tick.addView(icon(a, R.drawable.ms_check, Theme.luminance(color) > 0.5 ? 0xFF1A1714 : 0xFFFFFFFF, 14),
+                if (ticked) tick.addView(icon(a, R.drawable.ms_check, Theme.luminance(color) > 0.5 ? 0xFF07101C : 0xFFFFFFFF, 14),
                         new FrameLayout.LayoutParams(dp(a, 14), dp(a, 14), Gravity.CENTER));
                 row.addView(tick, new LinearLayout.LayoutParams(dp(a, 20), dp(a, 20)));
                 TextView av = avatar(a, (String) r[0], (String) r[1], color, 28);

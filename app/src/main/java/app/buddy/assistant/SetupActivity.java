@@ -2155,7 +2155,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         boolean wallpaper = Prefs.accentFromWallpaper(this);
         boolean preset = wallpaper;
         for (String[] a : Theme.accents(this)) {
-            int col = Theme.parse(a[0], 0xFFD97757);
+            int col = Theme.parse(a[0], 0xFF54DFFF);
             boolean on = col == current && !wallpaper;
             preset |= on;
             r.addView(swatch(col, on, 0, a[1], v -> {

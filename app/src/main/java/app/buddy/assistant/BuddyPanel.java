@@ -182,7 +182,7 @@ final class BuddyPanel {
 
     private void pill() {
         root.setPadding(dp(12), dp(8), dp(12), dp(8));
-        pillDot = label("", 14, 0xFFF3EFE8);
+        pillDot = label("", 14, 0xFFEAF9FF);
         pillDot.setContentDescription(str(R.string.vp_title));
         root.addView(pillDot);
         movable(pillDot, () -> setMode(OPEN));
@@ -191,7 +191,7 @@ final class BuddyPanel {
     private void panel() {
         root.setPadding(dp(10), dp(8), dp(10), dp(10));
         LinearLayout head = row();
-        TextView title = label(str(R.string.vp_title), 14, 0xFFF3EFE8);
+        TextView title = label(str(R.string.vp_title), 14, 0xFFEAF9FF);
         title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
         head.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
@@ -223,7 +223,7 @@ final class BuddyPanel {
         stopButton = button(str(R.string.vp_stop), v -> CaptureService.stop(svc));
         left.addView(buttons(captureButton, stopButton));
 
-        visionState = label(str(R.string.vp_vision_ready), 13, 0xFFF3EFE8);
+        visionState = label(str(R.string.vp_vision_ready), 13, 0xFFEAF9FF);
         left.addView(visionState);
         scanButton = button(str(R.string.vp_scan), v -> scan());
         marksButton = button(str(R.string.vp_marks), v -> {
@@ -232,13 +232,13 @@ final class BuddyPanel {
         });
         left.addView(buttons(scanButton, marksButton));
 
-        mouseState = label("", 13, 0xFFF3EFE8);
+        mouseState = label("", 13, 0xFFEAF9FF);
         mouseState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         right.addView(mouseState);
         TextView pad = label(str(R.string.vp_pad), 12, GREY);
         pad.setGravity(Gravity.CENTER);
         GradientDrawable pb = new GradientDrawable();
-        pb.setColor(0xFF2A2724);
+        pb.setColor(0xFF182A42);
         pb.setCornerRadius(dp(10));
         pad.setBackground(pb);
         touchpad(pad);
@@ -408,7 +408,7 @@ final class BuddyPanel {
         b.setAllCaps(false);
         b.setTextSize(12);
         b.setTextColor(new android.content.res.ColorStateList(
-                new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFF77726A, 0xFFF3EFE8}));
+                new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFF5F7A8E, 0xFFEAF9FF}));
         GradientDrawable g = new GradientDrawable();
         g.setColor(0xFF3A3631);
         g.setCornerRadius(dp(8));

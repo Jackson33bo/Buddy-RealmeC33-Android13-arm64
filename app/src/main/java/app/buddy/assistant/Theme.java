@@ -13,10 +13,10 @@ import android.view.Window;
  */
 final class Theme {
     static final String[][] ACCENTS = {
-            {"#D97757", "Coral"}, {"#4F8BFF", "Ocean"}, {"#3FB98A", "Mint"},
+            {"#54DFFF", "Crystal"}, {"#D97757", "Coral"}, {"#4F8BFF", "Ocean"}, {"#3FB98A", "Mint"},
             {"#9A7CFF", "Violet"}, {"#E5678F", "Rose"}, {"#E0A43A", "Amber"},
     };
-    static final String[][] SURFACES = {{"warm", "Warm"}, {"neutral", "Neutral"}, {"black", "Black"}};
+    static final String[][] SURFACES = {{"crystal", "Crystal"}, {"warm", "Warm"}, {"neutral", "Neutral"}, {"black", "Black"}};
     static final String[][] MODES = {{"system", "System"}, {"light", "Light"}, {"dark", "Dark"}};
 
     private static String applied = "";
@@ -26,13 +26,13 @@ final class Theme {
 
     /** {@link #ACCENTS} with the colour names in the user's language (the labels above are English). */
     static String[][] accents(Context c) {
-        return labeled(c, ACCENTS, R.string.prefs_accent_coral, R.string.prefs_accent_ocean, R.string.prefs_accent_mint,
+        return labeled(c, ACCENTS, R.string.prefs_accent_crystal, R.string.prefs_accent_coral, R.string.prefs_accent_ocean, R.string.prefs_accent_mint,
                 R.string.prefs_accent_violet, R.string.prefs_accent_rose, R.string.prefs_accent_amber);
     }
 
     /** {@link #SURFACES} with labels in the user's language. */
     static String[][] surfaces(Context c) {
-        return labeled(c, SURFACES, R.string.prefs_surface_warm, R.string.prefs_surface_neutral, R.string.prefs_surface_black);
+        return labeled(c, SURFACES, R.string.prefs_surface_crystal, R.string.prefs_surface_warm, R.string.prefs_surface_neutral, R.string.prefs_surface_black);
     }
 
     /** {@link #MODES} with labels in the user's language. */
@@ -64,9 +64,13 @@ final class Theme {
         if (key.equals(applied)) return false;
         applied = key;
 
+        boolean crystal = "crystal".equals(surface); // the pointer's look: ice, cyan glow, deep blue edge
         if (dark) {
             // Buddy 3: soft layered surfaces (BG < CARD < CARD2); NAV is the floating nav pill
             switch (surface) {
+                case "crystal":
+                    set(0xFF07101C, 0xFF0F1C2E, 0xFF182A42, 0xFF13243A, 0xFF040A12);
+                    break;
                 case "neutral":
                     set(0xFF121212, 0xFF1D1D1C, 0xFF2A2A29, 0xFF242423, 0xFF0B0B0B);
                     break;
@@ -81,22 +85,33 @@ final class Theme {
             Ui.MUTED = 0xFFA39D93;
             Ui.OK = 0xFF5CC08A;
             Ui.ERR = 0xFFF0A090;
+            if (crystal) {
+                Ui.TEXT = 0xFFEAF9FF;
+                Ui.TEXT2 = 0xFFBFD9E8;
+                Ui.MUTED = 0xFF8FAEC2;
+            }
             Ui.USER = blend(accent, Ui.BG, 0.32f);
         } else {
-            if ("neutral".equals(surface)) set(0xFFF4F4F3, 0xFFFFFFFF, 0xFFEAEAE8, 0xFFFFFFFF, 0xFF1C1C1C);
+            if (crystal) set(0xFFEEF8FD, 0xFFFFFFFF, 0xFFDDEFF8, 0xFFFFFFFF, 0xFF0F1C2E);
+            else if ("neutral".equals(surface)) set(0xFFF4F4F3, 0xFFFFFFFF, 0xFFEAEAE8, 0xFFFFFFFF, 0xFF1C1C1C);
             else set(0xFFF6F2EC, 0xFFFFFFFF, 0xFFEEE7DE, 0xFFFFFFFF, 0xFF24211E);
             Ui.TEXT = 0xFF1F1B17;
             Ui.TEXT2 = 0xFF4A443D;
             Ui.MUTED = 0xFF6B635A;
             Ui.OK = 0xFF2F9E66;
             Ui.ERR = 0xFFC5483A;
+            if (crystal) {
+                Ui.TEXT = 0xFF07101C;
+                Ui.TEXT2 = 0xFF243B50;
+                Ui.MUTED = 0xFF4A6478;
+            }
             Ui.USER = blend(accent, Ui.CARD, 0.22f);
         }
         Ui.ACCENT = accent;
         Ui.ON_ACCENT = luminance(accent) > 0.45 ? 0xFF1A1714 : 0xFFFFFFFF;
-        Ui.ACCENT_TEXT = dark ? accent : darken(accent, luminance(accent) > 0.45 ? 0.62f : 0.85f);
-        Ui.LINE = withAlpha(Ui.TEXT, 0x10);
-        Ui.OUTLINE = withAlpha(Ui.TEXT, 0x22);
+        Ui.ACCENT_TEXT = dark ? accent : darken(accent, luminance(accent) > 0.6 ? 0.52f : luminance(accent) > 0.45 ? 0.62f : 0.85f);
+        Ui.LINE = crystal ? withAlpha(accent, 0x26) : withAlpha(Ui.TEXT, 0x10);
+        Ui.OUTLINE = crystal ? withAlpha(Ui.ACCENT_TEXT, 0x66) : withAlpha(Ui.TEXT, 0x22); // a glowing edge
         Ui.ACCENT_SOFT = withAlpha(accent, 0x29);
         Ui.ERR_SOFT = withAlpha(Ui.ERR, 0x1F);
         Ui.CODE_TEXT = 0xFFF4EFE6; // the code block stays dark in both modes

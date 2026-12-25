@@ -149,7 +149,7 @@ final class RadialMenu {
         box.addView(ic, new LinearLayout.LayoutParams(dp(52), dp(52)));
         TextView t = new TextView(c);
         t.setText(a.label);
-        t.setTextColor(0xFFF4EFE6);
+        t.setTextColor(0xFFEAF9FF);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         t.setTypeface(Ui.sans(c, 600));
         // two short lines at most: longer labels (and most translations) don't fit one line in 72dp
@@ -192,7 +192,7 @@ final class RadialMenu {
         }
         TextView hint = new TextView(c);
         hint.setText(R.string.menu_peek_hint);
-        hint.setTextColor(0xFFF4EFE6);
+        hint.setTextColor(0xFFEAF9FF);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         hint.setTypeface(Ui.sans(c, 700));
         hint.setPaddingRelative(dp(10), dp(4), dp(10), dp(4));

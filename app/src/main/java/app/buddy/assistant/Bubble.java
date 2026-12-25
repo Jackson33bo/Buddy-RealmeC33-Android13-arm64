@@ -260,7 +260,7 @@ final class Bubble implements ChatHub.Listener {
         bubbleFrame.addView(column);
 
         badge = new TextView(svc);
-        badge.setBackground(circle(0xFF34C17B, 0xFFFFF8F1, 2));
+        badge.setBackground(circle(0xFF34C17B, 0xFFEAF9FF, 2));
         badge.setVisibility(View.GONE);
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(dp(14), dp(14), Gravity.TOP | Gravity.END);
         bubbleFrame.addView(badge, blp);

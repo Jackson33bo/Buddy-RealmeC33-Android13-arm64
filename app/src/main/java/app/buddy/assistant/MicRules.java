@@ -96,7 +96,7 @@ final class MicRules {
 
     static final int WHITE = 0xFFFFFFFF, BLACK = 0xFF000000;
     /** The app's dark ink on the accent (Ui.ON_ACCENT for a light accent), as before the manual mic. */
-    static final int INK = 0xFF1A1714;
+    static final int INK = 0xFF07101C;
     /** Contrast the symbol needs on the accent (WCAG's for text; 3:1 would do for an icon). */
     static final double MIN_CONTRAST = 4.5;
 

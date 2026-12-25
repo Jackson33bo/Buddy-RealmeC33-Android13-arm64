@@ -283,6 +283,8 @@
     <string name="prefs_surface_neutral">Neutral</string>
     <string name="prefs_surface_black">Black</string>
     <!-- Accent colour names, read aloud by TalkBack for the colour swatches. -->
+    <string name="prefs_accent_crystal">Crystal</string>
+    <string name="prefs_surface_crystal">Crystal</string>
     <string name="prefs_accent_coral">Coral</string>
     <string name="prefs_accent_ocean">Ocean</string>
     <string name="prefs_accent_mint">Mint</string>

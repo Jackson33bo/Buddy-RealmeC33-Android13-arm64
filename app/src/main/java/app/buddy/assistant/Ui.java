@@ -31,17 +31,17 @@ import java.util.Map;
 /** Shared look for the app screens: theme colours (set by {@link Theme}), type, and building blocks. */
 final class Ui {
     // Palette: filled by Theme.load() from the appearance settings (dark/light, accent, surface).
-    static int BG = 0xFF121110, CARD = 0xFF1D1B19, CARD2 = 0xFF2A2724, TEXT = 0xFFF3EFE8, MUTED = 0xFFA39D93,
-            TEXT2 = 0xFFC9C3B9,       // secondary text: previews, body copy under titles
-            ACCENT = 0xFFD97757, OK = 0xFF5CC08A, USER = 0xFF4A3A2E, ERR = 0xFFE58A7A,
-            ON_ACCENT = 0xFF1A1714,   // text on ACCENT
-            ACCENT_TEXT = 0xFFD97757, // accent used as text on BG/CARD (darker in light mode)
-            NAV = 0xFF24221F,         // the floating bottom nav pill
-            CODE = 0xFF0F0E0D,        // terminal/code block background
-            CODE_TEXT = 0xFFF4EFE6,
-            LINE = 0x0FF4EFE6,        // dividers
-            OUTLINE = 0x1FF4EFE6,     // chip/input borders
-            ACCENT_SOFT = 0x29D97757,
+    static int BG = 0xFF07101C, CARD = 0xFF0F1C2E, CARD2 = 0xFF182A42, TEXT = 0xFFEAF9FF, MUTED = 0xFF8FAEC2,
+            TEXT2 = 0xFFBFD9E8,       // secondary text: previews, body copy under titles
+            ACCENT = 0xFF54DFFF, OK = 0xFF5CC08A, USER = 0xFF1F5268, ERR = 0xFFE58A7A,
+            ON_ACCENT = 0xFF07101C,   // text on ACCENT
+            ACCENT_TEXT = 0xFF54DFFF, // accent used as text on BG/CARD (darker in light mode)
+            NAV = 0xFF13243A,         // the floating bottom nav pill
+            CODE = 0xFF040A12,        // terminal/code block background
+            CODE_TEXT = 0xFFEAF9FF,
+            LINE = 0x0FEAF9FF,        // dividers
+            OUTLINE = 0x1FEAF9FF,     // chip/input borders
+            ACCENT_SOFT = 0x2954DFFF,
             ERR_SOFT = 0x1FE58A7A;
     static boolean DARK = true;
 

@@ -9,6 +9,7 @@
 - **`save_project`:** herramienta nueva que crea un juego o proyecto como .zip en Descargas sin Linux.
 - **Editor visual de Godot:** ya no se dice "no ha cambiado nada" tras cada toque en apps que dibujan su pantalla; se puede escribir en sus cuadros de texto (Android 13); las instrucciones ya no le desvían del editor. Sin probar con Godot.
 - **Memoria de fallos:** herramienta `lessons` (sin Linux), hasta 30 notas cortas que cada chat recibe; incluida en la copia de seguridad. Para verlas o borrarlas, pídeselo a Buddy.
+- **Aspecto Cristal:** toda la app, el panel, el muñeco y el icono con el estilo del ratón (hielo, brillo cian, borde azul oscuro). Es el aspecto por defecto; los colores anteriores siguen en Ajustes → apariencia.
 - **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
 
 # Buddy: optimización de velocidad (22-12-2026)

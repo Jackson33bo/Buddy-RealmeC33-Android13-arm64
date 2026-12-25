@@ -276,8 +276,8 @@ final class TeamScreens {
         frame.addView(pic, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         String label = taken ? a.getString(R.string.team_screen_yours) : needs ? a.getString(R.string.team_needs_you)
                 : o.h.running ? a.getString(R.string.team_screen_live) : a.getString(R.string.team_screen_done);
-        TextView b = needs ? badge(a, label, 0xFFFFB546, 0xFF2A1B00) : badge(a, label, o.h.running ? 0xFF1A1714 : 0xFFFFFFFF,
-                o.h.running ? 0xFFFFFFFF : 0xFF1A1714);
+        TextView b = needs ? badge(a, label, 0xFFFFB546, 0xFF2A1B00) : badge(a, label, o.h.running ? 0xFF07101C : 0xFFFFFFFF,
+                o.h.running ? 0xFFFFFFFF : 0xFF07101C);
         FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT,
                 needs && cols >= 4 ? Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL : Gravity.TOP | Gravity.START);
         bp.setMargins(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5));
