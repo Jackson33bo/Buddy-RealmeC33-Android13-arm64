@@ -8,6 +8,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      BUDDY_KEYSTORE_BASE64: ${{ secrets.BUDDY_KEYSTORE_BASE64 }}
+      BUDDY_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_KEYSTORE_PASSWORD }}
+      BUDDY_KEY_ALIAS: buddy
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -253,6 +257,10 @@ jobs:
     name: APK for BlissOS / PrimeOS (x86_64)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      BUDDY_KEYSTORE_BASE64: ${{ secrets.BUDDY_KEYSTORE_BASE64 }}
+      BUDDY_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_KEYSTORE_PASSWORD }}
+      BUDDY_KEY_ALIAS: buddy
     steps:
       - uses: actions/checkout@v4
         with:
