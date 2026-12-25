@@ -2735,6 +2735,9 @@
     <string name="tool_save_to_downloads_info">Copies a file from Buddy\'s Linux to your Downloads folder</string>
     <string name="tool_save_project">Save a project</string>
     <string name="tool_save_project_info">Writes a game or project Buddy made as a .zip in your Downloads folder</string>
+    <string name="hub_tool_lessons">Updating its memory</string>
+    <string name="tool_lessons">Memory of mistakes</string>
+    <string name="tool_lessons_info">Remembers what went wrong, so Buddy doesn\'t repeat it</string>
     <string name="tool_install_apk">Install an app</string>
     <string name="tool_install_apk_info">Opens Android\'s installer for an app an agent built; you tap Install</string>
     <string name="tool_wait_for_install">Wait for an install</string>

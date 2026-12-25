@@ -3134,6 +3134,7 @@ final class ChatHub {
             case "clipboard_write": return BuddyApp.str(R.string.hub_tool_clipboard_write);
             case "set_alarm": return BuddyApp.str(R.string.hub_tool_set_alarm, in.optString("time"));
             case "save_project": return BuddyApp.str(R.string.hub_tool_save_downloads, said(full, in.optString("name"), 40));
+            case "lessons": return BuddyApp.str(R.string.hub_tool_lessons);
             case "set_timer": return BuddyApp.str(R.string.hub_tool_set_timer);
             case "share": return BuddyApp.str(R.string.hub_tool_share);
             case "save_to_downloads": return BuddyApp.str(R.string.hub_tool_save_downloads, said(full, in.optString("path").replaceAll(".*/", ""), 40));

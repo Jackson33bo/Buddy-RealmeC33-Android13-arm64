@@ -2407,6 +2407,9 @@
     <string name="tool_save_to_downloads_info">Copia un archivo del Linux de Buddy a tu carpeta Downloads</string>
     <string name="tool_save_project">Guardar un proyecto</string>
     <string name="tool_save_project_info">Guarda en tu carpeta Downloads, como .zip, un juego o proyecto que hace Buddy</string>
+    <string name="hub_tool_lessons">Actualizando su memoria</string>
+    <string name="tool_lessons">Memoria de fallos</string>
+    <string name="tool_lessons_info">Recuerda lo que salió mal para que Buddy no lo repita</string>
     <string name="tool_install_apk">Instalar una app</string>
     <string name="tool_install_apk_info">Abre el instalador de Android para una app creada por un agente; tú tocas Instalar</string>
     <string name="tool_wait_for_install">Esperar una instalación</string>

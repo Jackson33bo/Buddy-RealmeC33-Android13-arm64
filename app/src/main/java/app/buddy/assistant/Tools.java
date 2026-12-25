@@ -617,6 +617,15 @@ final class Tools {
             for (int k = 0; k < cut.length; k++) safe.append(k > 0 ? mark : "").append(Untrusted.defuse(cut[k]));
             if (!safe.toString().equals(t)) part.put("text", safe.toString());
         }
+        // the memory of earlier mistakes: once per chat, with the first phone tool it uses
+        String chatNow = McpServer.CALLER_CHAT.get();
+        if (parts != null && !"lessons".equals(name) && !lessonsShown.contains(chatNow == null ? "" : chatNow)) {
+            String learned = Lessons.block(PhoneTools.lessonsFile(svc));
+            if (!learned.isEmpty()) {
+                lessonsShown.add(chatNow == null ? "" : chatNow);
+                parts.put(new JSONObject().put("type", "text").put("text", learned));
+            }
+        }
         if ("confirm".equals(name) || "ask".equals(name)) return r;
         // (the agent gave up on this call: nobody reads its result, so what the user added waits for the next one)
         // (asked only where there is something to hand over: the look at the caller's connection takes a moment)
@@ -633,6 +642,8 @@ final class Tools {
         }
         return r;
     }
+
+    private final java.util.Set<String> lessonsShown = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** Actions whose result brings the screen with it, so the model needn't be asked again only to look. */
     private static final java.util.Set<String> SHOWS_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -1257,7 +1268,7 @@ final class Tools {
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
             "add_notification_rule",
             "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
-            "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project"));
+            "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project", "lessons"));
 
     /** Tools that act on the screen: the point_out marks go first, as the screen is about to change. */
     private static final java.util.Set<String> ACTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
