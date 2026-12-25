@@ -111,6 +111,16 @@ apksigner sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "file:$PASSFILE" \
   --out "$OUT/buddy-release.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/buddy-release.apk"
+# Pin the certificate used by the currently installed Buddy. A different valid key is still not update-compatible.
+EXPECTED_CERT_SHA256=${BUDDY_EXPECTED_CERT_SHA256:-58c232cb226fa107e7529ef2f830826be2e5416316e5bf653cb91eebcb1b9cd2}
+ACTUAL_CERT_SHA256=$(apksigner verify --print-certs "$OUT/buddy-release.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+  echo "ERROR: APK signing certificate does not match the installed Buddy certificate." >&2
+  echo "Expected: $EXPECTED_CERT_SHA256" >&2
+  echo "Actual:   ${ACTUAL_CERT_SHA256:-unavailable}" >&2
+  rm -f "$OUT/buddy-release.apk"
+  exit 1
+fi
 
 ls -l "$OUT/buddy-release.apk"
 echo "Built $OUT/buddy-release.apk (version $VERSION_NAME, code $VERSION_CODE)"
