@@ -226,7 +226,7 @@ jobs:
           export PATH="$SDK/build-tools/34.0.0:$PATH"
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
           # the built-in Linux and speech libraries play no part in this test
-          touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so,libbuddykws.so}
+          touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so}
           ABI=x86_64 bash build.sh
           mkdir -p apk && cp build/buddy-release.apk apk/
       - name: Enable KVM

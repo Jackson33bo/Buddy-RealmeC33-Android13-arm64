@@ -1,5 +1,5 @@
 // Buddy's wake word ("Hey Buddy"): sherpa-onnx's keyword spotter over the microphone, all on the phone.
-// Started by app.buddy.assistant.WakeWord as its own process; the sherpa-onnx libraries come from LD_LIBRARY_PATH.
+// Started by app.buddy.assistant.WakeWord as its own process; the sherpa-onnx libraries lie beside the model.
 // Build: native/build.sh → libbuddykws.so (a program)
 //   usage: libbuddykws.so <model dir> <threshold> <sherpa-onnx version it was built against>
 //   in:  16-bit little-endian mono PCM at 16 kHz, without end; the end of stdin ends it
@@ -19,7 +19,12 @@
 int main(int argc, char **argv) {
     setvbuf(stdout, NULL, _IOLBF, 0);
     if (argc < 4) { printf("ERROR usage: kws <model dir> <threshold> <sherpa-onnx version>\n"); return 2; }
-    void *h = dlopen("libsherpa-onnx-c-api.so", RTLD_NOW);
+    // by their full paths, ONNX Runtime first: not every linker (an ARM translator's) looks in LD_LIBRARY_PATH
+    char so[4096];
+    snprintf(so, sizeof so, "%s/libonnxruntime.so", argv[1]);
+    if (!dlopen(so, RTLD_NOW | RTLD_GLOBAL)) { printf("ERROR %s\n", dlerror()); return 1; }
+    snprintf(so, sizeof so, "%s/libsherpa-onnx-c-api.so", argv[1]);
+    void *h = dlopen(so, RTLD_NOW);
     if (!h) { printf("ERROR %s\n", dlerror()); return 1; }
     // the version first: the structs below must be the ones this program was built with, or it may crash
     SYM(SherpaOnnxGetVersionStr)
