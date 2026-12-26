@@ -100,7 +100,9 @@ jobs:
           for f in lib/arm64-v8a/libbuddyvision.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libproot.so \
                    lib/arm64-v8a/libbuddynanodet.so lib/arm64-v8a/libonnxruntime.so lib/arm64-v8a/libonnxruntime4j_jni.so \
                    assets/nanodet.param assets/nanodet.bin lib/arm64-v8a/libbuddykws.so \
-                   assets/kws/encoder.int8.onnx assets/kws/libsherpa-onnx-c-api.so assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
+                   assets/kws/encoder.int8.onnx assets/kws/decoder.int8.onnx assets/kws/joiner.int8.onnx \
+                   assets/kws/keywords.txt assets/kws/libsherpa-onnx-c-api.so assets/kws/libonnxruntime.so \
+                   assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
             unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
 
