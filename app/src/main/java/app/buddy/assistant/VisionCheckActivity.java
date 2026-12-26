@@ -69,7 +69,7 @@ public class VisionCheckActivity extends Activity {
             finish();
             return;
         }
-        if (getIntent().getBooleanExtra("wake", false)) { // "Computer" switched on, from the front as the setting does
+        if (getIntent().getBooleanExtra("wake", false)) { // "Buddy" switched on, from the front as the setting does
             Prefs.setWakeWord(this, true);
             WakeService.apply(this);
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 1500);

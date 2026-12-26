@@ -23,7 +23,6 @@ lib=$(dirname "$(find build-kws/x -path "*/$ABI/libsherpa-onnx-c-api.so")")
 cp "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" $out/
 for p in encoder decoder joiner; do cp build-kws/x/$M/$p-*.int8.onnx $out/$p.int8.onnx; done
 cp build-kws/x/$M/tokens.txt $out/
-# "Computer" in the model's word pieces: Spanish speakers are heard far better than with "Hey Buddy". ":score
-# #threshold" keeps words that only start like it ("compota") from waking it too easily
-printf '%s\n' '▁COMP U TER :1.5 #0.35 @COMPUTER' > $out/keywords.txt
+# "Buddy" in the model's word pieces. One line only: the "body" spelling woke on far more other words than it caught
+printf '%s\n' '▁BU D D Y :2.0 #0.1 @BUDDY' > $out/keywords.txt
 ls -l $out

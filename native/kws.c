@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
     c.model_config.tokens = tok;
     c.model_config.num_threads = 1;
     c.model_config.provider = "cpu";
-    c.max_active_paths = 4;
+    c.max_active_paths = 8; // (4 missed "Buddy" said the Spanish way far more often)
     c.num_trailing_blanks = 1;
     c.keywords_score = 2.0f;
     c.keywords_threshold = (float) atof(argv[2]);
