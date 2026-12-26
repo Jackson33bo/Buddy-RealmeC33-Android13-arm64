@@ -184,6 +184,14 @@
             android:exported="false" />
 
         <activity
+            android:name=".AutomationsActivity"
+            android:exported="false" />
+
+        <receiver
+            android:name=".Automations$Alarm"
+            android:exported="false" />
+
+        <activity
             android:name=".RoutinesActivity"
             android:exported="false" />
 

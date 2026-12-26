@@ -1896,6 +1896,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         bgm.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
         ex.addView(bgm, full());
         ex.addView(divider(), lineParams());
+        View aut = navRow(R.drawable.ms_auto_awesome, getString(R.string.auto_title), getString(R.string.auto_row), false,
+                AutomationsActivity.class);
+        aut.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(aut, full());
+        ex.addView(divider(), lineParams());
         View sch = navRow(R.drawable.ms_schedule, getString(R.string.schedules_title), getString(R.string.schedules_row), false,
                 SchedulesActivity.class);
         sch.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));

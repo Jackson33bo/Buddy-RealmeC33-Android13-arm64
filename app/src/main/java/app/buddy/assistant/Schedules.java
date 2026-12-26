@@ -56,6 +56,8 @@ public final class Schedules extends BroadcastReceiver {
         boolean remind;
         /** The run may end without a notification when there's no news (see ChatHub, QUIET). */
         boolean quiet;
+        /** Set by one of the user's automations (see Automations): what happened, for the agent. */
+        String why = "";
 
         Later(String id, long at, String text) {
             this.id = id;
@@ -65,7 +67,8 @@ public final class Schedules extends BroadcastReceiver {
 
         JSONObject toJson() {
             try {
-                return new JSONObject().put("id", id).put("at", at).put("text", text).put("remind", remind).put("quiet", quiet);
+                return new JSONObject().put("id", id).put("at", at).put("text", text).put("remind", remind).put("quiet", quiet)
+                        .put("why", why);
             } catch (Exception e) {
                 return new JSONObject();
             }
@@ -76,6 +79,7 @@ public final class Schedules extends BroadcastReceiver {
             Later l = new Later(o.optString("id"), o.optLong("at"), o.optString("text"));
             l.remind = o.optBoolean("remind");
             l.quiet = o.optBoolean("quiet");
+            l.why = o.optString("why");
             return l;
         }
     }
@@ -299,6 +303,7 @@ public final class Schedules extends BroadcastReceiver {
 
     /** Sets every scheduled chat's next alarm (main thread). */
     static void sync(Context c) {
+        Automations.sync(c);
         for (Sessions.Session s : new ArrayList<>(ChatHub.get(c).sessions.all)) {
             if (s.schedule != null) set(c, s);
             for (Later l : s.later) setLater(c, s, l); // one whose time passed while the phone was off comes at once
@@ -422,6 +427,20 @@ public final class Schedules extends BroadcastReceiver {
         pump();
     }
 
+    /** An automation's message for the model: sent into its chat as soon as Buddy is free (see Automations). */
+    static void ask(Context c, Sessions.Session s, String text, String why) {
+        for (Later l : s.later) if (!l.why.isEmpty()) return; // the last one still waits
+        app = c.getApplicationContext();
+        Later l = new Later("auto" + Long.toString(System.currentTimeMillis(), 36), System.currentTimeMillis(), text);
+        l.why = why;
+        s.later.add(l);
+        ChatHub hub = ChatHub.get(app);
+        hub.sessions.save(s);
+        waiting.put(s.id + "/" + l.id, SystemClock.elapsedRealtime() + WAIT_MS);
+        listen(app);
+        pump();
+    }
+
     /**
      * An event this chat's schedule waits for happened (see Events; main thread): its run starts, or waits as a
      * scheduled one does. Not past the chat's cap for today, nor within 10 minutes of the last event that came for it.
@@ -526,7 +545,11 @@ public final class Schedules extends BroadcastReceiver {
     private static void start(Sessions.Session s, Later l, String event) {
         String text = l != null ? l.text : s.schedule.text;
         boolean locked = Triggers.locked(app);
-        StringBuilder prompt = new StringBuilder(l != null
+        StringBuilder prompt = new StringBuilder(l != null && !l.why.isEmpty()
+                ? "[BUDDY_SCHEDULED] The user made an automation in Buddy: send the message below when " + l.why
+                + ". That just happened, so Buddy sent it now on its own: they may not be watching. Do it as if they "
+                + "had just typed it; approval cards still wait for them.\n"
+                : l != null
                 ? "[BUDDY_SCHEDULED] Earlier in this chat you scheduled the message below for " + english(l.at)
                 + " (schedule_message), and Buddy sent it now: the user may not be watching. Do what it says; approval "
                 + "cards still wait for them.\n"

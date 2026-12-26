@@ -30,7 +30,7 @@ import java.util.zip.ZipOutputStream;
  */
 final class Backup {
     /** Buddy's settings and chats (the services' list and choices stay out, as their keys do). */
-    private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines"};
+    private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines", "automations"};
     /** OpenCode 2's database: conversations and sign-ins in one file (see the class comment). */
     private static final String OC_DB = "root/.local/share/opencode/opencode.db";
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
@@ -342,6 +342,8 @@ final class Backup {
                 e.commit();
                 continue;
             }
+            // restored automations start switched off: they act on their own, so the user turns them on here
+            if (p.equals("automations")) xml = xml.replace("&quot;on&quot;:true", "&quot;on&quot;:false");
             c.getSharedPreferences(p, Context.MODE_PRIVATE); // loaded, so nothing pending writes over the new file later
             try (OutputStream o = new FileOutputStream(new File(prefsDir, p + ".xml"))) {
                 o.write(xml.getBytes("UTF-8"));

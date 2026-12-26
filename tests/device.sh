@@ -281,6 +281,24 @@ if [[ -z ${SKIP_VISION:-} ]]; then
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
 fi
 
+# the user's automations, on real broadcasts: the charger, the battery, an app opened
+adb shell dumpsys battery set ac 1 >/dev/null; adb shell dumpsys battery set level 60 >/dev/null
+adb shell am start -n $PKG/.VisionCheckActivity --ez auto true >/dev/null; sleep 3
+adb shell dumpsys battery unplug >/dev/null
+await "automation t1 charger_off -> notify" 20
+check $? "automation: charger disconnected"
+adb shell dumpsys battery set level 12 >/dev/null
+await "automation t2 battery_low -> notify" 20
+check $? "automation: battery low"
+adb shell input keyevent KEYCODE_HOME; sleep 2
+adb shell am start -W -a android.settings.SETTINGS >/dev/null
+await "automation t3 app -> notify" 20
+check $? "automation: app opened"
+adb shell dumpsys battery reset >/dev/null
+adb shell am start -W -n $PKG/.AutomationsActivity >/dev/null; sleep 3
+shot 8-automations
+adb shell input keyevent KEYCODE_HOME; sleep 1
+
 # the process dies: on the way back the panel offers RECONNECT
 logs > "$OUT/logcat-1.txt"
 adb logcat -c

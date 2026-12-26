@@ -63,6 +63,12 @@ Además:
 Archivos nuevos: `UiSignal.java`, `ActionQueue.java`, `FrameDiff.java`, `StrokeHit.java`, `tests/`.
 Modificados: `Tools.java`, `BuddyService.java`, `LiveVision.java`, `ScreenCapture.java`, `Bubble.java`, `CursorOverlay.java`, `.github/workflows/build.yml` (añade las pruebas).
 
+## Automatizaciones
+Ajustes → Automatizaciones. Disparadores: hora y días, cargador, nivel de batería, auriculares (cable o Bluetooth), Wi‑Fi
+y abrir una app. Acciones: avisar, abrir una app o pedírselo a Buddy (máximo 10 veces al día cada una, con 10 minutos entre
+ellas). Solo se vigila lo que usan las automatizaciones activadas, y los agentes no pueden tocar esa pantalla. Al restaurar
+una copia llegan apagadas. Con el teléfono bloqueado, «abrir una app» deja un aviso para tocar.
+
 ## Compilar el APK con GitHub Actions
 
 1. Los cambios están en la rama `optimizar-velocidad`.
@@ -74,6 +80,7 @@ Si falla, copia el error del registro: es la primera compilación real de estos 
 **Antes de instalar:** el workflow firma con una clave nueva en cada ejecución. Android no instalará ese APK encima de un Buddy firmado con otra clave; habría que desinstalarlo, y **se pierden sus datos**. Haz primero una copia desde los ajustes de Buddy (Backup). Para evitarlo, usa siempre tu propia clave (`KEYSTORE` en `build.sh`).
 
 ## Qué probar en el teléfono
+- Crea una automatización «Conecte auriculares → Abrir una app» y otra a una hora con «Avisarme».
 
 1. Pulsar, pulsación larga, deslizar y hacer scroll en Ajustes.
 2. Abrir una app que esté cerrada y leer la pantalla.

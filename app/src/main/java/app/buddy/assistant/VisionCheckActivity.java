@@ -54,6 +54,21 @@ public class VisionCheckActivity extends Activity {
         }
         String open = getIntent().getStringExtra("open");
         boolean marks = getIntent().getBooleanExtra("marks", false);
+        if (getIntent().getBooleanExtra("auto", false)) { // the device test's automations: charger, battery, an app
+            String[][] made = {{"t1", Automations.CHARGER_OFF, ""}, {"t2", Automations.BATTERY_LOW, ""},
+                    {"t3", Automations.APP, "com.android.settings"}};
+            for (String[] m : made) {
+                Automations.Item item = new Automations.Item();
+                item.id = m[0];
+                item.type = m[1];
+                item.pkg = m[2];
+                item.level = 15;
+                item.text = "test " + m[1];
+                Automations.put(this, item);
+            }
+            finish();
+            return;
+        }
         if (getIntent().getBooleanExtra("wake", false)) { // "Hey Buddy" switched on, from the front as the setting does
             Prefs.setWakeWord(this, true);
             WakeService.apply(this);

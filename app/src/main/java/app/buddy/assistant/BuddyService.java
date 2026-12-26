@@ -197,6 +197,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         Schedules.serviceStarted(this); // scheduled tasks' alarms, again after an update or a restart
         WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
         Events.start(this); // and the events that start them (charger, Wi-Fi, Bluetooth, the day's first unlock)
+        Automations.watch(this);
         HiddenMute.check(this); // apps an earlier Buddy silenced on a hidden screen are heard again
         DebugLock.start(this); // Wireless debugging back on when the phone switches it off
         // background mode's helper, when the phone was restarted and the user asked for that (not right away: the
@@ -341,6 +342,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             marks.clear("LEFT: the user switched to another app before doing it.");
         }
         frontApp = front;
+        Automations.appInFront(this, front);
     }
 
     private String toast;
@@ -369,6 +371,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     /** The app in front (the home screen and Recents count as apps). */
     private String frontApp;
+
+    /** The app in front, as last seen (null before the first window). */
+    String frontApp() {
+        return frontApp;
+    }
 
     private java.util.Set<String> launchers;
 
@@ -539,6 +546,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         try {
             Background.stopWifiWait(this);
             Events.stop(this);
+            Automations.stop();
             DebugLock.stop(this);
             unregisterReceiver(lockReceiver);
             unregisterReceiver(cardReceiver);
