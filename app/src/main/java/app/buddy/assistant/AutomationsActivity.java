@@ -228,6 +228,14 @@ public class AutomationsActivity extends Screen {
                 save(item);
             });
         });
+        labels.add(getString(R.string.auto_play));
+        actions.add(() -> {
+            item.action = Automations.PLAY;
+            pickApp(R.string.auto_which_app, pkg -> {
+                item.app = pkg;
+                write(item, R.string.auto_play_hint);
+            });
+        });
         labels.add(getString(R.string.auto_ask));
         actions.add(() -> {
             item.action = Automations.ASK;

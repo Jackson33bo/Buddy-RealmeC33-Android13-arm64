@@ -40,6 +40,9 @@ final class QuickOpen {
                 .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");
     }
 
+    private static final Set<String> LATER = new java.util.HashSet<>(Arrays.asList(
+            "cuando", "when", "whenever", "cada", "every", "siempre"));
+
     /** A short order to work the phone ("sube el volumen"), which needs little thought. */
     static boolean simple(String message) {
         if (message == null) return false;
@@ -60,6 +63,8 @@ final class QuickOpen {
         int live = message.lastIndexOf(LIVE);
         String[] w = plain(live < 0 ? message : message.substring(live + LIVE.length())).split(" ");
         int i = 0;
+        // "open Spotify when I plug in headphones" is for later: nothing opens now
+        for (String word : w) if (LATER.contains(word)) return null;
         while (i < w.length && (LEAD.contains(w[i]) || w[i].equals(","))) i++;
         if (i >= w.length || !verbs.contains(w[i])) return null;
         from[0] = i + 1;

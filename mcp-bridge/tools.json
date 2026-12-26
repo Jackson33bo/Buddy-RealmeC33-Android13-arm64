@@ -961,6 +961,24 @@
     }
   },
   {
+    "name": "add_automation",
+    "description": "Create an automation of the phone: something that happens each time on its own (headphones, charger, battery, Wi-Fi, a time, an app opened). Buddy shows it on a card and saves it only if the user approves.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "when": {"type": "string", "description": "time, charger_on, charger_off, battery_low, battery_high, headset_on, headset_off, wifi_on, wifi_off or app"},
+        "time": {"type": "string", "description": "For time: HH:MM"},
+        "days": {"type": "string", "description": "For time: mon,tue,wed,thu,fri,sat,sun; empty: every day"},
+        "level": {"type": "integer", "description": "For battery: percentage"},
+        "trigger_app": {"type": "string", "description": "For app: the app whose opening starts it"},
+        "action": {"type": "string", "description": "notify, open, play or ask"},
+        "app": {"type": "string", "description": "For open and play: the app"},
+        "text": {"type": "string", "description": "Notice, what to play, or the message to yourself"}
+      },
+      "required": ["when", "action"]
+    }
+  },
+  {
     "name": "list_scheduled",
     "description": "List the messages scheduled in this chat with schedule_message.",
     "inputSchema": {

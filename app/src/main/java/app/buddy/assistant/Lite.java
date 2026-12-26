@@ -44,8 +44,9 @@ final class Lite {
             {"browser", "the background browser, for web pages",
                     "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back",
                     "browser_screenshot", "browser_tabs"},
-            {"schedule", "messages to yourself at a later time, rules for incoming notifications",
-                    "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
+            {"schedule", "messages to yourself at a later time, rules for incoming notifications, automations (when "
+                    + "headphones connect, at a time, when an app opens…)",
+                    "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "add_automation"},
             {"advanced", "a team of other agents, phone commands, installing an app, saving a file to Downloads, updating Buddy"},
     };
 

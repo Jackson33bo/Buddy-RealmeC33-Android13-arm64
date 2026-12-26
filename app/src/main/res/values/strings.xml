@@ -3895,4 +3895,9 @@
     <string name="auto_app_gone">The app %1$s is no longer installed.</string>
     <string name="auto_tap_to_open">Tap to open %1$s</string>
     <string name="auto_chat_title">⚡ %1$s</string>
+    <string name="auto_play">Play music</string>
+    <string name="auto_play_hint">What should play?</string>
+    <string name="auto_does_play">Play “%1$s” in %2$s</string>
+    <string name="tools_card_auto">Create this automation?\n\nWhen: %1$s\nThen: %2$s</string>
+    <string name="hub_tool_add_auto">Creating an automation</string>
 </resources>

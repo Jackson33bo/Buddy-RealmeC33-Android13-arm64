@@ -44,7 +44,10 @@ final class Automations {
     static final String TIME = "time", CHARGER_ON = "charger_on", CHARGER_OFF = "charger_off", BATTERY_LOW = "battery_low",
             BATTERY_HIGH = "battery_high", HEADSET_ON = "headset_on", HEADSET_OFF = "headset_off", WIFI_ON = "wifi_on",
             WIFI_OFF = "wifi_off", APP = "app";
-    static final String NOTIFY = "notify", OPEN = "open", ASK = "ask";
+    static final String NOTIFY = "notify", OPEN = "open", PLAY = "play", ASK = "ask";
+    static final List<String> TYPES = java.util.Arrays.asList(TIME, CHARGER_ON, CHARGER_OFF, BATTERY_LOW, BATTERY_HIGH,
+            HEADSET_ON, HEADSET_OFF, WIFI_ON, WIFI_OFF, APP);
+    static final List<String> ACTIONS = java.util.Arrays.asList(NOTIFY, OPEN, PLAY, ASK);
     private static final String CHANNEL = "automations", TAG = "automation", ACTION = "app.buddy.assistant.AUTOMATION";
 
     static final class Item {
@@ -58,9 +61,9 @@ final class Automations {
         /** APP: the package whose opening starts it. */
         String pkg = "";
         String action = NOTIFY;
-        /** OPEN: the package to open. */
+        /** OPEN and PLAY: the package to open. */
         String app = "";
-        /** NOTIFY: what to tell; ASK: the message for the model. */
+        /** NOTIFY: what to tell; PLAY: what to play; ASK: the message for the model. */
         String text = "";
         /** ASK: its chat, once it has one. */
         String chat = "";
@@ -113,9 +116,10 @@ final class Automations {
             }
         }
 
-        /** "Notify: …", "Open Spotify", "Ask Buddy: …". */
+        /** "Notify: …", "Open Spotify", "Play … in Spotify", "Ask Buddy: …". */
         String what(Context c) {
             if (OPEN.equals(action)) return c.getString(R.string.auto_does_open, appName(c, app));
+            if (PLAY.equals(action)) return c.getString(R.string.auto_does_play, text, appName(c, app));
             return c.getString(ASK.equals(action) ? R.string.auto_does_ask : R.string.auto_does_notify, text);
         }
 
@@ -428,13 +432,22 @@ final class Automations {
     }
 
     private static void perform(Context c, Item item) {
-        if (OPEN.equals(item.action)) open(c, item);
+        if (OPEN.equals(item.action)) open(c, item, c.getPackageManager().getLaunchIntentForPackage(item.app));
+        else if (PLAY.equals(item.action)) open(c, item, play(c, item));
         else if (ASK.equals(item.action)) ask(c, item);
         else notice(c, item, item.text, new Intent(c, AutomationsActivity.class));
     }
 
-    private static void open(Context c, Item item) {
-        Intent launch = c.getPackageManager().getLaunchIntentForPackage(item.app);
+    /** Android's own "play this" request to a music app: no model and no tapping. Null: the app doesn't take it. */
+    private static Intent play(Context c, Item item) {
+        Intent i = new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).setPackage(item.app)
+                .putExtra(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*")
+                .putExtra(android.app.SearchManager.QUERY, item.text);
+        return i.resolveActivity(c.getPackageManager()) != null ? i
+                : c.getPackageManager().getLaunchIntentForPackage(item.app); // at least the app opens
+    }
+
+    private static void open(Context c, Item item, Intent launch) {
         if (launch == null) {
             notice(c, item, c.getString(R.string.auto_app_gone, item.app), new Intent(c, AutomationsActivity.class));
             return;

@@ -28,6 +28,27 @@ final class AutoRules {
         return !ask || runsToday < ASK_PER_DAY;
     }
 
+    /** "08:00" or "8:30" as minutes after midnight, or -1. */
+    static int minute(String s) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\s*(\\d{1,2}):(\\d{2})\\s*").matcher(s == null ? "" : s);
+        if (!m.matches()) return -1;
+        int h = Integer.parseInt(m.group(1)), min = Integer.parseInt(m.group(2));
+        return h < 24 && min < 60 ? h * 60 + min : -1;
+    }
+
+    /** "mon,fri" as day bits (Sunday first, as Calendar's); empty: every day; 0: unreadable. */
+    static int days(String s) {
+        if (s == null || s.trim().isEmpty()) return 0x7F;
+        java.util.List<String> names = java.util.Arrays.asList("sun", "mon", "tue", "wed", "thu", "fri", "sat");
+        int bits = 0;
+        for (String d : s.toLowerCase(java.util.Locale.ROOT).split(",")) {
+            int i = names.indexOf(d.trim());
+            if (i < 0) return 0;
+            bits |= 1 << i;
+        }
+        return bits;
+    }
+
     /**
      * Which app was opened: the notification shade, the keyboard and the like come in front without the user having
      * opened anything, so they don't count, and coming back from them isn't opening the app again.

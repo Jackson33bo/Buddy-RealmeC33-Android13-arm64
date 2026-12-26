@@ -65,9 +65,12 @@ Modificados: `Tools.java`, `BuddyService.java`, `LiveVision.java`, `ScreenCaptur
 
 ## Automatizaciones
 Ajustes → Automatizaciones. Disparadores: hora y días, cargador, nivel de batería, auriculares (cable o Bluetooth), Wi‑Fi
-y abrir una app. Acciones: avisar, abrir una app o pedírselo a Buddy (máximo 10 veces al día cada una, con 10 minutos entre
+y abrir una app. Acciones: avisar, abrir una app, poner música o pedírselo a Buddy (máximo 10 veces al día cada una, con 10 minutos entre
 ellas). Solo se vigila lo que usan las automatizaciones activadas, y los agentes no pueden tocar esa pantalla. Al restaurar
 una copia llegan apagadas. Con el teléfono bloqueado, «abrir una app» deja un aviso para tocar.
+
+También se crean hablando («cuando conecte los auriculares pon esta canción en Spotify»): Buddy enseña una tarjeta y solo
+la guarda si la aceptas.
 
 ## Compilar el APK con GitHub Actions
 

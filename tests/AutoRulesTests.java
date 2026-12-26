@@ -37,6 +37,12 @@ public final class AutoRulesTests {
         check(f.opened("launcher", false), "home");
         check(f.opened("chat", false), "opened again");
 
+        check(AutoRules.minute("08:05") == 485, "time");
+        check(AutoRules.minute("24:00") == -1 && AutoRules.minute("soon") == -1, "bad time");
+        check(AutoRules.days("") == 0x7F, "every day");
+        check(AutoRules.days("sun, mon") == 3, "days");
+        check(AutoRules.days("lunes") == 0, "bad day");
+
         if (fails > 0) System.exit(1);
         System.out.println("AutoRulesTests ok");
     }

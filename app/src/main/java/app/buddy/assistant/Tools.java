@@ -445,6 +445,27 @@ final class Tools {
                         .put("from", strProp("Optional: only from these senders or chats, comma-separated"))
                         .put("words", strProp("Optional: only notifications with one of these words, comma-separated")),
                 "app", "instruction"));
+        t.put(tool("add_automation",
+                "Create an automation of the phone: something that happens later each time, on its own (\"when I plug in "
+                        + "headphones, play this song in Spotify\", \"every day at 8 remind me of my pills\", \"when the "
+                        + "battery is at 15% tell me\"). When the user asks for something to happen when or every time "
+                        + "something else does, call this and do NOT do the action now. Buddy shows it on a card and saves "
+                        + "it only if they approve; they see, try and delete it in Settings > Automations. For music use "
+                        + "action play (no model needed); use ask only for what the other actions can't do.",
+                props().put("when", strProp("time, charger_on, charger_off, battery_low, battery_high, headset_on "
+                                + "(headphones connected, wired or Bluetooth), headset_off, wifi_on, wifi_off, or app "
+                                + "(an app is opened)"))
+                        .put("time", strProp("For time: \"08:00\", the phone's, 24 hours"))
+                        .put("days", strProp("For time: comma-separated mon,tue,wed,thu,fri,sat,sun; empty: every day"))
+                        .put("level", intProp("For battery_low and battery_high: the percentage"))
+                        .put("trigger_app", strProp("For app: the app whose opening starts it"))
+                        .put("action", strProp("notify (show a notice), open (open an app), play (play a song, artist "
+                                + "or playlist in a music app), or ask (send you a message then, to do with the phone "
+                                + "tools)"))
+                        .put("app", strProp("For open and play: the app, e.g. Spotify"))
+                        .put("text", strProp("For notify: the notice. For play: what to play. For ask: the message to "
+                                + "yourself with everything you'll need")),
+                "when", "action"));
         t.put(tool("list_scheduled", "List the messages scheduled in this chat with schedule_message.", props()));
         t.put(tool("cancel_scheduled", "Cancel a message scheduled with schedule_message.",
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
@@ -549,10 +570,12 @@ final class Tools {
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
             "find", "take_photo", "set_alarm", "set_timer", "share", "save_to_downloads", "save_project", "add_calendar_event", "media",
             "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "routine",
+            "add_automation",
             "run_on_computer"));
     /** Of those, the ones that don't change the screen: listed without a picture. */
     private static final java.util.Set<String> UNSEEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "run_on_computer"));
+            "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "run_on_computer",
+            "add_automation"));
 
     /** Each chat's last numbered screenshot: its marks and the app they were on. */
     private final java.util.Map<String, ScreenMarks> marksByChat = new java.util.concurrent.ConcurrentHashMap<>();
@@ -1017,6 +1040,7 @@ final class Tools {
                 if (ruleRun()) return text("Not available in a notification rule's run. Tell the user what's needed instead.");
                 return text(downloadFile(a.optString("url", null), a.optString("name", null)));
             case "add_notification_rule": return text(addRule(a));
+            case "add_automation": return text(addAutomation(a));
             case "schedule_message":
             case "list_scheduled":
             case "cancel_scheduled":
@@ -1235,7 +1259,7 @@ final class Tools {
     /** Tools that need the screen: they can't work while the phone is locked or its screen is off. */
     /** The agent's own scheduled messages (see Schedules.agentTool): no phone, so no pause either. */
     static final java.util.Set<String> SCHEDULING = new java.util.HashSet<>(java.util.Arrays.asList(
-            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"));
+            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "add_automation"));
 
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -1312,14 +1336,15 @@ final class Tools {
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
-            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "cancel_scheduled", "update_buddy",
+            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "add_automation",
+            "cancel_scheduled", "update_buddy",
             // (what opens on the user's own screen or reaches the user: the installer, the camera, the share sheet)
             "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification"));
 
     /** Not for a helper (see Helpers): what reaches the user, the phone's own settings or a later time. */
     private static final java.util.Set<String> HELPER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
-            "add_notification_rule",
+            "add_notification_rule", "add_automation",
             "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
             "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project", "lessons"));
 
@@ -3702,6 +3727,82 @@ final class Tools {
         if (!Prefs.rulesOn(svc)) out += " Notification rules are switched off: tell the user to switch them on in "
                 + "Notification rules.";
         return out;
+    }
+
+    /** add_automation: saved only once the user approves it on a card (see Automations). */
+    private String addAutomation(JSONObject a) throws Exception {
+        String chat = McpServer.CALLER_CHAT.get();
+        if (chat == null) return "Only in Buddy's own chats.";
+        if (ruleRun()) return "Not available in a notification rule's run.";
+        if (Helpers.is(svc, chat)) return "Not for a sub-agent.";
+        Automations.Item item = new Automations.Item();
+        item.type = a.optString("when").trim().toLowerCase(Locale.ROOT);
+        item.action = a.optString("action").trim().toLowerCase(Locale.ROOT);
+        item.text = a.optString("text").trim();
+        if (!Automations.TYPES.contains(item.type)) return "when must be one of " + Automations.TYPES + ".";
+        if (!Automations.ACTIONS.contains(item.action)) return "action must be one of " + Automations.ACTIONS + ".";
+        if (Automations.TIME.equals(item.type)) {
+            item.minute = AutoRules.minute(a.optString("time"));
+            if (item.minute < 0) return "Give time as \"08:00\".";
+            item.days = AutoRules.days(a.optString("days"));
+            if (item.days == 0) return "Couldn't read days: use mon,tue,wed,thu,fri,sat,sun.";
+        }
+        if (Automations.BATTERY_LOW.equals(item.type) || Automations.BATTERY_HIGH.equals(item.type)) {
+            item.level = a.optInt("level", 0);
+            if (item.level < 1 || item.level > 100) return "Give level: a percentage from 1 to 100.";
+        }
+        if (Automations.APP.equals(item.type)) {
+            String[] found = oneApp(a.optString("trigger_app"));
+            if (found.length == 1) return found[0];
+            item.pkg = found[0];
+        }
+        if (Automations.OPEN.equals(item.action) || Automations.PLAY.equals(item.action)) {
+            String[] found = oneApp(a.optString("app"));
+            if (found.length == 1) return found[0];
+            item.app = found[0];
+        }
+        if (!Automations.OPEN.equals(item.action) && item.text.isEmpty()) return "Give text.";
+        if (item.text.length() > 1000) return "text is too long (at most 1000 characters).";
+        String answer = svc.askConfirm(svc.getString(R.string.tools_card_auto, item.when(svc), item.what(svc)), false);
+        Guard.forget(chat); // the OK was for the automation, not for a tap or a message that comes next
+        if (!answer.startsWith("APPROVED")) return "Not created. " + answer;
+        java.util.concurrent.FutureTask<Void> save = new java.util.concurrent.FutureTask<>(
+                () -> Automations.put(svc, item), null);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(save);
+        save.get();
+        return "Created. It runs on its own from now on; don't do the action now. The user sees, tries and deletes it "
+                + "in Settings > Automations."
+                + (Automations.PLAY.equals(item.action) ? " Whether the app starts that exact song is up to the app: "
+                + "tell them to try it there." : "")
+                + (Automations.OPEN.equals(item.action) || Automations.PLAY.equals(item.action)
+                ? " With the phone locked it shows a notification to tap instead." : "");
+    }
+
+    /** The one app with an icon that the name means: {package, label}, or {why there's none}. */
+    private String[] oneApp(String name) {
+        String q = name.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) return new String[]{"Give the app's name."};
+        PackageManager pm = svc.getPackageManager();
+        List<String[]> top = new ArrayList<>();
+        int best = 0;
+        for (ResolveInfo ri : launchables()) {
+            String pkg = ri.activityInfo.packageName, label = AppNames.of(pm, ri);
+            String l = label.toLowerCase(Locale.ROOT);
+            int score = pkg.equalsIgnoreCase(q) ? 4 : l.equals(q) ? 3 : l.startsWith(q) ? 2 : l.contains(q) ? 1 : 0;
+            if (score == 0 || score < best || pkg.equals(svc.getPackageName())) continue;
+            if (score > best) {
+                best = score;
+                top.clear();
+            }
+            if (top.stream().noneMatch(t -> t[0].equals(pkg))) top.add(new String[]{pkg, label});
+        }
+        if (top.isEmpty()) return new String[]{"No installed app matches '" + name + "'. Use list_apps to see names."};
+        if (top.size() > 1) {
+            StringBuilder sb = new StringBuilder("Several apps match '" + name + "', so nothing was created:");
+            for (String[] t : top) sb.append("\n- ").append(t[1]).append(" (").append(t[0]).append(")");
+            return new String[]{sb.append("\nCall it again with the exact name or package.").toString()};
+        }
+        return top.get(0);
     }
 
     private String openApp(String query) throws InterruptedException {

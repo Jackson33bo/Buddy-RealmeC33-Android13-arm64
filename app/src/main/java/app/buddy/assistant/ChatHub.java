@@ -3118,6 +3118,7 @@ final class ChatHub {
             case "team_change": return BuddyApp.str(R.string.hub_tool_team_change);
             case "team_start": return BuddyApp.str(R.string.hub_tool_team_start);
             case "schedule_message": return BuddyApp.str(R.string.hub_tool_schedule_message, said(full, in.optString("message"), 40));
+            case "add_automation": return BuddyApp.str(R.string.hub_tool_add_auto);
             case "add_notification_rule": return BuddyApp.str(R.string.hub_tool_add_rule, in.optString("app"));
             case "list_scheduled": return BuddyApp.str(R.string.hub_tool_list_scheduled);
             case "cancel_scheduled": return BuddyApp.str(R.string.hub_tool_cancel_scheduled);
