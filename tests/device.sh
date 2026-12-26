@@ -281,6 +281,17 @@ if [[ -z ${SKIP_VISION:-} ]]; then
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
 fi
 
+# the process dies: on the way back the panel offers RECONNECT
+logs > "$OUT/logcat-1.txt"
+adb logcat -c
+adb shell "kill \$(pidof $PKG)"
+sleep 5
+enable_service
+await "BuddyCapture.*state DISCONNECTED" 45
+check $? "after a killed process capture reads disconnected"
+sleep 3
+shot 9-after-kill
+
 # the user's automations, on real broadcasts: the charger, the battery, an app opened
 adb shell dumpsys battery set ac 1 >/dev/null; adb shell dumpsys battery set level 60 >/dev/null
 adb shell am start -n $PKG/.VisionCheckActivity --ez auto true >/dev/null; sleep 3
@@ -299,16 +310,6 @@ adb shell am start -W -n $PKG/.AutomationsActivity >/dev/null; sleep 3
 shot 8-automations
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
-# the process dies: on the way back the panel offers RECONNECT
-logs > "$OUT/logcat-1.txt"
-adb logcat -c
-adb shell "kill \$(pidof $PKG)"
-sleep 5
-enable_service
-await "BuddyCapture.*state DISCONNECTED" 45
-check $? "after a killed process capture reads disconnected"
-sleep 3
-shot 9-after-kill
 
 logs > "$OUT/logcat-2.txt"
 cat "$OUT"/logcat-*.txt | grep -A15 "FATAL EXCEPTION" | head -60
