@@ -24,5 +24,5 @@ cp "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" $out/
 for p in encoder decoder joiner; do cp build-kws/x/$M/$p-*.int8.onnx $out/$p.int8.onnx; done
 cp build-kws/x/$M/tokens.txt $out/
 # "Buddy" in the model word pieces, including common pronunciation variants
-printf '%s\\n' '▁BU D D Y @BUDDY' '▁BO D Y @BUDDY' '▁BA D D Y @BUDDY' > $out/keywords.txt
+printf '%s\n' '▁BU D D Y @BUDDY' '▁BO D Y @BUDDY' '▁BA D D Y @BUDDY' > $out/keywords.txt
 ls -l $out
