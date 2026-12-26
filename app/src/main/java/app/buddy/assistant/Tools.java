@@ -228,9 +228,8 @@ final class Tools {
                         + "approvals apply), with \"values\" for its blanks; when a step doesn't fit (a button isn't "
                         + "there, another app is in front) it stops and returns the steps left, for you to finish from the "
                         + "screen as it is. \"noted\" gives the phone actions Buddy noted in this chat, in routine form; "
-                        + "\"save\" keeps steps as a routine, when the user asks for one (after a task went well). "
-                        + "\"list\" shows them. When the user asks for something a routine does, run it rather than "
-                        + "doing it by hand." + (saved.isEmpty() ? "" : " Saved: " + saved + "."),
+                        + "\"save\" keeps steps as a routine. After a reusable multi-step task succeeds, learn it without waiting to be asked: call \"noted\", remove detours and failed attempts, turn every typed value into a named blank, then call \"save\" with a clear task name. Do not save one-off tasks, sensitive actions, secrets, or routines that could repeat a purchase, send, post, delete or other consequential action without the usual approval. Replace an existing routine only when the user wants that. "
+                        + "\"list\" shows saved routines. When the user asks for something a routine does, run it rather than doing it by hand." + (saved.isEmpty() ? "" : " Saved: " + saved + "."),
                 props().put("action", enumProp("run", "list", "noted", "save"))
                         .put("name", strProp("run, save: the routine's name"))
                         .put("values", new JSONObject().put("type", "object")
@@ -2489,7 +2488,7 @@ final class Tools {
                     break;
                 case "type_text":
                     if (!res.startsWith("Typed") || res.contains("Not sent")) return;
-                    st = new JSONObject().put("action", "type").put("text", a.optString("text"));
+                    st = new JSONObject().put("action", "type").put("text", "{value}");
                     if (n != null) {
                         String field = fieldName(n);
                         if (field != null) st.put("target", field);
