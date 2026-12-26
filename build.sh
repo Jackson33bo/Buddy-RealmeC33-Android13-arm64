@@ -25,6 +25,7 @@ if [[ "$ABI" == x86_64 ]]; then NATIVE_BUILD=native/build-x86_64.sh; fi
 if [[ ! -f $SRC/jniLibs/$ABI/libproot.so ]]; then bash "$NATIVE_BUILD"
 elif [[ ! -f $SRC/jniLibs/$ABI/libbuddystt.so ]]; then bash "$NATIVE_BUILD" stt; fi
 if [[ ! -f $SRC/jniLibs/$ABI/libbuddyopencl.so ]]; then bash "$NATIVE_BUILD" clshim; fi
+if [[ ! -f $SRC/jniLibs/$ABI/libbuddykws.so ]]; then bash "$NATIVE_BUILD" kws; fi
 # Buddy Vision (OpenCV + Tesseract) and its language data
 if [[ ! -f $SRC/jniLibs/$ABI/libbuddyvision.so || ! -f $SRC/assets/tessdata/spa.traineddata ]]; then
   ABI=$ABI bash native/vision/build.sh
@@ -35,6 +36,7 @@ if [[ ! -f $SRC/jniLibs/$ABI/libbuddynanodet.so || ! -f $SRC/assets/nanodet.bin 
   ABI=$ABI bash native/nanodet/build.sh
 fi
 bash tools/onnxruntime.sh "$ABI"
+bash tools/kws.sh "$ABI" # local one-word wake detector and its pinned model
 ORT_JAR=build-ort/classes.jar
 
 echo "1/6 Compiling resources"

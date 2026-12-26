@@ -41,6 +41,12 @@ finish() { # built file, name in the APK
   echo "Built $2 (x86_64)"
 }
 
+if [[ ${1:-} == kws ]]; then
+  $CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/kws" "$HERE/kws.c" -ldl
+  finish "$WORK/kws" libbuddykws.so
+  exit 0
+fi
+
 [[ -f $TP/proot/src/GNUmakefile && -f $TP/libandroid-shmem/shmem.c ]] \
   || { echo "third_party submodules missing: run git submodule update --init" >&2; exit 1; }
 cd "$WORK"

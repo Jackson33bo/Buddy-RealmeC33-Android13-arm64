@@ -150,6 +150,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             Providers.refresh(this);
         }, "providers").start();
         tools = new Tools(this);
+        WakeService.apply(this);
         autoPause = new AutoPause(this);
         marks = new Marks(this);
         bubble = new Bubble(this);
@@ -534,6 +535,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     @Override
     public void onDestroy() {
+        stopService(new android.content.Intent(this, WakeService.class));
         try {
             Background.stopWifiWait(this);
             Events.stop(this);

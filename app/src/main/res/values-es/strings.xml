@@ -3496,4 +3496,9 @@
     <string name="vision_local_refresh">Actualizar</string>
     <string name="vision_local_test">Probar visión de pantalla</string>
     <string name="vision_local_need_service">Activa primero el servicio de accesibilidad de Buddy.</string>
+    <string name="wake_word">Decir «Buddy»</string>
+    <string name="wake_word_info">Con la pantalla encendida y desbloqueada, al decir «Buddy» empieza a escuchar. El audio de espera se comprueba en este teléfono y no se guarda ni se envía. Gasta algo de batería.</string>
+    <string name="wake_word_on">Esperando «Buddy»</string>
+    <string name="wake_word_off">Apagar</string>
+    <string name="wake_word_failed">«Buddy» no ha podido arrancar en este teléfono y se ha desactivado</string>
 </resources>
