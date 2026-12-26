@@ -3543,4 +3543,8 @@
     <string name="auto_does_play">Poner «%1$s» en %2$s</string>
     <string name="tools_card_auto">¿Crear esta automatización?\n\nCuando: %1$s\nHará: %2$s</string>
     <string name="hub_tool_add_auto">Creando una automatización</string>
+    <string name="memory_title">Memoria</string>
+    <string name="memory_info">Recuerda en este teléfono lo que pediste, lo que hizo y lo que falló, para no repetirlo. Los chats de incógnito no se guardan.</string>
+    <string name="memory_clear">Borrar memoria</string>
+    <string name="memory_clear_text">Se borra todo lo que Buddy recuerda de tareas anteriores. Tus chats se quedan.</string>
 </resources>

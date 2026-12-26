@@ -160,6 +160,8 @@ final class Backup {
             addTree(z, new File(c.getFilesDir(), "attachments"), "files/attachments/");
             File lessons = PhoneTools.lessonsFile(c);
             if (lessons.isFile()) addFile(z, lessons, "files/lessons.txt");
+            File memory = MemoryLog.file(c);
+            if (memory.isFile()) addFile(z, memory, "files/memory.txt");
             File face = new File(c.getFilesDir(), "face.png");
             if (face.isFile()) addFile(z, face, "files/face.png");
             File anim = new File(c.getFilesDir(), "face.anim"); // an animated face, as picked (issue #68)
@@ -286,6 +288,8 @@ final class Backup {
         }
         File lessons = new File(staging, "files/lessons.txt");
         if (lessons.isFile()) copyFile(lessons, PhoneTools.lessonsFile(c));
+        File memory = new File(staging, "files/memory.txt");
+        if (memory.isFile()) copyFile(memory, MemoryLog.file(c));
         File face = new File(staging, "files/face.png");
         if (face.isFile()) copyFile(face, new File(c.getFilesDir(), "face.png"));
         // the backup's animation with its picture, or none: this phone's old one mustn't play over the backup's picture

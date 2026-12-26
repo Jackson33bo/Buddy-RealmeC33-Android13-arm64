@@ -681,6 +681,11 @@ final class Tools {
                 parts.put(new JSONObject().put("type", "text").put("text", learned));
             }
         }
+        // and what was done before about a task like this one (see Memory): once a run
+        String remembered = parts == null || "confirm".equals(name) || "ask".equals(name) ? "" : MemoryLog.take(chatNow);
+        if (!remembered.isEmpty()) {
+            parts.put(new JSONObject().put("type", "text").put("text", Untrusted.defuse(remembered)));
+        }
         if ("confirm".equals(name) || "ask".equals(name)) return r;
         // (the agent gave up on this call: nobody reads its result, so what the user added waits for the next one)
         // (asked only where there is something to hand over: the look at the caller's connection takes a moment)

@@ -72,6 +72,11 @@ una copia llegan apagadas. Con el teléfono bloqueado, «abrir una app» deja un
 También se crean hablando («cuando conecte los auriculares pon esta canción en Spotify»): Buddy enseña una tarjeta y solo
 la guarda si la aceptas.
 
+## Memoria
+Por cada mensaje respondido guarda en el teléfono la petición, los pasos, los fallos y la respuesta (500 como mucho; no
+guarda lo tecleado ni números largos, ni chats de incógnito). Ante una tarea parecida se lo enseña al modelo, y si le
+dices «no, así no» queda apuntado. Ajustes permite apagarla o borrarla.
+
 ## Compilar el APK con GitHub Actions
 
 1. Los cambios están en la rama `optimizar-velocidad`.

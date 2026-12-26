@@ -3900,4 +3900,8 @@
     <string name="auto_does_play">Play “%1$s” in %2$s</string>
     <string name="tools_card_auto">Create this automation?\n\nWhen: %1$s\nThen: %2$s</string>
     <string name="hub_tool_add_auto">Creating an automation</string>
+    <string name="memory_title">Memory</string>
+    <string name="memory_info">Remembers on this phone what you asked, what was done and what failed, so it isn\'t repeated. Incognito chats are left out.</string>
+    <string name="memory_clear">Erase memory</string>
+    <string name="memory_clear_text">Everything Buddy remembers about earlier tasks is erased. Your chats stay.</string>
 </resources>

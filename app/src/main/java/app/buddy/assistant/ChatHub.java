@@ -91,6 +91,7 @@ final class ChatHub {
             forgetting.add(s.id); // its folder is the delete's to remove: it reads it first
             sessions.remove(s);
             StepLog.deleteChat(app, s.id);
+            MemoryLog.forgetChat(app, s.id);
             Routines.forget(s.id);
             if (Linux.installed(app)) {
                 try {
@@ -313,6 +314,7 @@ final class ChatHub {
         }
         if (CodexLive.on(s)) CodexLive.end(null);
         StepLog.deleteChat(app, s.id);
+        MemoryLog.forgetChat(app, s.id);
         Routines.forget(s.id);
         LinuxFiles.cancel(s.id);
         try { // and what the Files screen was copying into the chat's own folders: they go with it
@@ -2680,6 +2682,7 @@ final class ChatHub {
         ses.runStartedAt = System.currentTimeMillis();
         Tools.runStarted(ses.id);
         StepLog.runStarted(app, ses);
+        MemoryLog.runStarted(app, ses);
         Prefs.setBusy(app, ses.id, true);
     }
 
@@ -2698,6 +2701,7 @@ final class ChatHub {
     private void runEnded(Sessions.Session ses, boolean handed) {
         Prefs.setBusy(app, ses.id, false);
         SpeechPause.runEnded();
+        if (!handed) MemoryLog.runEnded(app, ses); // (before StepLog forgets the steps)
         StepLog.runEnded(app, ses);
         Team.releaseApps(ses.id);
         if (!ses.parent.isEmpty() && ses.member.isEmpty()) { // a sub-agent has one run: its screen closes at once
