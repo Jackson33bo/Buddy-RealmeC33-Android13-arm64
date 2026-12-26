@@ -73,9 +73,11 @@ También se crean hablando («cuando conecte los auriculares pon esta canción e
 la guarda si la aceptas.
 
 ## Memoria
-Por cada mensaje respondido guarda en el teléfono la petición, los pasos, los fallos y la respuesta (500 como mucho; no
-guarda lo tecleado ni números largos, ni chats de incógnito). Ante una tarea parecida se lo enseña al modelo, y si le
-dices «no, así no» queda apuntado. Ajustes permite apagarla o borrarla.
+Por cada mensaje respondido guarda la petición, los pasos que funcionaron, los que fallaron, la respuesta, las apps usadas
+con su versión y si dijiste que estaba mal (500 como mucho; no guarda lo tecleado ni números largos, ni chats de incógnito).
+Ante una tarea parecida se la enseña al modelo: los fallos valen 30 días y dejan de valer si la app se actualiza; las
+entradas de más de 180 días se borran. La búsqueda entiende plurales y acentos. Ajustes → Memoria permite ver y borrar
+entrada por entrada, o borrarlo todo. Sin probar en el teléfono.
 
 ## Compilar el APK con GitHub Actions
 

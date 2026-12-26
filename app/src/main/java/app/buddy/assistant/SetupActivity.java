@@ -1904,13 +1904,10 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         ex.addView(protect(switchRow(this, getString(R.string.memory_title), getString(R.string.memory_info),
                 MemoryLog.on(this), on -> MemoryLog.setOn(this, on))), full());
         ex.addView(divider(), lineParams());
-        TextView forget = title(this, getString(R.string.memory_clear), 15);
-        forget.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
-        forget.setBackgroundResource(ripple(this, false));
-        forget.setOnClickListener(v -> confirmSheet(this, getString(R.string.memory_clear),
-                getString(R.string.memory_clear_text), getString(R.string.auto_delete), true, true,
-                () -> MemoryLog.clear(this)));
-        ex.addView(protect(forget), full());
+        View mem = navRow(R.drawable.ms_replay, getString(R.string.memory_manage), getString(R.string.memory_manage_sub),
+                false, MemoryActivity.class);
+        mem.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(mem, full());
         ex.addView(divider(), lineParams());
         View sch = navRow(R.drawable.ms_schedule, getString(R.string.schedules_title), getString(R.string.schedules_row), false,
                 SchedulesActivity.class);

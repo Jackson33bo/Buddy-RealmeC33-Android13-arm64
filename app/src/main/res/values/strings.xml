@@ -3904,4 +3904,14 @@
     <string name="memory_info">Remembers on this phone what you asked, what was done and what failed, so it isn\'t repeated. Incognito chats are left out.</string>
     <string name="memory_clear">Erase memory</string>
     <string name="memory_clear_text">Everything Buddy remembers about earlier tasks is erased. Your chats stay.</string>
+    <string name="memory_manage">View and delete</string>
+    <string name="memory_manage_sub">What it remembers, one entry at a time</string>
+    <string name="memory_manage_info">What Buddy remembers from each conversation. Tap one to see its details or delete it.</string>
+    <string name="memory_empty">Nothing saved yet.</string>
+    <string name="memory_delete_one">Delete this one</string>
+    <string name="memory_worked">Worked: %1$s</string>
+    <string name="memory_failed">Failed (don\'t repeat): %1$s</string>
+    <string name="memory_reply">Answer: %1$s</string>
+    <string name="memory_complaint">You said it was wrong: %1$s</string>
+    <string name="memory_worked_tag">worked</string>
 </resources>

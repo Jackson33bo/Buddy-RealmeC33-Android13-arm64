@@ -655,7 +655,8 @@ final class Tools {
                     if (args != null && args.has("text")) args.put("text", "…");
                 }
             }
-            StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
+            MemoryLog.saw(McpServer.CALLER_CHAT.get(), String.valueOf(svc.foregroundPkg()));
+        StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
         appendScreen(name, r); // (after the step is noted: the screen's words aren't the action's result)
         // what a tool read from outside (a page, the screen, a calendar, a command's output) can't pass for Buddy's

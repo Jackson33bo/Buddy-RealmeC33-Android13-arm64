@@ -3547,4 +3547,14 @@
     <string name="memory_info">Recuerda en este teléfono lo que pediste, lo que hizo y lo que falló, para no repetirlo. Los chats de incógnito no se guardan.</string>
     <string name="memory_clear">Borrar memoria</string>
     <string name="memory_clear_text">Se borra todo lo que Buddy recuerda de tareas anteriores. Tus chats se quedan.</string>
+    <string name="memory_manage">Ver y borrar</string>
+    <string name="memory_manage_sub">Lo que recuerda, entrada por entrada</string>
+    <string name="memory_manage_info">Lo que Buddy recuerda de cada conversación. Toca una para ver los detalles o borrarla.</string>
+    <string name="memory_empty">Todavía no hay nada guardado.</string>
+    <string name="memory_delete_one">Borrar esta</string>
+    <string name="memory_worked">Funcionó: %1$s</string>
+    <string name="memory_failed">Falló (no repetir): %1$s</string>
+    <string name="memory_reply">Respuesta: %1$s</string>
+    <string name="memory_complaint">Dijiste que estaba mal: %1$s</string>
+    <string name="memory_worked_tag">funcionó</string>
 </resources>
