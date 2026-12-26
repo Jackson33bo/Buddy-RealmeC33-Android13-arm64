@@ -3496,11 +3496,11 @@
     <string name="vision_local_refresh">Actualizar</string>
     <string name="vision_local_test">Probar visión de pantalla</string>
     <string name="vision_local_need_service">Activa primero el servicio de accesibilidad de Buddy.</string>
-    <string name="wake_word">Decir «Hey Buddy»</string>
-    <string name="wake_word_info">Con la pantalla encendida y desbloqueada, al decir «Hey Buddy» empieza a escuchar. El audio de espera se comprueba en este teléfono y no se guarda ni se envía. Gasta algo de batería.</string>
-    <string name="wake_word_on">Esperando «Hey Buddy»</string>
+    <string name="wake_word">Decir «Computer»</string>
+    <string name="wake_word_info">Con la pantalla encendida y desbloqueada, al decir «Computer» empieza a escuchar. El audio de espera se comprueba en este teléfono y no se guarda ni se envía. Gasta algo de batería.</string>
+    <string name="wake_word_on">Esperando «Computer»</string>
     <string name="wake_word_off">Apagar</string>
-    <string name="wake_word_failed">«Hey Buddy» no ha podido arrancar en este teléfono y se ha desactivado</string>
+    <string name="wake_word_failed">«Computer» no ha podido arrancar en este teléfono y se ha desactivado</string>
     <string name="auto_title">Automatizaciones</string>
     <string name="auto_row">Cuando pase algo: avisar, abrir una app o pedírselo a Buddy</string>
     <string name="auto_info">Cuando pase algo, Buddy hace lo que elijas. Pedírselo a Buddy gasta la cuota de tu modelo: como mucho 10 veces al día cada una, con 10 minutos entre ellas. Las tarjetas de aprobación siguen esperando tu permiso.</string>

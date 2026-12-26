@@ -238,7 +238,7 @@ fi
 
 # (not under the ARM translator: it runs the helper program itself through its own loader, which crashes)
 if [[ -z ${SKIP_VISION:-} ]]; then
-# "Hey Buddy": the keyword helper loads from the APK and keeps the microphone with Buddy in the background
+# "Computer": the keyword helper loads from the APK and keeps the microphone with Buddy in the background
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 adb logcat -c
 adb shell am start -n $PKG/.VisionCheckActivity --ez wake true >/dev/null

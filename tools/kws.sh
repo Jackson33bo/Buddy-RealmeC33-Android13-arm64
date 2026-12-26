@@ -23,8 +23,7 @@ lib=$(dirname "$(find build-kws/x -path "*/$ABI/libsherpa-onnx-c-api.so")")
 cp "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" $out/
 for p in encoder decoder joiner; do cp build-kws/x/$M/$p-*.int8.onnx $out/$p.int8.onnx; done
 cp build-kws/x/$M/tokens.txt $out/
-# "Hey Buddy" in the model's word pieces. ":score #threshold" sets one line's own: the first three are boosted, and
-# the last two are how it comes out with a Spanish accent ("a body"), held to a higher bar or they wake on their own
-printf '%s\n' '▁HE Y ▁BU D D Y :3.0 #0.05 @HEY_BUDDY' '▁HE Y ▁BO D Y :3.0 #0.05 @HEY_BODY' \
-  '▁HE Y ▁BA D D Y :3.0 #0.05 @HEY_BADDY' '▁A ▁BO D Y :0.5 #0.4 @EI_BADI' '▁A ▁BO D Y :0.3 #0.3 @EI_BODI' > $out/keywords.txt
+# "Computer" in the model's word pieces: Spanish speakers are heard far better than with "Hey Buddy". ":score
+# #threshold" keeps words that only start like it ("compota") from waking it too easily
+printf '%s\n' '▁COMP U TER :1.5 #0.35 @COMPUTER' > $out/keywords.txt
 ls -l $out

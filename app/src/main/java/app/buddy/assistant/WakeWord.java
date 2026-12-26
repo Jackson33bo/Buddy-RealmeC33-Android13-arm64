@@ -16,7 +16,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * "Hey Buddy": while the switch is on, the screen is on and unlocked and nothing else is using the voice, the
+ * "Computer": while the switch is on, the screen is on and unlocked and nothing else is using the voice, the
  * microphone goes to a small keyword spotter on this phone (native/kws.c, sherpa-onnx), a process of its own. Nothing
  * is kept or sent. Hearing the phrase starts listening as the assistant button does.
  */
