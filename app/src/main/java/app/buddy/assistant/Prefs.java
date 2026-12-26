@@ -520,6 +520,15 @@ final class Prefs {
         sp(c).edit().putString("assist_mode", mode).apply();
     }
 
+    /** Listen for the one-word wake phrase "Buddy"; off until the user switches it on. */
+    static boolean wakeWord(Context c) {
+        return sp(c).getBoolean("wake_word", false);
+    }
+
+    static void setWakeWord(Context c, boolean on) {
+        sp(c).edit().putBoolean("wake_word", on).apply();
+    }
+
     /** The assistant gesture does nothing while the phone is locked (issue #80: power held in a pocket or on standby). */
     static boolean assistUnlockedOnly(Context c) {
         return sp(c).getBoolean("assist_unlocked_only", false);

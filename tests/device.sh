@@ -119,6 +119,16 @@ adb shell settings put system user_rotation 1
 sleep 4
 shot 6-landscape
 if [[ -z ${SKIP_VISION:-} ]]; then
+  # Local wake phrase: check that its model loads and the emulator does not silence its microphone.
+  adb shell pm grant $PKG android.permission.RECORD_AUDIO
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --ez wake true >/dev/null
+  await "BuddyWake.*ready" 60
+  check $? "local wake-word model loads"
+  await "BuddyWake.*listening, silenced=false" 30
+  check $? "wake-word microphone is not silenced"
+  logs | grep -E "BuddyWake" | head -20 | cut -c1-300 | sed "s/^/RESULT info wake: /"
+  pss | sed "s/^/RESULT info memory with the wake word: /"
   adb shell am start -W -S -a android.settings.SETTINGS >/dev/null # a screen with plenty to read
   sleep 3
   at=($(control drag))

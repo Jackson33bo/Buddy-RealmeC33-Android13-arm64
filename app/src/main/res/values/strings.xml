@@ -3853,4 +3853,9 @@
     <string name="vision_local_refresh">Refresh</string>
     <string name="vision_local_test">Test screen vision</string>
     <string name="vision_local_need_service">Turn on Buddy\'s accessibility service first.</string>
+    <string name="wake_word">Say “Buddy”</string>
+    <string name="wake_word_info">With the screen on and unlocked, saying “Buddy” starts listening. The waiting audio is checked on this phone and not kept or sent. Uses some battery.</string>
+    <string name="wake_word_on">Waiting for “Buddy”</string>
+    <string name="wake_word_off">Switch off</string>
+    <string name="wake_word_failed">“Buddy” could not start on this phone, so it was switched off</string>
 </resources>

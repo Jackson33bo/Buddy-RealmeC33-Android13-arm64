@@ -53,6 +53,12 @@ public class VisionCheckActivity extends Activity {
             return;
         }
         String open = getIntent().getStringExtra("open");
+        if (getIntent().getBooleanExtra("wake", false)) { // enable the local wake-word service for the device test
+            Prefs.setWakeWord(this, true);
+            WakeService.apply(this);
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 1500);
+            return;
+        }
         new Thread(() -> {
             try {
                 if (open != null) {

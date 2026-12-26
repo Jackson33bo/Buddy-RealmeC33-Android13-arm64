@@ -56,6 +56,15 @@ clshim() {
     -Wl,--no-undefined -o "$WORK/clshim.so" "$HERE/clshim.c" -ldl
   finish "$WORK/clshim.so" libbuddyopencl.so
 }
+# Local wake word: a tiny sherpa-onnx keyword spotter, kept separate from speech-to-text.
+kws() {
+  $CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/kws" "$HERE/kws.c" -ldl
+  finish "$WORK/kws" libbuddykws.so
+}
+if [[ ${1:-} == kws ]]; then
+  kws
+  exit 0
+fi
 if [[ ${1:-} == stt ]]; then
   stt
   exit 0
@@ -114,4 +123,5 @@ fi
 $CC -shared -fPIC -O2 -Wall $LDPAGE "${JNI[@]}" -o pty.so "$HERE/pty.c"
 finish pty.so libbuddypty.so
 stt
+kws
 clshim
