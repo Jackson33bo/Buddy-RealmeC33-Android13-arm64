@@ -11,7 +11,7 @@ import android.content.pm.ServiceInfo;
 import android.os.IBinder;
 import android.util.Log;
 
-/** Keeps the microphone usable for "Buddy" (WakeWord), with a notification that can switch it off. */
+/** Keeps the microphone usable for "Hey Buddy" (WakeWord), with a notification that can switch it off. */
 public final class WakeService extends Service {
     private static final String CHANNEL = "wake", STOP = "app.buddy.assistant.WAKE_OFF";
     private static final int NOTIF_ID = 44;

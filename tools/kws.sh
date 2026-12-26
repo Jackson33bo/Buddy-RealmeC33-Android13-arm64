@@ -23,6 +23,6 @@ lib=$(dirname "$(find build-kws/x -path "*/$ABI/libsherpa-onnx-c-api.so")")
 cp "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" $out/
 for p in encoder decoder joiner; do cp build-kws/x/$M/$p-*.int8.onnx $out/$p.int8.onnx; done
 cp build-kws/x/$M/tokens.txt $out/
-# "Buddy" in the model word pieces, including common pronunciation variants
-printf '%s\n' '▁BU D D Y @BUDDY' '▁BO D Y @BUDDY' '▁BA D D Y @BUDDY' > $out/keywords.txt
+# "Hey Buddy" in the model's word pieces, and two ways it sounds from people whose English differs
+printf '%s\n' '▁HE Y ▁BU D D Y @HEY_BUDDY' '▁HE Y ▁BO D Y @HEY_BODY' '▁HE Y ▁BA D D Y @HEY_BADDY' > $out/keywords.txt
 ls -l $out

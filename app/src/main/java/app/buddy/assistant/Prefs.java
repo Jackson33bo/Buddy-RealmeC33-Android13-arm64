@@ -521,7 +521,7 @@ final class Prefs {
     }
 
     /** The assistant gesture does nothing while the phone is locked (issue #80: power held in a pocket or on standby). */
-    /** Listen for "Buddy" (WakeWord); off until the user switches it on. */
+    /** Listen for "Hey Buddy" (WakeWord); off until the user switches it on. */
     static boolean wakeWord(Context c) {
         return sp(c).getBoolean("wake_word", false);
     }

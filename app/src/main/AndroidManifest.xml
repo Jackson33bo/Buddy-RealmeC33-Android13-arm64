@@ -347,7 +347,7 @@
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
 
-        <!-- "Buddy" (off until switched on): the microphone, for a keyword spotter on this phone -->
+        <!-- "Hey Buddy" (off until switched on): the microphone, for a keyword spotter on this phone -->
         <service
             android:name=".WakeService"
             android:exported="false"
