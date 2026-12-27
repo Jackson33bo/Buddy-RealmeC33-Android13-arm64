@@ -2,6 +2,7 @@
 
 - **Ajustes → Cuenta de Buddy:** un correo creado solo para Buddy y la lista de webs que permites.
 - En esas webs, el navegador de Buddy puede registrarse o entrar solo (`browser_account_fill`). La app escribe la contraseña, distinta en cada web, cifrada en el teléfono; la IA no la recibe (se oculta en el texto de las páginas y no hay captura si está a la vista).
+- **En cualquier app:** `account_fill` rellena en las apps que marques y, en Chrome, Brave o Edge, en tus webs permitidas (mira la barra de direcciones).
 - Solo con https; nunca en bancos, pagos o apuestas (lista por nombres, no exhaustiva) ni en ayudantes o reglas de notificaciones. Con captcha, teléfono o DNI, se para y te avisa.
 - Las contraseñas no van en la copia de seguridad: si desinstalas Buddy se pierden (usa «he olvidado la contraseña»).
 - Probadas las reglas en el ordenador; sin probar en el teléfono ni en webs reales.

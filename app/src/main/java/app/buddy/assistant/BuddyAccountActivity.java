@@ -3,6 +3,8 @@ package app.buddy.assistant;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.text.InputType;
@@ -97,17 +99,66 @@ public class BuddyAccountActivity extends Screen {
             render();
         });
 
+        heading(R.string.account_apps);
+        List<String> apps = BuddyAccount.apps(this);
+        if (apps.isEmpty()) note(R.string.account_no_sites);
+        for (String pkg : apps) {
+            entry(label(pkg), () -> confirmSheet(this, label(pkg), getString(R.string.account_remove_text),
+                    getString(R.string.account_remove), true, true, () -> {
+                        BuddyAccount.setApp(this, pkg, false);
+                        render();
+                    }));
+        }
+        action(R.string.account_add_app, this::pickApp);
+
         List<String> saved = BuddyAccount.saved(this);
         if (saved.isEmpty()) return;
         heading(R.string.account_passwords);
         note(R.string.account_passwords_info);
-        for (String site : saved) entry(site, () -> show(site));
+        for (String site : saved) entry(label(site), () -> show(site));
+    }
+
+    /** An app's name for its package (with or without "app:"); a site stays as it is. */
+    private String label(String key) {
+        String pkg = key.startsWith("app:") ? key.substring(4) : key;
+        try {
+            return String.valueOf(getPackageManager().getApplicationLabel(getPackageManager().getApplicationInfo(pkg, 0)));
+        } catch (Exception e) {
+            return pkg;
+        }
+    }
+
+    /** The phone's apps, without banking or payment ones and browsers (those go by the list of sites). */
+    private void pickApp() {
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.account_add_app), 18));
+        Dialog d = bottomSheet(this, protect(c));
+        java.util.TreeMap<String, String> apps = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo r : getPackageManager().queryIntentActivities(launcher, 0)) {
+            String pkg = r.activityInfo.packageName;
+            if (pkg.equals(getPackageName()) || BuddyAccount.apps(this).contains(pkg) || Guard.moneyApp(this, pkg)
+                    || AccountRules.money(pkg) || Guard.browser(this, pkg)) continue;
+            apps.put(r.loadLabel(getPackageManager()) + "\u0000" + pkg, pkg);
+        }
+        for (String pkg : apps.values()) {
+            LinearLayout r = listRow(this);
+            r.setPaddingRelative(0, dp(this, 14), 0, dp(this, 14));
+            r.addView(text(this, label(pkg), 15, TEXT), weight1());
+            r.setOnClickListener(v -> {
+                BuddyAccount.setApp(this, pkg, true);
+                d.dismiss();
+                render();
+            });
+            c.addView(r, full());
+        }
+        d.show();
     }
 
     private void show(String site) {
         String password = BuddyAccount.password(this, site);
         LinearLayout c = column(this);
-        c.addView(title(this, site, 18));
+        c.addView(title(this, label(site), 18));
         TextView p = text(this, password == null ? "—" : password, 18, TEXT);
         p.setTypeface(mono(this, 400));
         p.setPaddingRelative(0, dp(this, 12), 0, dp(this, 12));

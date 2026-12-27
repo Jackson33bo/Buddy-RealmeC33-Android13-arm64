@@ -3921,7 +3921,7 @@
     <string name="tts_missing">This device has no working voice. Install a text-to-speech engine and pick it in Android settings.</string>
     <string name="account_title">Buddy\'s account</string>
     <string name="account_row">Its own email, to register on sites you approve</string>
-    <string name="account_info">Use an email made only for Buddy, never your personal one. On the sites below Buddy can register or sign in by itself, with a different password for each, which the AI never sees. Never on banks or payments. On a captcha, or if a phone number or ID is asked, it stops and asks you.</string>
+    <string name="account_info">Use an email made only for Buddy, never your personal one. In the apps and sites below (sites: in Chrome or its own browser) Buddy can register or sign in by itself, with a different password for each, which the AI never sees. Never on banks or payments. On a captcha, or if a phone number or ID is asked, it stops and asks you.</string>
     <string name="account_email">Email for Buddy</string>
     <string name="account_save">Save</string>
     <string name="account_saved">Saved</string>
@@ -3939,4 +3939,6 @@
     <string name="account_forget">Delete</string>
     <string name="account_forget_text">If you delete it, you\'ll need \'forgot my password\' on the site to get in.</string>
     <string name="hub_tool_account">Using Buddy\'s account</string>
+    <string name="account_apps">Allowed apps</string>
+    <string name="account_add_app">Add app</string>
 </resources>

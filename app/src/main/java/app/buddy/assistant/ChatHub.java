@@ -3163,6 +3163,7 @@ final class ChatHub {
             case "browser_type": return BuddyApp.str(R.string.hub_tool_browser_type, said(full, in.optString("text"), 40));
             case "browser_scroll": return BuddyApp.str(R.string.hub_tool_browser_scroll);
             case "browser_screenshot": return BuddyApp.str(R.string.hub_tool_browser_screenshot);
+            case "account_fill":
             case "browser_account_fill": return BuddyApp.str(R.string.hub_tool_account);
             case "browser_back": return BuddyApp.str(R.string.hub_tool_browser_back);
             case "browser_tabs": return BuddyApp.str(R.string.hub_tool_browser_tabs);

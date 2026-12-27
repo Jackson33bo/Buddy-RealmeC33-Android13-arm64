@@ -45,7 +45,19 @@ final class BuddyAccount {
         sp(c).edit().putStringSet("sites", s).apply();
     }
 
-    /** The sites with a password of Buddy's. */
+    /** The apps (packages) the user allowed Buddy's account in. */
+    static List<String> apps(Context c) {
+        return new ArrayList<>(new TreeSet<>(sp(c).getStringSet("apps", new TreeSet<>())));
+    }
+
+    static synchronized void setApp(Context c, String pkg, boolean allowed) {
+        TreeSet<String> s = new TreeSet<>(apps(c));
+        if (allowed) s.add(pkg);
+        else s.remove(pkg);
+        sp(c).edit().putStringSet("apps", s).apply();
+    }
+
+    /** The sites (and "app:" apps) with a password of Buddy's. */
     static List<String> saved(Context c) {
         return new ArrayList<>(new TreeSet<>(sp(c).getStringSet("saved", new TreeSet<>())));
     }

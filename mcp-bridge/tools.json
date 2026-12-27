@@ -55,6 +55,27 @@
     }
   },
   {
+    "name": "account_fill",
+    "description": "Register or sign in with Buddy's own account in an app the user allowed, or in Chrome on a site they allowed: Buddy writes its email and a password of its own into the fields you give by element id (from read_screen). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email_element": {
+          "type": "integer",
+          "description": "The email field's element id"
+        },
+        "password_element": {
+          "type": "integer",
+          "description": "The password field's element id"
+        },
+        "confirm_element": {
+          "type": "integer",
+          "description": "The \"repeat password\" field's element id"
+        }
+      }
+    }
+  },
+  {
     "name": "type_text",
     "description": "Type into the focused text field (or the given element). Replaces its content unless append is true. Set submit to press the keyboard's enter/send action afterwards.",
     "inputSchema": {

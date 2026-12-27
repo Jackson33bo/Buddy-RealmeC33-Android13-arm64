@@ -3564,7 +3564,7 @@
     <string name="tts_missing">Este dispositivo no tiene una voz que funcione. Instala un motor de texto a voz y elígelo en los ajustes de Android.</string>
     <string name="account_title">Cuenta de Buddy</string>
     <string name="account_row">Su propio correo, para registrarse donde tú permitas</string>
-    <string name="account_info">Usa un correo creado solo para Buddy, nunca el tuyo personal. En las webs de abajo Buddy puede registrarse o entrar solo, con una contraseña distinta en cada una, que la IA nunca ve. Nunca en bancos ni pagos. Si hay captcha o piden teléfono o DNI, se para y te avisa.</string>
+    <string name="account_info">Usa un correo creado solo para Buddy, nunca el tuyo personal. En las apps y webs de abajo (las webs, en Chrome o en su navegador) Buddy puede registrarse o entrar solo, con una contraseña distinta en cada una, que la IA nunca ve. Nunca en bancos ni pagos. Si hay captcha o piden teléfono o DNI, se para y te avisa.</string>
     <string name="account_email">Correo para Buddy</string>
     <string name="account_save">Guardar</string>
     <string name="account_saved">Guardado</string>
@@ -3582,4 +3582,6 @@
     <string name="account_forget">Borrar</string>
     <string name="account_forget_text">Si la borras, tendrás que usar \'he olvidado la contraseña\' en la web para entrar.</string>
     <string name="hub_tool_account">Usando la cuenta de Buddy</string>
+    <string name="account_apps">Apps permitidas</string>
+    <string name="account_add_app">Añadir app</string>
 </resources>

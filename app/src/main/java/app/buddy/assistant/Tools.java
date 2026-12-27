@@ -102,6 +102,11 @@ final class Tools {
                         .put("mark", intProp("A number from the last screenshot or read_screen (instead of x and y)"))
                         .put("x", intProp("X in screen pixels, when there's no element id"))
                         .put("y", intProp("Y in screen pixels, when there's no element id"))));
+        t.put(tool("account_fill",
+                "Register or sign in with Buddy's own account in an app the user allowed, or in Chrome on a site they allowed: Buddy writes its email and a password of its own into the fields you give by element id (from read_screen). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+                props().put("email_element", intProp("The email field's element id"))
+                        .put("password_element", intProp("The password field's element id"))
+                        .put("confirm_element", intProp("The \"repeat password\" field's element id"))));
         t.put(tool("type_text",
                 "Type into the focused text field (or the given element). Replaces its content unless append is true. "
                         + "Set submit to press the keyboard's enter/send action afterwards.",
@@ -663,6 +668,11 @@ final class Tools {
         // own lines: its markers are taken apart, and a real update of the user's gets this run's mark
         final String mark = Untrusted.updateMark(McpServer.CALLER_CHAT.get());
         JSONArray parts = r.optJSONArray("content");
+        List<String> secrets = BuddyAccount.passwords(svc); // (a page or an app may show one: hidden from agents)
+        for (int i = 0; parts != null && !secrets.isEmpty() && i < parts.length(); i++) {
+            JSONObject part = parts.optJSONObject(i);
+            if (part != null && part.has("text")) part.put("text", AccountRules.scrub(part.optString("text"), secrets));
+        }
         for (int i = 0; parts != null && i < parts.length(); i++) {
             JSONObject part = parts.optJSONObject(i);
             if (part == null || !"text".equals(part.optString("type"))) continue;
@@ -864,6 +874,10 @@ final class Tools {
         String step = activity(name, a);
         if (step != null) svc.showActivity(step, pictureKey());
         if (ACTIONS.contains(name)) svc.runOnMain(() -> svc.marks().clear()); // the screen is about to change
+        if (("screenshot".equals(name) || "describe_screen".equals(name) || "vision_scan".equals(name)
+                || "watch_screen".equals(name) || "visual_find".equals(name)) && secretOnScreen()) {
+            return text("No picture: the screen is showing a password of Buddy's account. Hide it first, or use read_screen.");
+        }
         if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, ruleRun());
         if (!QUEUED.contains(name)) return dispatch(name, a);
         // one action at a time on each screen, in the order they came
@@ -893,7 +907,7 @@ final class Tools {
     private final ActionQueue queue = new ActionQueue();
     private static final java.util.Set<String> QUEUED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
-            "find", "routine"));
+            "find", "routine", "account_fill"));
 
     /**
      * The mouse tool: a move only moves the pointer; anything that touches becomes a tap, long press or swipe, so it
@@ -949,6 +963,7 @@ final class Tools {
             case "tap": return text(tap(a, false));
             case "long_press": return text(tap(a, true));
             case "type_text": return text(typeText(a));
+            case "account_fill": return text(accountFill(a));
             case "scroll": return text(scroll(a));
             case "swipe": return text(swipe(a));
             case "press": return text(press(a.getString("button")));
@@ -1270,7 +1285,7 @@ final class Tools {
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
-            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back", "browser_account_fill"));
+            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back", "browser_account_fill", "account_fill"));
     /** Actions that go over a list or a page: doing them again and again is normal, not a loop. */
     private static final java.util.Set<String> REPEATS_OK = new java.util.HashSet<>(java.util.Arrays.asList(
             "scroll", "swipe", "browser_scroll"));
@@ -1338,12 +1353,12 @@ final class Tools {
     private static final java.util.Set<String> SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
             "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
             "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan", "watch_screen",
-            "visual_find"));
+            "visual_find", "account_fill"));
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "add_automation",
-            "cancel_scheduled", "update_buddy",
+            "cancel_scheduled", "update_buddy", "account_fill",
             // (what opens on the user's own screen or reaches the user: the installer, the camera, the share sheet)
             "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification"));
 
@@ -1351,7 +1366,7 @@ final class Tools {
     private static final java.util.Set<String> HELPER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
             "add_notification_rule", "add_automation",
-            "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
+            "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm", "account_fill",
             "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project", "lessons"));
 
     /** Tools that act on the screen: the point_out marks go first, as the screen is about to change. */
@@ -3333,6 +3348,116 @@ final class Tools {
         return null;
     }
 
+    /** Browsers whose address bar Buddy can read, to know which site a field is on. */
+    private static final java.util.Set<String> ACCOUNT_BROWSERS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.brave.browser", "com.microsoft.emmx",
+            "org.chromium.chrome"));
+
+    /**
+     * Writes Buddy's email and password into an app's fields (see BuddyAccount): only in an app the user allowed, or a
+     * browser showing a site they allowed. The password goes straight into the field: no clipboard, no result, no log.
+     */
+    private String accountFill(JSONObject a) throws Exception {
+        if (ruleRun()) return "Buddy's account isn't available in a notification rule's run.";
+        String email = BuddyAccount.email(svc);
+        if (email.isEmpty()) return "Buddy's account isn't set up: the user adds it in Buddy's Settings > Buddy's account.";
+        String[] names = {"email_element", "password_element", "confirm_element"};
+        AccessibilityNodeInfo[] fields = new AccessibilityNodeInfo[names.length];
+        String pkg = null, where = null;
+        for (int i = 0; i < names.length; i++) { // check every field before writing into any
+            if (!a.has(names[i])) continue;
+            AccessibilityNodeInfo n = node(new JSONObject().put("element", a.optInt(names[i], -1)));
+            if (Guard.offLimits(svc, n)) return ownScreen("types in");
+            if (!n.isEditable() || n.isPassword() != (i > 0)) {
+                return "Nothing filled: element " + a.optInt(names[i]) + " isn't " + (i == 0 ? "an email" : "a password") + " box.";
+            }
+            if (pkg != null && !pkg.equals(str(n.getPackageName()))) return "Nothing filled: the fields are in different apps.";
+            pkg = str(n.getPackageName());
+            where = accountPlace(n);
+            if (where == null) return accountRefusal(n);
+            fields[i] = n;
+        }
+        if (pkg == null) return "Give the fields' element ids from read_screen: email_element, password_element, confirm_element.";
+        firstUse(pkg);
+        String password = fields[1] != null || fields[2] != null ? BuddyAccount.passwordFor(svc, where) : null;
+        for (int i = 0; i < names.length; i++) {
+            AccessibilityNodeInfo n = fields[i];
+            if (n == null) continue;
+            // once more, just before writing: the app or the page may have changed
+            if (!n.refresh() || n.isPassword() != (i > 0) || !where.equals(accountPlace(n))) {
+                return "Stopped: the screen changed. Call read_screen again.";
+            }
+            n.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, i == 0 ? email : password);
+            if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                return "This field didn't accept the text. Ask the user (ask) to fill it in.";
+            }
+        }
+        return "Filled Buddy's account" + (fields[0] != null ? " (email " + email + ")" : "")
+                + (password == null ? "" : "; the password is hidden from you") + ". Check the screen, then tap the button "
+                + "yourself. If it asks for a phone number, ID (DNI), payment or a captcha, stop and tell the user with ask.";
+    }
+
+    /** What the password is kept under for this field: the allowed site, or "app:" and the allowed app; else null. */
+    private String accountPlace(AccessibilityNodeInfo n) {
+        String pkg = str(n.getPackageName());
+        if (Guard.moneyApp(svc, pkg) || AccountRules.money(pkg)) return null;
+        if (!Guard.browser(svc, pkg)) return BuddyAccount.apps(svc).contains(pkg) ? "app:" + pkg : null;
+        String url = address(n, pkg);
+        return url == null ? null : AccountRules.match(url, BuddyAccount.sites(svc));
+    }
+
+    private String accountRefusal(AccessibilityNodeInfo n) {
+        String pkg = str(n.getPackageName());
+        if (Guard.moneyApp(svc, pkg) || AccountRules.money(pkg)) return "BLOCKED: Buddy never uses its account in banking or payment apps.";
+        if (Guard.browser(svc, pkg)) {
+            return "NOT FILLED: in a browser Buddy needs Chrome (or Brave, Edge) with the address bar visible, not being "
+                    + "edited, on an https site the user allowed. Scroll to the top; if the site isn't allowed, tell the "
+                    + "user with ask (they add it in Buddy's Settings > Buddy's account).";
+        }
+        return "NOT ON THE LIST: the user hasn't allowed this app for Buddy's account. Don't register. Tell them with ask: "
+                + "they add it in Buddy's Settings > Buddy's account.";
+    }
+
+    /** The https address the browser's own bar shows for this field's window, or null when it can't be trusted. */
+    private static String address(AccessibilityNodeInfo field, String pkg) {
+        if (!ACCOUNT_BROWSERS.contains(pkg) || field.getWindow() == null) return null;
+        AccessibilityNodeInfo root = field.getWindow().getRoot();
+        if (root == null) return null;
+        for (AccessibilityNodeInfo bar : root.findAccessibilityNodeInfosByViewId(pkg + ":id/url_bar")) {
+            boolean inPage = false; // a page can give its own box that id
+            AccessibilityNodeInfo p = bar;
+            for (int i = 0; p != null && i < 60; i++, p = p.getParent()) {
+                if (str(p.getClassName()).contains("WebView")) inPage = true;
+            }
+            if (inPage || bar.isFocused() || !bar.isVisibleToUser() || bar.getText() == null) continue;
+            String s = bar.getText().toString().trim();
+            if (s.startsWith("http://")) return null;
+            return s.startsWith("https://") ? s : "https://" + s;
+        }
+        return null;
+    }
+
+    private boolean secretOnScreen() {
+        List<String> secrets = BuddyAccount.passwords(svc);
+        if (secrets.isEmpty()) return false;
+        for (AccessibilityWindowInfo w : windows()) {
+            if (shows(w.getRoot(), secrets, new int[]{3000})) return true;
+        }
+        return false;
+    }
+
+    private static boolean shows(AccessibilityNodeInfo n, List<String> secrets, int[] left) {
+        if (n == null || left[0]-- <= 0) return false;
+        CharSequence t = n.getText();
+        if (t != null) {
+            for (String p : secrets) if (t.toString().contains(p)) return true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (shows(n.getChild(i), secrets, left)) return true;
+        return false;
+    }
+
     private String typeText(JSONObject a) throws Exception {
         String text = a.getString("text");
         AccessibilityNodeInfo target = node(a);
@@ -3347,7 +3472,8 @@ final class Tools {
         // passwords, PINs and codes are the user's to type: Buddy doesn't put one in for an agent, and so none ends up
         // in the steps kept of a run
         if (target.isPassword()) {
-            return "Not typed: this is a password field. Passwords, PINs and codes are the user's to type: call ask "
+            return "Not typed: this is a password field. (To use Buddy's own account in an allowed app or site, call "
+                    + "account_fill.) Passwords, PINs and codes are the user's to type: call ask "
                     + "with this field in highlight so they enter it themselves, then go on.";
         }
         firstUse(str(target.getPackageName()));
