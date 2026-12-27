@@ -122,7 +122,7 @@ An accessibility service is powerful, so please read this.
 - **Local only.** The phone tools listen on `127.0.0.1` with a random per-install token.
 - **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on a hard limit: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
 - **Prompt injection is the main risk.** A message or web page could try to give the agent orders. On-screen text is treated as content, and the approval card is the backstop, so read it.
-- **Credentials stay out of the agent.** Optional saved credentials are encrypted with Android Keystore and are not exposed to Linux, chat context, model providers or MCP tools. Android Autofill offers a matching credential only after the user selects Buddy in the system autofill UI. Buddy does not silently sign in, bypass CAPTCHA, or handle one-time verification codes; those steps remain under the user's control.
+- **Credentials stay out of the agent.** Optional saved credentials are encrypted with Android Keystore and are not exposed to Linux, chat context, model providers or MCP tools. Buddy supplies matching credentials to Android's Autofill framework for a suggestion; the target app receives the fields only if the user selects that suggestion. Buddy does not silently sign in, bypass CAPTCHA, or handle one-time verification codes; those steps remain under the user's control.
 - **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you.
 
 More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem? Please open a private security advisory instead of a public issue.
