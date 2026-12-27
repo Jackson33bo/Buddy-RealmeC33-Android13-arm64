@@ -2,7 +2,6 @@ package app.buddy.assistant;
 
 import android.app.assist.AssistStructure;
 import android.os.CancellationSignal;
-import android.service.autofill.AutofillId;
 import android.service.autofill.AutofillService;
 import android.service.autofill.Dataset;
 import android.service.autofill.FillCallback;
@@ -11,10 +10,10 @@ import android.service.autofill.FillRequest;
 import android.service.autofill.FillResponse;
 import android.service.autofill.SaveCallback;
 import android.service.autofill.SaveRequest;
+import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
