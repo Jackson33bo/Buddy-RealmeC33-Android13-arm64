@@ -57,6 +57,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Routines** | "Save that as a routine": the steps of a task the agent did, run again in seconds from Settings, with blanks for what changes (a name, a time). Same checks and cards as the agent. |
 | **On your computer** | Your chats, cards, files and the phone's screens in a browser on your computer, straight from the phone over Tailscale: no account, no server. Agents can also run commands on your computer over SSH, each one approved first. |
 | **Files** | Browse Buddy's Linux, upload files of any size from the phone or your computer, and take out what agents made. Give a chat a project folder to work in. |
+| **Credentials** | Save app- or domain-scoped credentials encrypted on the phone and use Android Autofill when you explicitly choose Buddy's suggestion. Credentials are never available to agents or MCP tools. |
 | **Builds apps** | Turn on Linux tools in a chat and "make me a calculator app" builds a real APK on the phone; the GitHub version also installs it for you. |
 | **Phone tools anywhere** | The same tools as a local MCP server for your own Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi sessions, or over stdio with [mcp-bridge](mcp-bridge) for clients that start servers as commands. |
 
@@ -121,7 +122,7 @@ An accessibility service is powerful, so please read this.
 - **Local only.** The phone tools listen on `127.0.0.1` with a random per-install token.
 - **Buddy enforces the approvals, not the agent.** Messaging, shopping and money apps start on a hard limit: Buddy itself stops on buttons like Send, Pay and Delete until you OK them.
 - **Prompt injection is the main risk.** A message or web page could try to give the agent orders. On-screen text is treated as content, and the approval card is the backstop, so read it.
-- **No passwords.** Buddy never types passwords, codes or payment details; it hands those to you.
+- **Credentials stay out of the agent.** Optional saved credentials are encrypted with Android Keystore and are not exposed to Linux, chat context, model providers or MCP tools. Android Autofill offers a matching credential only after the user selects Buddy in the system autofill UI. Buddy does not silently sign in, bypass CAPTCHA, or handle one-time verification codes; those steps remain under the user's control.
 - **What leaves the phone:** only what the agent sends to its provider (Anthropic, OpenAI, Google, xAI, OpenCode's service or the provider you connected) to answer you.
 
 More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem? Please open a private security advisory instead of a public issue.
