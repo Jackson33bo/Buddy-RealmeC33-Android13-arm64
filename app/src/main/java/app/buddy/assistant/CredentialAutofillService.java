@@ -19,8 +19,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Android-managed Autofill integration. Credentials are only returned to the system after a user-initiated
- * selection of Buddy's dataset. This service is not exposed as an agent/MCP tool.
+ * Android-managed Autofill integration. Matching entries are offered to Android for display; the target app
+ * receives field values only after the user selects Buddy's dataset. This is not an agent/MCP tool.
  */
 public final class CredentialAutofillService extends AutofillService {
     private static final class Fields {
