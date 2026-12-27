@@ -10,8 +10,8 @@ import java.util.UUID;
 
 /**
  * Local credential vault. Metadata contains no password; username and password are encrypted by Secrets
- * with an Android Keystore AES-GCM key. Credentials are only disclosed to Android's Autofill framework
- * after the user selects Buddy's suggestion; they are never exposed to the AI agent or MCP tools.
+ * with an Android Keystore AES-GCM key. Matching credentials are supplied to Android's Autofill framework for a suggestion; the target app receives
+ * field values only if the user selects Buddy's suggestion. They are never exposed to the AI agent or MCP tools.
  */
 final class CredentialVault {
     private static final String PREFS = "credential_vault";
