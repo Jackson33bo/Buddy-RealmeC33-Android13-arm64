@@ -673,6 +673,7 @@ final class Tools {
             for (int k = 0; k < cut.length; k++) safe.append(k > 0 ? mark : "").append(Untrusted.defuse(cut[k]));
             if (!safe.toString().equals(t)) part.put("text", safe.toString());
         }
+        insist(name, McpServer.CALLER_CHAT.get(), parts);
         // the memory of earlier mistakes: once per chat, with the first phone tool it uses
         String chatNow = McpServer.CALLER_CHAT.get();
         if (parts != null && !"lessons".equals(name) && !lessonsShown.contains(chatNow == null ? "" : chatNow)) {
@@ -3732,6 +3733,23 @@ final class Tools {
         if (!Prefs.rulesOn(svc)) out += " Notification rules are switched off: tell the user to switch them on in "
                 + "Notification rules.";
         return out;
+    }
+
+    /** Insistent mode (see Insist): the user's no is noted, a failure says to try another way, and steps are counted. */
+    private void insist(String name, String chat, org.json.JSONArray parts) throws org.json.JSONException {
+        Sessions.Session s = chat == null || parts == null ? null : ChatHub.get(svc).sessions.find(chat);
+        if (s == null || !s.persist) return;
+        JSONObject first = parts.optJSONObject(0);
+        String said = first == null ? "" : first.optString("text");
+        if (Insist.refused(said)) {
+            s.persistRefused = true;
+            return;
+        }
+        if (STEPPED.contains(name) && ++s.persistSteps >= Insist.STEPS) {
+            parts.put(new JSONObject().put("type", "text").put("text", Insist.ENOUGH));
+        } else if (Memory.isFailed(said)) {
+            parts.put(new JSONObject().put("type", "text").put("text", Insist.FAILED));
+        }
     }
 
     /** add_automation: saved only once the user approves it on a card (see Automations). */

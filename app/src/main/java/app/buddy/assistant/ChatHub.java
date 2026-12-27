@@ -783,6 +783,14 @@ final class ChatHub {
         Providers.P service = Providers.of(ses.model); // the chat's own pick: said, not quietly swapped for another model
         if (!auto && service != null && service.off) return app.getString(R.string.hub_service_off, service.name);
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? "Have a look at what I attached." : text;
+        if (ses.persist && !rule) {
+            if (!sendingOwn && !resuming) { // (a new task)
+                ses.persistTries = 0;
+                ses.persistSteps = 0;
+            }
+            ses.persistRefused = false;
+            if (!sendingOwn) forAgent += Insist.RULES;
+        }
         // "abre YouTube": opened at once; the model is told, and thinks about the rest afterwards
         if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += openAtOnce(ses, text);
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
@@ -1882,6 +1890,25 @@ final class ChatHub {
         changed();
     }
 
+    /** Insistent mode: a run that ended saying it can't is sent back to try another way (see Insist). */
+    private void insistSoon(Sessions.Session ses) {
+        if (!ses.persist || ses.outcome != null || ses.team != null || !ses.parent.isEmpty()
+                || Triggers.ruleRun(ses.id)
+                || !Insist.again(ses.lastReply, ses.persistTries, ses.persistSteps, ses.persistRefused)) return;
+        final int run = ses.runId;
+        main.postDelayed(() -> {
+            if (ses.running || ses.runId != run || !ses.persist || !sessions.all.contains(ses)) return;
+            int tried = ++ses.persistTries;
+            carryOn(ses, app.getString(R.string.persist_again, tried, Insist.TRIES), Insist.next(tried));
+        }, 1500);
+    }
+
+    void setPersist(Sessions.Session ses, boolean on) {
+        ses.persist = on;
+        sessions.save(ses);
+        changed();
+    }
+
     void setAwake(Sessions.Session ses, boolean on) {
         ses.awake = on;
         sessions.save(ses);
@@ -2702,6 +2729,7 @@ final class ChatHub {
         Prefs.setBusy(app, ses.id, false);
         SpeechPause.runEnded();
         if (!handed) MemoryLog.runEnded(app, ses); // (before StepLog forgets the steps)
+        if (!handed) insistSoon(ses);
         StepLog.runEnded(app, ses);
         Team.releaseApps(ses.id);
         if (!ses.parent.isEmpty() && ses.member.isEmpty()) { // a sub-agent has one run: its screen closes at once

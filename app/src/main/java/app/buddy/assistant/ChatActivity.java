@@ -2706,6 +2706,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
                 addToGroup(this, gChat, chg, 62);
             }
         }
+        addToGroup(this, gChat, iconSwitchRow(this, R.drawable.ms_replay, chat, getString(R.string.persist_title),
+                getString(R.string.persist_info), ses.persist, on -> hub.setPersist(ses, on)), 62);
         addToGroup(this, gChat, iconSwitchRow(this, R.drawable.bd_incognito, chat, getString(R.string.chat_incognito),
                 getString(R.string.chat_incognito_info), ses.incognito, on -> hub.setIncognito(ses, on)), 62);
         if (ses.parent.isEmpty() && Linux.installed(this) && (linuxFiles() || LinuxFiles.dir(this, ses.id).isDirectory())) {
