@@ -43,7 +43,7 @@ final class Lite {
                     "set_alarm", "set_timer", "add_calendar_event", "share", "take_photo", "save_project"},
             {"browser", "the background browser, for web pages",
                     "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back",
-                    "browser_screenshot", "browser_tabs"},
+                    "browser_screenshot", "browser_tabs", "browser_account_fill"},
             {"schedule", "messages to yourself at a later time, rules for incoming notifications, automations (when "
                     + "headphones connect, at a time, when an app opens…)",
                     "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "add_automation"},

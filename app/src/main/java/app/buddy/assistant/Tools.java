@@ -1270,7 +1270,7 @@ final class Tools {
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
-            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back"));
+            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back", "browser_account_fill"));
     /** Actions that go over a list or a page: doing them again and again is normal, not a loop. */
     private static final java.util.Set<String> REPEATS_OK = new java.util.HashSet<>(java.util.Arrays.asList(
             "scroll", "swipe", "browser_scroll"));

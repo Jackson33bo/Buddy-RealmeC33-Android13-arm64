@@ -1,3 +1,11 @@
+# Cuenta propia de Buddy, 2.13.10 (27-12-2026)
+
+- **Ajustes → Cuenta de Buddy:** un correo creado solo para Buddy y la lista de webs que permites.
+- En esas webs, el navegador de Buddy puede registrarse o entrar solo (`browser_account_fill`). La app escribe la contraseña, distinta en cada web, cifrada en el teléfono; la IA no la recibe (se oculta en el texto de las páginas y no hay captura si está a la vista).
+- Solo con https; nunca en bancos, pagos o apuestas (lista por nombres, no exhaustiva) ni en ayudantes o reglas de notificaciones. Con captcha, teléfono o DNI, se para y te avisa.
+- Las contraseñas no van en la copia de seguridad: si desinstalas Buddy se pierden (usa «he olvidado la contraseña»).
+- Probadas las reglas en el ordenador; sin probar en el teléfono ni en webs reales.
+
 # Buddy para realme C33: ratón, apertura de apps y accesibilidad (24-12-2026)
 
 - **Ratón:** la misma imagen (mismos bytes), ahora en su proporción original (64×67), con un borde oscuro suave para verse sobre fondos claros. Se compone una vez; quieto no consume CPU. El vértice marca el punto exacto, también en los bordes.

@@ -196,6 +196,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".BuddyAccountActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".RoutinesActivity"
             android:exported="false" />
 

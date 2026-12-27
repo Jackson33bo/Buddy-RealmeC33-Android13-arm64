@@ -35,7 +35,7 @@ final class ToolSwitch {
             {"quick", "set_alarm", "set_timer", "take_photo", "notify"},
             {"talk", "confirm", "ask", "lessons"},
             {"browser", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll",
-                    "browser_back", "browser_screenshot", "browser_tabs"},
+                    "browser_back", "browser_screenshot", "browser_tabs", "browser_account_fill"},
             {"schedule", "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule",
                     "add_automation"},
             {"advanced", "team", "team_change", "team_start", "phone_shell", "run_on_computer"},

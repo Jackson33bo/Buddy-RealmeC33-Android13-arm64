@@ -3919,4 +3919,24 @@
     <string name="persist_again">Trying another way (%1$d of %2$d)</string>
     <string name="done_channel_name">Finished tasks</string>
     <string name="tts_missing">This device has no working voice. Install a text-to-speech engine and pick it in Android settings.</string>
+    <string name="account_title">Buddy\'s account</string>
+    <string name="account_row">Its own email, to register on sites you approve</string>
+    <string name="account_info">Use an email made only for Buddy, never your personal one. On the sites below Buddy can register or sign in by itself, with a different password for each, which the AI never sees. Never on banks or payments. On a captcha, or if a phone number or ID is asked, it stops and asks you.</string>
+    <string name="account_email">Email for Buddy</string>
+    <string name="account_save">Save</string>
+    <string name="account_saved">Saved</string>
+    <string name="account_bad_email">That isn\'t an email address</string>
+    <string name="account_sites">Allowed sites</string>
+    <string name="account_no_sites">None yet.</string>
+    <string name="account_site_hint">example.com</string>
+    <string name="account_add">Add site</string>
+    <string name="account_bad_site">Write a site like example.com (banks and payment sites aren\'t allowed)</string>
+    <string name="account_remove">Remove</string>
+    <string name="account_remove_text">Buddy won\'t register or sign in there any more. A password already made is kept below.</string>
+    <string name="account_passwords">Passwords</string>
+    <string name="account_passwords_info">Tap a site to see its password.</string>
+    <string name="account_copy">Copy</string>
+    <string name="account_forget">Delete</string>
+    <string name="account_forget_text">If you delete it, you\'ll need \'forgot my password\' on the site to get in.</string>
+    <string name="hub_tool_account">Using Buddy\'s account</string>
 </resources>

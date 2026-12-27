@@ -147,6 +147,8 @@
   // Fields Buddy never types into: passwords, one-time codes, payment details (the user does those)
   var SENSITIVE = /passw|passcode|kennwort|contrase|senha|пароль|mot de passe|one.?time|\botp\b|2fa|two.?factor|verification code|security code|confirmation code|sms code|login code|cvv|cvc|csc|card.?number|cardnum|cc.?num|credit.?card|expir|iban|routing number|sort code|kartennummer|numéro de carte|número de tarjeta|\bpin\b/i;
   B.sensitive = function (el) {
+    // Buddy's own password, wherever the page's "show password" puts it
+    if (el.hasAttribute && el.hasAttribute('data-buddy-secret')) return 'password';
     if (el.tagName === 'INPUT' && (el.type || '').toLowerCase() === 'password') return 'password';
     var ac = (el.getAttribute('autocomplete') || '').toLowerCase();
     if (/current-password|new-password/.test(ac)) return 'password';
@@ -372,6 +374,50 @@
     window.removeEventListener('click', B.clickWatch, true);
     B.clickWatch = null;
     return B.clickHit;
+  };
+
+  // Buddy's account (see BrowserTools.accountFill): what a field is, and where its form goes
+  B.accountField = function (ref) {
+    var el = B.find(ref);
+    if (!el) return {missing: true};
+    var form = el.form || el.closest('form'), action = form && form.getAttribute('action'), to = '';
+    if (action) { try { to = new URL(action, location.href).href; } catch (e) { to = 'invalid:'; } }
+    return {tag: el.tagName, type: (el.type || '').toLowerCase(), action: to, label: label(el)};
+  };
+
+  // Writes the email or the password, in one step with a last check of the page: still on the host it was allowed for,
+  // and a password only into a password box
+  B.accountFill = function (ref, secret, value, host) {
+    if (location.protocol !== 'https:' || location.hostname !== host) return false;
+    var el = B.find(ref);
+    if (!el || el.tagName !== 'INPUT' || el.disabled || el.readOnly) return false;
+    var type = (el.type || '').toLowerCase();
+    if (secret ? type !== 'password' : !/^(email|text)$/.test(type)) return false;
+    if (secret) el.setAttribute('data-buddy-secret', '1');
+    el.scrollIntoView({block: 'center', behavior: 'instant'});
+    el.focus();
+    el.value = value;
+    el.dispatchEvent(new Event('input', {bubbles: true}));
+    el.dispatchEvent(new Event('change', {bubbles: true}));
+    return true;
+  };
+
+  // Is any of these on show: in the page's text, or in a box that isn't masked (before a screenshot)
+  B.shows = function (secrets) {
+    function has(s) {
+      return !!s && secrets.some(function (p) { return s.indexOf(p) >= 0; });
+    }
+    return (function deep(root) {
+      if (root === document && document.body && has(document.body.innerText)) return true;
+      if (root !== document && has(root.textContent)) return true;
+      var all = root.querySelectorAll('*');
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (/^(INPUT|TEXTAREA)$/.test(e.tagName) && (e.type || '').toLowerCase() !== 'password' && has(e.value)) return true;
+        if (e.shadowRoot && deep(e.shadowRoot)) return true;
+      }
+      return false;
+    })(document);
   };
 
   // Ready an item for typing: focused, its text selected (to be replaced) or the cursor at its end

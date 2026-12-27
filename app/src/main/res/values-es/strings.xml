@@ -3562,4 +3562,24 @@
     <string name="persist_again">Probando otra manera (%1$d de %2$d)</string>
     <string name="done_channel_name">Tareas terminadas</string>
     <string name="tts_missing">Este dispositivo no tiene una voz que funcione. Instala un motor de texto a voz y elígelo en los ajustes de Android.</string>
+    <string name="account_title">Cuenta de Buddy</string>
+    <string name="account_row">Su propio correo, para registrarse donde tú permitas</string>
+    <string name="account_info">Usa un correo creado solo para Buddy, nunca el tuyo personal. En las webs de abajo Buddy puede registrarse o entrar solo, con una contraseña distinta en cada una, que la IA nunca ve. Nunca en bancos ni pagos. Si hay captcha o piden teléfono o DNI, se para y te avisa.</string>
+    <string name="account_email">Correo para Buddy</string>
+    <string name="account_save">Guardar</string>
+    <string name="account_saved">Guardado</string>
+    <string name="account_bad_email">Eso no es un correo</string>
+    <string name="account_sites">Webs permitidas</string>
+    <string name="account_no_sites">Ninguna todavía.</string>
+    <string name="account_site_hint">ejemplo.com</string>
+    <string name="account_add">Añadir web</string>
+    <string name="account_bad_site">Escribe una web como ejemplo.com (no se permiten bancos ni pagos)</string>
+    <string name="account_remove">Quitar</string>
+    <string name="account_remove_text">Buddy ya no se registrará ni entrará allí. La contraseña ya creada se conserva abajo.</string>
+    <string name="account_passwords">Contraseñas</string>
+    <string name="account_passwords_info">Toca una web para ver su contraseña.</string>
+    <string name="account_copy">Copiar</string>
+    <string name="account_forget">Borrar</string>
+    <string name="account_forget_text">Si la borras, tendrás que usar \'he olvidado la contraseña\' en la web para entrar.</string>
+    <string name="hub_tool_account">Usando la cuenta de Buddy</string>
 </resources>

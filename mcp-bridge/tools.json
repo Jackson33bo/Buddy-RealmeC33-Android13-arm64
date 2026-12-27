@@ -1383,6 +1383,27 @@
     }
   },
   {
+    "name": "browser_account_fill",
+    "description": "Register or sign in with Buddy's own account on a site the user approved in Buddy's Settings: Buddy's app writes its email address and a password of its own for that site into the fields you give by number (from browser_read). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email_ref": {
+          "type": "integer",
+          "description": "The email field's number"
+        },
+        "password_ref": {
+          "type": "integer",
+          "description": "The password field's number"
+        },
+        "confirm_ref": {
+          "type": "integer",
+          "description": "The \"repeat password\" field's number"
+        }
+      }
+    }
+  },
+  {
     "name": "browser_scroll",
     "description": "Scroll the page in the background browser (loads more on endless pages).",
     "inputSchema": {
