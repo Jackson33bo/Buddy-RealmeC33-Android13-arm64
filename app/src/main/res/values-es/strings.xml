@@ -3560,4 +3560,6 @@
     <string name="persist_title">Modo insistente</string>
     <string name="persist_info">Prueba otras maneras antes de decir que no puede. Gasta más cuota.</string>
     <string name="persist_again">Probando otra manera (%1$d de %2$d)</string>
+    <string name="done_channel_name">Tareas terminadas</string>
+    <string name="tts_missing">Este dispositivo no tiene una voz que funcione. Instala un motor de texto a voz y elígelo en los ajustes de Android.</string>
 </resources>

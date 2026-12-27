@@ -1,5 +1,6 @@
 package app.buddy.assistant;
 
+import android.app.NotificationChannel;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -122,15 +123,20 @@ final class KeepAwake {
         }
     }
 
+    /** A finished task sounds; a channel of its own, as the "control" one is silent and a channel's sound can't change. */
+    private static final String DONE = "done";
+
     static void notifyEnded(Context c, Sessions.Session ses) {
-        ControlIndicator.channel(c);
+        NotificationChannel ch = new NotificationChannel(DONE, c.getString(R.string.done_channel_name),
+                NotificationManager.IMPORTANCE_HIGH);
+        c.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         int title = "stopped".equals(ses.outcome) ? R.string.run_end_stopped
                 : "failed".equals(ses.outcome) ? R.string.run_end_failed : R.string.run_end_done;
         String text = ses.outcome == null && !ses.lastReply.isEmpty() ? Ui.linkText(ses.lastReply) : ses.label();
         PendingIntent open = PendingIntent.getActivity(c, ses.id.hashCode(), new Intent(c, ChatActivity.class)
                         .putExtra("id", ses.id).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(c, ControlIndicator.CHANNEL)
+        Notification n = new Notification.Builder(c, DONE)
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setContentTitle(c.getString(title, ses.brainName()))
                 .setContentText(text)

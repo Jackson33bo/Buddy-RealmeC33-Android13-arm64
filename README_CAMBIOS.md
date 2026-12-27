@@ -78,6 +78,11 @@ si aun así responde que no puede, Buddy lo manda a intentarlo otra vez, hasta 5
 denegaste o no contestaste una tarjeta, si pulsaste Detener, ni en reglas de notificaciones o equipos. Sin probar en el
 teléfono ni con un modelo real.
 
+## Aviso al terminar
+Si el chat no está delante al acabar un trabajo, sale una notificación con sonido (canal «Tareas terminadas»). Antes solo
+salía con el teléfono bloqueado, en tareas largas o programadas, y sin sonido. Si la voz del teléfono no funciona, lo dice.
+Sin probar en BlissOS.
+
 ## Memoria
 Por cada mensaje respondido guarda la petición, los pasos que funcionaron, los que fallaron, la respuesta, las apps usadas
 con su versión y si dijiste que estaba mal (500 como mucho; no guarda lo tecleado ni números largos, ni chats de incógnito).

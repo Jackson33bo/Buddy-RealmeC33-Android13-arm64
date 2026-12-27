@@ -700,7 +700,10 @@ final class Voice {
         }
         String text = pending;
         pending = null;
-        if (!pinned) return; // (the phone's own default failed too: nothing more to try)
+        if (!pinned) { // (the phone's own default failed too: nothing more to try, but say why it's silent)
+            android.widget.Toast.makeText(app, R.string.tts_missing, android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         // the engine the user pinned can't speak (uninstalled, or its data missing): drop it and read with the phone's
         // default instead, once this failed instance is out of the way
         Prefs.setTtsEngine(app, "");

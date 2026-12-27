@@ -2762,7 +2762,9 @@ final class ChatHub {
         ses.carryScheduled = teamGoesOn;
         ses.carryQuiet = teamGoesOn && ses.quietRun;
         ses.carryQuietSaid = teamGoesOn && quiet; // (a quiet run that said "no news": its end isn't told later either)
-        if ((ses.awake || ses.scheduledRun || away) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed) KeepAwake.notifyEnded(app, ses);
+        // (and whenever its chat isn't in front of the user, unless they stopped it themselves)
+        boolean unseen = !viewing.contains(ses) && !"stopped".equals(ses.outcome);
+        if ((ses.awake || ses.scheduledRun || away || unseen) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed) KeepAwake.notifyEnded(app, ses);
         ses.scheduledRun = false;
         ses.quietRun = false;
         ses.quietSaid = false;

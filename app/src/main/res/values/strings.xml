@@ -3917,4 +3917,6 @@
     <string name="persist_title">Insistent mode</string>
     <string name="persist_info">Tries other ways before saying it can\'t. Uses more of your quota.</string>
     <string name="persist_again">Trying another way (%1$d of %2$d)</string>
+    <string name="done_channel_name">Finished tasks</string>
+    <string name="tts_missing">This device has no working voice. Install a text-to-speech engine and pick it in Android settings.</string>
 </resources>
