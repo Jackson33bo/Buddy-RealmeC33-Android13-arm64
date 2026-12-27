@@ -337,6 +337,27 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             r.setOnClickListener(v -> startActivity(new Intent(this, SetupActivity.class).putExtra("page", id)));
             m.addView(r, full());
         }
+        m.addView(divider(), lineParams());
+        LinearLayout credentials = row(this);
+        credentials.setGravity(Gravity.CENTER_VERTICAL);
+        credentials.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 12), dp(this, 14));
+        credentials.setBackgroundResource(ripple(this, false));
+        FrameLayout credentialIcon = new FrameLayout(this);
+        credentialIcon.setBackground(rounded(this, CARD2, 12));
+        credentialIcon.addView(icon(this, R.drawable.ms_key, MUTED, 22),
+                new FrameLayout.LayoutParams(dp(this, 22), dp(this, 22), Gravity.CENTER));
+        credentials.addView(credentialIcon, new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
+        LinearLayout credentialText = column(this);
+        credentialText.setPaddingRelative(dp(this, 14), 0, dp(this, 8), 0);
+        credentialText.addView(title(this, "Cuentas y acceso", 16));
+        TextView credentialSub = text(this, "Contraseñas cifradas y autorrelleno controlado por Android", 13, MUTED);
+        credentialSub.setMaxLines(2);
+        credentialSub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        credentialText.addView(credentialSub);
+        credentials.addView(credentialText, weight1());
+        credentials.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
+        credentials.setOnClickListener(v -> startActivity(new Intent(this, CredentialsActivity.class)));
+        m.addView(credentials, full());
         addCard(m);
         footer();
     }
