@@ -85,43 +85,60 @@ fi
 python3 tools/zipalign.py "$OUT/unaligned.apk" "$OUT/aligned.apk"
 
 echo "6/6 Signing"
-# Never silently create a new release identity: Android updates require the original private key.
-KEY_ALIAS=${BUDDY_KEY_ALIAS:-buddy}
-if [ ! -f "$KEYSTORE" ] && [ -n "${BUDDY_KEYSTORE_BASE64:-}" ]; then
-  mkdir -p "$(dirname "$KEYSTORE")"
-  chmod 700 "$(dirname "$KEYSTORE")"
-  printf '%s' "$BUDDY_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
-  printf '%s' "${BUDDY_KEYSTORE_PASSWORD:?BUDDY_KEYSTORE_PASSWORD is required}" > "$(dirname "$KEYSTORE")/password"
-  chmod 600 "$KEYSTORE" "$(dirname "$KEYSTORE")/password"
-fi
-if [ ! -f "$KEYSTORE" ]; then
-  echo "ERROR: release keystore missing. Set KEYSTORE to the original .jks/.keystore or provide BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD." >&2
-  echo "Refusing to generate a different signing key: it would make this APK incompatible with installed Buddy." >&2
-  exit 1
-fi
-PASSFILE="$(dirname "$KEYSTORE")/password"
-if [ ! -f "$PASSFILE" ]; then
-  if [ -n "${BUDDY_KEYSTORE_PASSWORD:-}" ]; then
-    printf '%s' "$BUDDY_KEYSTORE_PASSWORD" > "$PASSFILE"
-    chmod 600 "$PASSFILE"
-  else
-    echo "ERROR: keystore password file missing and BUDDY_KEYSTORE_PASSWORD is unset." >&2
+# CI test APKs use a fresh, disposable identity and are never update-compatible with release installs.
+# Release builds still require the original private key and enforce the pinned certificate fingerprint.
+if [ "${BUDDY_CI_TEST_SIGNING:-0}" = "1" ]; then
+  KEYSTORE="$OUT/ci-test-signing.jks"
+  KEY_ALIAS=buddy-ci-test
+  PASSFILE="$OUT/ci-test-signing.password"
+  CI_TEST_PASS=$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')
+  printf '%s' "$CI_TEST_PASS" > "$PASSFILE"
+  chmod 600 "$PASSFILE"
+  keytool -genkeypair -noprompt -keystore "$KEYSTORE" -storepass "$CI_TEST_PASS" \
+    -keypass "$CI_TEST_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 \
+    -validity 3650 -dname "CN=Buddy CI Test Only"
+  chmod 600 "$KEYSTORE"
+  printf '%s\n' "CI TEST SIGNATURE ONLY: cannot update release-signed Buddy. Uninstall any existing Buddy before installing this test APK." > "$OUT/SIGNING-MODE.txt"
+else
+  KEY_ALIAS=${BUDDY_KEY_ALIAS:-buddy}
+  if [ ! -f "$KEYSTORE" ] && [ -n "${BUDDY_KEYSTORE_BASE64:-}" ]; then
+    mkdir -p "$(dirname "$KEYSTORE")"
+    chmod 700 "$(dirname "$KEYSTORE")"
+    printf '%s' "$BUDDY_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+    printf '%s' "${BUDDY_KEYSTORE_PASSWORD:?BUDDY_KEYSTORE_PASSWORD is required}" > "$(dirname "$KEYSTORE")/password"
+    chmod 600 "$KEYSTORE" "$(dirname "$KEYSTORE")/password"
+  fi
+  if [ ! -f "$KEYSTORE" ]; then
+    echo "ERROR: release keystore missing. Set KEYSTORE to the original .jks/.keystore or provide BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD." >&2
+    echo "Refusing to generate a different release key: it would make this APK incompatible with installed Buddy." >&2
     exit 1
   fi
+  PASSFILE="$(dirname "$KEYSTORE")/password"
+  if [ ! -f "$PASSFILE" ]; then
+    if [ -n "${BUDDY_KEYSTORE_PASSWORD:-}" ]; then
+      printf '%s' "$BUDDY_KEYSTORE_PASSWORD" > "$PASSFILE"
+      chmod 600 "$PASSFILE"
+    else
+      echo "ERROR: keystore password file missing and BUDDY_KEYSTORE_PASSWORD is unset." >&2
+      exit 1
+    fi
+  fi
+  printf '%s\n' "RELEASE SIGNATURE: certificate fingerprint is pinned for update compatibility." > "$OUT/SIGNING-MODE.txt"
 fi
 apksigner sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "file:$PASSFILE" \
   --out "$OUT/buddy-release.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/buddy-release.apk"
-# Pin the certificate used by the currently installed Buddy. A different valid key is still not update-compatible.
-EXPECTED_CERT_SHA256=${BUDDY_EXPECTED_CERT_SHA256:-58c232cb226fa107e7529ef2f830826be2e5416316e5bf653cb91eebcb1b9cd2}
-ACTUAL_CERT_SHA256=$(apksigner verify --print-certs "$OUT/buddy-release.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
-if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-  echo "ERROR: APK signing certificate does not match the installed Buddy certificate." >&2
-  echo "Expected: $EXPECTED_CERT_SHA256" >&2
-  echo "Actual:   ${ACTUAL_CERT_SHA256:-unavailable}" >&2
-  rm -f "$OUT/buddy-release.apk"
-  exit 1
+if [ "${BUDDY_CI_TEST_SIGNING:-0}" != "1" ]; then
+  EXPECTED_CERT_SHA256=${BUDDY_EXPECTED_CERT_SHA256:-58c232cb226fa107e7529ef2f830826be2e5416316e5bf653cb91eebcb1b9cd2}
+  ACTUAL_CERT_SHA256=$(apksigner verify --print-certs "$OUT/buddy-release.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
+  if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
+    echo "ERROR: APK signing certificate does not match the installed Buddy certificate." >&2
+    echo "Expected: $EXPECTED_CERT_SHA256" >&2
+    echo "Actual:   ${ACTUAL_CERT_SHA256:-unavailable}" >&2
+    rm -f "$OUT/buddy-release.apk"
+    exit 1
+  fi
 fi
 
 ls -l "$OUT/buddy-release.apk"
