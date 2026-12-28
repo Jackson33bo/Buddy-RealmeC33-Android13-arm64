@@ -31,6 +31,32 @@ final class CursorOverlay {
     /** On screen: the artwork's width, and the room around it for the glow and the click ring (dp). */
     private static final int WIDTH_DP = 35, PAD_DP = 14;
 
+    /** Where each hidden screen's agent last touched it (by chat), for its miniature. */
+    private static final java.util.Map<String, float[]> HIDDEN = new java.util.concurrent.ConcurrentHashMap<>();
+    private static Bitmap miniArt;
+
+    static void hiddenAt(String chat, float x, float y) {
+        if (chat != null) HIDDEN.put(chat, new float[]{x, y});
+    }
+
+    /** The miniature with the mouse where the agent last touched; screenWidth: the hidden screen's, in pixels. */
+    static Bitmap onMiniature(Bitmap picture, String chat, int screenWidth) {
+        float[] at = HIDDEN.get(chat);
+        if (at == null || screenWidth <= 0) return picture;
+        if (miniArt == null) {
+            byte[] bytes = Base64.decode(CURSOR_WEBP, Base64.DEFAULT);
+            miniArt = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        }
+        Bitmap out = picture.copy(Bitmap.Config.ARGB_8888, true);
+        if (out == null || miniArt == null) return picture;
+        float scale = out.getWidth() / (float) screenWidth;
+        float w = out.getWidth() * 0.14f, h = w * ART_H / ART_W; // (large enough to see on a small tile)
+        float left = at[0] * scale - w * APEX_X / ART_W, top = at[1] * scale - h * APEX_Y / ART_H;
+        new Canvas(out).drawBitmap(miniArt, null, new RectF(left, top, left + w, top + h),
+                new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG));
+        return out;
+    }
+
     private final Context ctx;
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());

@@ -1,3 +1,9 @@
+# Ratón en cada miniatura del equipo, 2.13.13 (28-12-2026)
+
+- En la pestaña **Pantallas** del equipo, cada miniatura muestra el ratón donde su agente tocó por última vez.
+- Los toques de agentes en segundo plano ya no sacan el ratón en tu pantalla.
+- Sin probar en el teléfono.
+
 # Memoria: datos sobre ti y atajos, 2.13.12 (28-12-2026)
 
 - **Datos sobre ti:** «recuerda que…» (o «apunta que…») lo guarda la app, y «olvida lo de…» lo borra. Buddy los tiene en cuenta en cada chat. No guarda contraseñas ni números largos. Solo cuenta tu mensaje: una web o pantalla no puede añadir datos.

@@ -110,10 +110,12 @@ final class TeamScreens {
                     byte[] jpg = Background.frame(app, id, w, 70);
                     final Bitmap b = jpg == null ? null : BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
                     if (b == null) return;
-                    PICS.put(id, b);
+                    final Bitmap shown = CursorOverlay.onMiniature(b, id,
+                            app.getResources().getDisplayMetrics().widthPixels);
+                    PICS.put(id, shown);
                     java.util.Set<ImageView> into = VIEWS.get(id);
                     // (only to pictures on the screen: a detached view keeps what's posted to it, and its frame, for good)
-                    if (into != null) for (ImageView v : into) if (v.isAttachedToWindow()) v.post(() -> v.setImageBitmap(b));
+                    if (into != null) for (ImageView v : into) if (v.isAttachedToWindow()) v.post(() -> v.setImageBitmap(shown));
                 } finally {
                     LOADING.remove(id);
                 }

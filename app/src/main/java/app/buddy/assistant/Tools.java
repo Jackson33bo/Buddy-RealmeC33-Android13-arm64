@@ -2836,7 +2836,8 @@ final class Tools {
         }
         if (n != null || hit != null) used((n != null ? n : hit).getPackageName());
         String label = Guard.buttonLabel(n != null ? n : hit);
-        svc.showCursor(x, y);
+        if (background()) CursorOverlay.hiddenAt(screenKey(), x, y); // on its own screen, not over the user's
+        else svc.showCursor(x, y);
         svc.showActivity(label == null ? svc.getString(R.string.activity_tapping_plain)
                 : svc.getString(R.string.activity_tapping, label), pictureKey());
         REC_NODE.set(n != null ? n : hit);
@@ -2847,7 +2848,7 @@ final class Tools {
         // a long press: just past the phone's own threshold (which follows the user's accessibility setting)
         boolean ok = gesture(p, longPress ? ViewConfiguration.getLongPressTimeout() + 150 : 40);
         if (ok && !longPress && a.optBoolean("double")) ok = gesture(p, 40);
-        if (ok) svc.pulseCursor();
+        if (ok && !background()) svc.pulseCursor();
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
