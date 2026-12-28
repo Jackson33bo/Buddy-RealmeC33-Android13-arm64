@@ -3584,4 +3584,8 @@
     <string name="hub_tool_account">Usando la cuenta de Buddy</string>
     <string name="account_apps">Apps permitidas</string>
     <string name="account_add_app">Añadir app</string>
+    <string name="memory_facts">Sobre ti</string>
+    <string name="memory_facts_empty">Di «recuerda que…» y aparecerá aquí.</string>
+    <string name="memory_shortcuts">Atajos aprendidos</string>
+    <string name="memory_tasks">Tareas anteriores</string>
 </resources>

@@ -791,6 +791,8 @@ final class ChatHub {
             ses.persistRefused = false;
             if (!sendingOwn) forAgent += Insist.RULES;
         }
+        // what the user asked to remember, and how this was done before (see MemoryLog.forAgent)
+        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += MemoryLog.forAgent(app, ses, text);
         // "abre YouTube": opened at once; the model is told, and thinks about the rest afterwards
         if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += openAtOnce(ses, text);
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)

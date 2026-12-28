@@ -114,16 +114,17 @@ final class Memory {
     }
 
     /** The user's next message in a chat says the answer before was wrong: noted on it. */
-    static synchronized void complaint(File f, String chat, String message) throws IOException {
-        if (!COMPLAINT.matcher(plain(message)).find()) return;
+    static synchronized boolean complaint(File f, String chat, String message) throws IOException {
+        if (!COMPLAINT.matcher(plain(message)).find()) return false;
         List<Entry> all = all(f);
         for (int i = all.size() - 1; i >= 0; i--) {
             Entry e = all.get(i);
             if (!e.chat.equals(chat)) continue;
             all.set(i, new Entry(e.at, e.chat, e.task, e.done, e.failed, e.reply, message, e.apps, e.versions));
             write(f, all);
-            return;
+            break;
         }
+        return true;
     }
 
     static synchronized void forgetChat(File f, String chat) throws IOException {

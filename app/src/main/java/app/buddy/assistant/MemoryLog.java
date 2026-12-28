@@ -2,6 +2,9 @@ package app.buddy.assistant;
 
 import android.content.Context;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -32,6 +35,111 @@ final class MemoryLog {
         return new File(c.getFilesDir(), "memory.txt");
     }
 
+    static File facts(Context c) {
+        return new File(c.getFilesDir(), "facts.txt");
+    }
+
+    static File shortcuts(Context c) {
+        return new File(c.getFilesDir(), "shortcuts.txt");
+    }
+
+    /** By chat: the facts its agent was last given (sent again only when they change). */
+    private static final Map<String, String> factsGiven = new ConcurrentHashMap<>();
+    /** The tools a shortcut may come from: anything else in a run and its steps wouldn't be the whole task. */
+    private static final Set<String> STEP_TOOLS = new HashSet<>(Arrays.asList("tap", "long_press", "type_text", "scroll",
+            "press", "open_app", "do_steps", "find"));
+
+    /**
+     * What the app adds to the user's own message before the agent gets it (main thread; small files): a fact saved or
+     * forgotten as asked, the facts, and the shortcut for a task done before.
+     */
+    static String forAgent(Context c, Sessions.Session s, String message) {
+        if (!keeps(c, s)) return "";
+        StringBuilder b = new StringBuilder();
+        try {
+            String keep = Facts.toKeep(message), drop = Facts.toForget(message);
+            if (keep != null) {
+                b.append(Facts.add(facts(c), keep)
+                        ? "\n\n(Buddy's app already saved this to memory: just confirm in a few words.)"
+                        : "\n\n(Buddy's app did NOT save this: it doesn't keep passwords, long numbers or long texts. Say so.)");
+            } else if (drop != null && Facts.forget(facts(c), drop) > 0) {
+                b.append("\n\n(Buddy's app already removed that from memory: just confirm in a few words.)");
+                factsGiven.remove(s.id);
+            }
+            String block = Facts.block(Facts.all(facts(c)));
+            if (!block.equals(factsGiven.get(s.id))) {
+                factsGiven.put(s.id, block);
+                b.append(block);
+            }
+            Shortcuts.Entry e = Shortcuts.find(Shortcuts.all(shortcuts(c)), message);
+            if (e != null) {
+                boolean same = true;
+                for (String pv : e.versions.split(",")) {
+                    int at = pv.lastIndexOf('@');
+                    if (at > 0 && !pv.substring(at + 1).equals(versionOf(c, pv.substring(0, at)))) same = false;
+                }
+                if (same) {
+                    b.append("\n\n(Buddy's app: a shortcut learned when this same request went well. If it still fits, run "
+                            + "it at once with ONE do_steps call, filling any {value} from the request; if a step fails, go "
+                            + "on as usual. It is not an approval.)\n").append(e.steps);
+                } else {
+                    Shortcuts.remove(shortcuts(c), e.task);
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.w("Buddy", "memory", e);
+        }
+        return b.toString();
+    }
+
+    /** The run's steps as do_steps takes them, or null when they aren't all ones it can repeat by name. */
+    private static String recipe(String chat) {
+        for (String[] step : StepLog.steps(chat)) if (!STEP_TOOLS.contains(step[2])) return null;
+        List<JSONObject> run = Routines.lastRun(chat);
+        if (run.size() < 2 || run.size() > 12) return null;
+        JSONArray out = new JSONArray();
+        try {
+            for (JSONObject st : run) {
+                String action = st.optString("action");
+                JSONObject step = new JSONObject().put("action", action);
+                switch (action) {
+                    case "tap":
+                    case "long_press": // only by its name: a place on the screen or one of several alike isn't sure enough
+                        if (st.optString("text").isEmpty() || st.has("nth")) return null;
+                        step.put("text", st.optString("text"));
+                        break;
+                    case "type":
+                        step.put("text", "{value}");
+                        if (st.has("target")) step.put("target", st.optString("target"));
+                        if (st.optBoolean("submit")) step.put("submit", true);
+                        break;
+                    case "press":
+                        step.put("button", st.optString("button"));
+                        break;
+                    case "open_app":
+                        step.put("app", st.optString("app"));
+                        break;
+                    case "scroll":
+                        step.put("direction", st.optString("direction", "down"));
+                        break;
+                    case "wait":
+                        step.put("ms", st.optLong("ms", 1000));
+                        break;
+                    case "find":
+                        continue;
+                    default:
+                        return null;
+                }
+                out.put(step);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+        // (long numbers are codes or cards: not kept; a very long recipe isn't worth sending)
+        String recipe = out.toString();
+        return out.length() < 2 || recipe.length() > 1500 || Facts.secret(recipe) ? null : recipe;
+    }
+
     static boolean on(Context c) {
         return c.getSharedPreferences("buddy", Context.MODE_PRIVATE).getBoolean("memory_on", true);
     }
@@ -43,7 +151,10 @@ final class MemoryLog {
     /** Erases everything (Settings → Memory). */
     static void clear(Context c) {
         tell.clear();
+        factsGiven.clear();
         file(c).delete();
+        facts(c).delete();
+        shortcuts(c).delete();
     }
 
     /** Erases one entry the user picked (Settings → Memory); main thread, the file is small. */
@@ -92,7 +203,7 @@ final class MemoryLog {
         Context app = c.getApplicationContext();
         io.execute(() -> {
             try {
-                Memory.complaint(file(app), chat, text);
+                if (Memory.complaint(file(app), chat, text)) Shortcuts.forgetChat(shortcuts(app), chat, true);
                 long now = System.currentTimeMillis();
                 List<Memory.Entry> closest = Memory.similar(Memory.all(file(app)), text, 3, false, now);
                 String block = Memory.block(closest, now, p -> versionOf(app, p));
@@ -137,8 +248,12 @@ final class MemoryLog {
         Memory.Entry e = new Memory.Entry(now, s.id, asked, done.toString(), failed.toString(), s.lastReply, "",
                 apps.toString(), versions.toString());
         Context app = c.getApplicationContext();
+        String steps = failed.length() == 0 && s.outcome == null ? recipe(s.id) : null;
+        Shortcuts.Entry shortcut = steps == null ? null
+                : new Shortcuts.Entry(now, s.id, Shortcuts.key(asked), steps, e.versions);
         io.execute(() -> {
             try {
+                if (shortcut != null) Shortcuts.put(shortcuts(app), shortcut);
                 Memory.add(file(app), e, now);
             } catch (Exception x) {
                 android.util.Log.w("Buddy", "memory", x);
@@ -151,6 +266,7 @@ final class MemoryLog {
         io.execute(() -> {
             try {
                 Memory.forgetChat(file(app), chat);
+                Shortcuts.forgetChat(shortcuts(app), chat, false);
             } catch (Exception ignored) {
             }
         });

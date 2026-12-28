@@ -61,7 +61,31 @@ public class MemoryActivity extends Screen {
         body.removeAllViews();
         note(R.string.memory_manage_info);
         List<Memory.Entry> all = Memory.all(MemoryLog.file(this));
-        if (all.isEmpty()) {
+        List<String> facts = Facts.all(MemoryLog.facts(this));
+        List<Shortcuts.Entry> shortcuts = Shortcuts.all(MemoryLog.shortcuts(this));
+        heading(R.string.memory_facts);
+        if (facts.isEmpty()) note(R.string.memory_facts_empty);
+        for (String f : facts) {
+            item(f, () -> confirmSheet(this, f, null, getString(R.string.memory_delete_one), true, true, () -> {
+                try {
+                    Facts.remove(MemoryLog.facts(this), f);
+                } catch (Exception ignored) {
+                }
+                render();
+            }));
+        }
+        if (!shortcuts.isEmpty()) heading(R.string.memory_shortcuts);
+        for (Shortcuts.Entry s : shortcuts) {
+            item(s.task, () -> confirmSheet(this, s.task, null, getString(R.string.memory_delete_one), true, true, () -> {
+                try {
+                    Shortcuts.remove(MemoryLog.shortcuts(this), s.task);
+                } catch (Exception ignored) {
+                }
+                render();
+            }));
+        }
+        if (!all.isEmpty()) heading(R.string.memory_tasks);
+        if (all.isEmpty() && facts.isEmpty() && shortcuts.isEmpty()) {
             note(R.string.memory_empty);
             return;
         }
@@ -88,6 +112,20 @@ public class MemoryActivity extends Screen {
         LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 48));
         ep.topMargin = dp(this, 16);
         body.addView(erase, ep);
+    }
+
+    private void heading(int res) {
+        TextView t = title(this, getString(res), 15);
+        t.setPaddingRelative(0, dp(this, 16), 0, dp(this, 4));
+        body.addView(t, full());
+    }
+
+    private void item(String label, Runnable tap) {
+        LinearLayout r = listRow(this);
+        r.setPaddingRelative(0, dp(this, 12), 0, dp(this, 12));
+        r.addView(text(this, label, 15, TEXT), weight1());
+        r.setOnClickListener(v -> tap.run());
+        body.addView(r, full());
     }
 
     private void note(int res) {

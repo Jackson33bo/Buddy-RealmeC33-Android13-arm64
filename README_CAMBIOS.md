@@ -1,3 +1,10 @@
+# Memoria: datos sobre ti y atajos, 2.13.12 (28-12-2026)
+
+- **Datos sobre ti:** «recuerda que…» (o «apunta que…») lo guarda la app, y «olvida lo de…» lo borra. Buddy los tiene en cuenta en cada chat. No guarda contraseñas ni números largos. Solo cuenta tu mensaje: una web o pantalla no puede añadir datos.
+- **Atajos aprendidos:** si una tarea de 2 a 12 pasos sale bien y vuelves a pedir exactamente lo mismo, el agente recibe los pasos para hacerlos de una vez. Se borran si dices que estuvo mal o la app se actualiza.
+- Se ven y borran en Ajustes → Memoria; van en la copia de seguridad. No en incógnito.
+- Probado en el ordenador; sin probar en el teléfono. Cuánto acelera, sin medir.
+
 # Cuenta propia de Buddy, 2.13.10 (27-12-2026)
 
 - **Ajustes → Cuenta de Buddy:** un correo creado solo para Buddy y la lista de webs que permites.

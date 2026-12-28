@@ -226,6 +226,15 @@ final class Routines {
         }
     }
 
+    /** A copy of the steps noted in the chat's run in progress (or just over). */
+    static List<JSONObject> lastRun(String chat) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return new ArrayList<>();
+        synchronized (runs) {
+            return runs.peekFirst() == null ? new ArrayList<>() : new ArrayList<>(runs.peekFirst());
+        }
+    }
+
     static void forget(String chat) {
         noted.remove(key(chat));
     }

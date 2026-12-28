@@ -3941,4 +3941,8 @@
     <string name="hub_tool_account">Using Buddy\'s account</string>
     <string name="account_apps">Allowed apps</string>
     <string name="account_add_app">Add app</string>
+    <string name="memory_facts">About you</string>
+    <string name="memory_facts_empty">Say “remember that…” and it shows up here.</string>
+    <string name="memory_shortcuts">Learned shortcuts</string>
+    <string name="memory_tasks">Past tasks</string>
 </resources>
