@@ -3589,4 +3589,18 @@
     <string name="memory_shortcuts">Atajos aprendidos</string>
     <string name="memory_tasks">Tareas anteriores</string>
     <string name="team_card_split">¿Reparto esta tarea entre %1$d agentes?\n\n%2$s</string>
+    <string name="island_listening">Escuchando…</string>
+    <string name="island_waiting">Te espera</string>
+    <string name="island_paused">En pausa</string>
+    <string name="island_working">Trabajando</string>
+    <string name="island_live">Conversación en vivo</string>
+    <string name="island_speaking">Hablando</string>
+    <string name="island_done">Listo</string>
+    <string name="island_failed">Falló</string>
+    <string name="island_stopped">Detenido</string>
+    <string name="island_dismiss">Cerrar</string>
+    <string name="island_open">Abrir Buddy</string>
+    <string name="island_progress">Pasos: %1$d · %2$s</string>
+    <string name="setup_island">Dynamic Island</string>
+    <string name="setup_island_info">Una píldora arriba de la pantalla mientras Buddy escucha, trabaja o habla. Tócala para ver Detener y Abrir Buddy.</string>
 </resources>

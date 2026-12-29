@@ -393,9 +393,13 @@ final class Voice {
 
     /** The listener, telling KeepAwake when the listening ends (with words or without). */
     private static Listener holdingScreen(final Listener l) {
+        heard = "";
+        heardLevel = 0;
+        pokeIsland();
         return new Listener() {
             @Override
             public void onPartial(String text) {
+                heard = text == null ? "" : text;
                 l.onPartial(text);
             }
 
@@ -403,16 +407,19 @@ final class Voice {
             public void onFinal(String text) {
                 l.onFinal(text);
                 screenHold();
+                pokeIsland();
             }
 
             @Override
             public void onEnd(String message) {
                 l.onEnd(message);
                 screenHold();
+                pokeIsland();
             }
 
             @Override
             public void onLevel(float level) {
+                heardLevel = level;
                 l.onLevel(level);
             }
 
@@ -421,6 +428,23 @@ final class Voice {
                 l.onStatus(status);
             }
         };
+    }
+
+    /** For the Dynamic Island: the words heard so far and how loud the microphone is (0..1). */
+    private static volatile String heard = "";
+    private static volatile float heardLevel;
+
+    static String heard() {
+        return heard;
+    }
+
+    static float heardLevel() {
+        return heardLevel;
+    }
+
+    private static void pokeIsland() {
+        BuddyService s = BuddyService.get();
+        if (s != null) s.pokeIsland();
     }
 
     /**
@@ -625,6 +649,7 @@ final class Voice {
                 .trim();
         if (clean.isEmpty()) return;
         SpeechPause.begin(c);
+        pokeIsland();
         if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
             final Context app = c.getApplicationContext();
             ElevenLabs.speak(app, clean, t -> { // the phone's voice if ElevenLabs' fails (its error shows)

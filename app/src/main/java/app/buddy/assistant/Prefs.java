@@ -452,6 +452,15 @@ final class Prefs {
         sp(c).edit().putInt("helper_version", v).apply();
     }
 
+    /** The Dynamic Island at the top of the screen while Buddy listens, works or speaks. */
+    static boolean island(Context c) {
+        return sp(c).getBoolean("island", true);
+    }
+
+    static void setIsland(Context c, boolean on) {
+        sp(c).edit().putBoolean("island", on).apply();
+    }
+
     /** Whether the floating bubble is shown. When off, it still appears for approval cards. */
     static boolean bubbleEnabled(Context c) {
         return sp(c).getBoolean("bubble", true);

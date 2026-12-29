@@ -3946,4 +3946,18 @@
     <string name="memory_shortcuts">Learned shortcuts</string>
     <string name="memory_tasks">Past tasks</string>
     <string name="team_card_split">Split this task between %1$d agents?\n\n%2$s</string>
+    <string name="island_listening">Listening…</string>
+    <string name="island_waiting">Waiting for you</string>
+    <string name="island_paused">Paused</string>
+    <string name="island_working">Working</string>
+    <string name="island_live">Live conversation</string>
+    <string name="island_speaking">Speaking</string>
+    <string name="island_done">Done</string>
+    <string name="island_failed">Failed</string>
+    <string name="island_stopped">Stopped</string>
+    <string name="island_dismiss">Dismiss</string>
+    <string name="island_open">Open Buddy</string>
+    <string name="island_progress">Steps: %1$d · %2$s</string>
+    <string name="setup_island">Dynamic Island</string>
+    <string name="setup_island_info">A pill at the top of the screen while Buddy listens, works or speaks. Tap it for Stop and Open Buddy.</string>
 </resources>

@@ -4499,7 +4499,13 @@ final class Tools {
     private JSONObject screenshotOnce() throws Exception {
         // Prefer MediaProjection (official screen-capture permission) when available.
         if (ScreenCapture.hasPermission() || ScreenCapture.ensureStarted(svc)) {
-            Bitmap full = ScreenCapture.captureBitmap();
+            Bitmap full;
+            svc.setIslandAside(true); // not part of what the agent sees
+            try {
+                full = ScreenCapture.captureBitmap();
+            } finally {
+                svc.setIslandAside(false);
+            }
             if (full != null) return picture(full);
         }
         svc.setBubblePassThrough(true);

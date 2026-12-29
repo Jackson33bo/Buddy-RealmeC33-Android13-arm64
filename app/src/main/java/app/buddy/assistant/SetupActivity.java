@@ -1746,6 +1746,13 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             if (svc != null) svc.applyBubbleSetting();
         }), full());
         ex.addView(divider(), lineParams());
+        ex.addView(switchRow(this, getString(R.string.setup_island), getString(R.string.setup_island_info),
+                Prefs.island(this), on -> {
+            Prefs.setIsland(this, on);
+            BuddyService svc = BuddyService.get();
+            if (svc != null) svc.pokeIsland();
+        }), full());
+        ex.addView(divider(), lineParams());
         // not over Buddy's own screens (issue #73); this screen is one of them, so the change shows at once
         ex.addView(switchRow(this, getString(R.string.setup_bubble_hide_in_app), getString(R.string.setup_bubble_hide_in_app_info),
                 Prefs.bubbleHideInApp(this), on -> {

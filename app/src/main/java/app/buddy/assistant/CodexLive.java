@@ -193,6 +193,7 @@ final class CodexLive {
         logStartNew();
         log("start: chat " + s.id);
         ses = s;
+        if (BuddyService.get() != null) BuddyService.get().pokeIsland();
         connected = sent = awaiting = audible = false;
         localMode = !SetupState.planSignedIn(c, "codex");
         started = lastActivity = SystemClock.elapsedRealtime();

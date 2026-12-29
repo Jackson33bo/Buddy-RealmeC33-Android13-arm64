@@ -64,6 +64,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     private AutoPause autoPause;
     private final KeepAwake keepAwake = new KeepAwake(this);
     private final WorkNotice workNotice = new WorkNotice(this);
+    /** The Dynamic Island at the top of the screen; made when the service connects. */
+    private DynamicIsland island;
 
     /** An outside session started or stopped working on the phone (main thread): the notification follows. */
     void outsideChanged() {
@@ -158,6 +160,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         mouse = new BuddyMouse(this, cursor);
         panel = new BuddyPanel(this, mouse);
         control = new ControlIndicator(this);
+        island = new DynamicIsland(this);
+        ChatHub.get(this).addListener(island);
+        island.poke();
         ChatHub.get(this).addListener(workNotice);
         workNotice.update(); // (clears one left by a process that was killed mid-run)
         bubble.show();
@@ -567,6 +572,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         keepAwake.remove();
         ChatHub.get(this).removeListener(workNotice);
         workNotice.remove();
+        if (island != null) {
+            ChatHub.get(this).removeListener(island);
+            island.remove();
+            island = null;
+        }
         if (marks != null) marks.clear();
         if (bubble != null) bubble.remove();
         if (control != null) control.end();
@@ -999,6 +1009,28 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         return paused;
     }
 
+    /** The island out of a screen capture's way, and back (tool thread); waits for the screen only if it was up. */
+    void setIslandAside(boolean on) {
+        final CountDownLatch done = new CountDownLatch(1);
+        final boolean[] wasUp = {false};
+        main.post(() -> {
+            wasUp[0] = island != null && island.setAside(on, null);
+            done.countDown();
+        });
+        try {
+            done.await(1, TimeUnit.SECONDS);
+            if (on && wasUp[0]) Thread.sleep(120);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Something the Dynamic Island shows may have changed (any thread). */
+    void pokeIsland() {
+        DynamicIsland i = island;
+        if (i != null) i.poke();
+    }
+
     /** An agent is using the phone's own screen (the control chip shows). */
     boolean controlActive() {
         return control != null && control.active();
@@ -1007,6 +1039,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     /** The control chip came or went (main thread): the notice for work off the screen goes or comes back. */
     void onControlChanged() {
         workNotice.update();
+        pokeIsland();
     }
 
     /** Pause (main thread): the agent's next phone action waits until resume, so the user can use the phone. */
@@ -1063,6 +1096,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (ses != null) hub.note(ses, Bubble.Kind.STEP, getString(note));
         if (bubble != null) bubble.onPauseChanged();
         workNotice.update();
+        pokeIsland();
         android.widget.Toast.makeText(this, toast, android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -1168,6 +1202,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         keepAwake.update();
         if (bubble != null) bubble.onPauseChanged();
         workNotice.update();
+        pokeIsland();
         Triggers.get(this).wake(); // rule runs wait while paused
     }
 
@@ -1272,6 +1307,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
                 inWay[0] = true;
             }
             bubble.setPassThrough(on);
+            if (island != null && island.setAside(on, stroke)) inWay[0] = true;
             marks.setPassThrough(on);
             done.countDown();
         });
