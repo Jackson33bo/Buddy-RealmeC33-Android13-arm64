@@ -671,10 +671,10 @@ final class Voice {
         phoneSpeak(c, clean);
     }
 
-    /** A waiting phrase, only if replies are read aloud and nothing else is being said or heard. Always the phone's
+    /** A waiting phrase, whether or not replies are read aloud, if nothing else is being said or heard. Always the phone's
      *  voice: it starts at once and spends no cloud voice credit, so it can't arrive late, over the reply. */
     static void filler(Context c, String text) {
-        if (!Prefs.speakReplies(c) || listening() || isSpeaking() || CodexLive.on()) return;
+        if (listening() || isSpeaking() || CodexLive.on()) return;
         SpeechPause.begin(c);
         phoneSpeak(c, text);
     }

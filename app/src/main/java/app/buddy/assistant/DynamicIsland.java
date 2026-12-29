@@ -38,7 +38,7 @@ final class DynamicIsland implements ChatHub.Listener {
     /** The pill's size is fixed: a window that changed size with its text would look like the app answering. */
     private static final int PILL_WIDTH_DP = 232, PILL_HEIGHT_DP = 36, PAD_DP = 8;
     private static final long TICK_MS = 250, IDLE_TICK_MS = 1000, GRACE_MS = 10_000, DONE_MS = 4_000, AUTO_COLLAPSE_MS = 12_000;
-    private static final long PHRASE_MS = 3_000, SPOKEN_PHRASE_MS = 6_000;
+    private static final long PHRASE_MS = 6_000;
 
     private final BuddyService svc;
     private final Handler main;
@@ -252,8 +252,8 @@ final class DynamicIsland implements ChatHub.Listener {
         String[] all = svc.getResources().getStringArray(R.array.island_thinking_phrases);
         if (all.length == 0) return "";
         long now = SystemClock.elapsedRealtime();
-        // heard phrases come further apart: every 3 seconds would be tiring to listen to
-        if (phrase < 0 || now - phraseSince >= (Prefs.speakReplies(svc) ? SPOKEN_PHRASE_MS : PHRASE_MS)) {
+        // they are heard: any closer together would be tiring to listen to
+        if (phrase < 0 || now - phraseSince >= PHRASE_MS) {
             phrase = (phrase + 1) % all.length;
             phraseSince = now;
             Voice.filler(svc, all[phrase]);
