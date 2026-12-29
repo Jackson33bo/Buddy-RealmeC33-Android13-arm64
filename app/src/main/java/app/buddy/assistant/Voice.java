@@ -648,6 +648,8 @@ final class Voice {
                 .replaceAll("https?://\\S+", link)
                 .trim();
         if (clean.isEmpty()) return;
+        // a waiting phrase still being said gives way to the reply (a cloud voice wouldn't cut it by itself)
+        if (tts != null) tts.stop();
         SpeechPause.begin(c);
         pokeIsland();
         if ("elevenlabs".equals(Prefs.speechEngine(c)) && ElevenLabs.signedIn(c)) {
@@ -667,6 +669,14 @@ final class Voice {
             return;
         }
         phoneSpeak(c, clean);
+    }
+
+    /** A waiting phrase, only if replies are read aloud and nothing else is being said or heard. Always the phone's
+     *  voice: it starts at once and spends no cloud voice credit, so it can't arrive late, over the reply. */
+    static void filler(Context c, String text) {
+        if (!Prefs.speakReplies(c) || listening() || isSpeaking() || CodexLive.on()) return;
+        SpeechPause.begin(c);
+        phoneSpeak(c, text);
     }
 
     private static void phoneSpeak(Context c, String clean) {
