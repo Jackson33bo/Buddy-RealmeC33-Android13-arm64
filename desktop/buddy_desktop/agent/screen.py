@@ -72,6 +72,69 @@ def active_window() -> tuple[str, str, int]:
     return app, title, pid
 
 
+def active_window_id() -> int:
+    try:
+        return int(run(["xdotool", "getactivewindow"]))
+    except (ScreenError, ValueError):
+        return 0
+
+
+def _pid(window: int) -> int:
+    try:
+        return int(run(["xdotool", "getwindowpid", str(window)]))
+    except (ScreenError, ValueError):
+        return 0
+
+
+def bring_to_front(window: int) -> int:
+    """Puts the window (or a dialog its app has in front) in front, or fails: never type into someone else's."""
+    front = active_window_id()
+    if front == window or front and _pid(front) and _pid(front) == _pid(window):
+        return front
+    run(["xdotool", "windowactivate", "--sync", str(window)])
+    time.sleep(0.2)
+    if active_window_id() != window:
+        raise ScreenError("Your window can't be brought to the front. Stop and say so.")
+    return window
+
+
+def wait_new_window(before: int, seconds: float = 8) -> int:
+    end = time.time() + seconds
+    while time.time() < end:
+        front = active_window_id()
+        if front and front != before:
+            return front
+        time.sleep(0.25)
+    return 0
+
+
+def _geometry(window: int) -> dict[str, int]:
+    out = run(["xdotool", "getwindowgeometry", "--shell", str(window)])
+    return {k: int(v) for k, v in (line.split("=", 1) for line in out.splitlines()) if v.lstrip("-").isdigit()}
+
+
+def inside(window: int, x: int, y: int) -> bool:
+    g = _geometry(window)
+    return g["X"] <= x < g["X"] + g["WIDTH"] and g["Y"] <= y < g["Y"] + g["HEIGHT"]
+
+
+def cell(number: int, total: int, width: int, height: int) -> tuple[int, int, int, int]:
+    """The piece of the screen of agent `number` (from 0): side by side, or a 2×2 grid for more than two."""
+    columns, rows = 2, 1 if total <= 2 else 2
+    w, h = width // columns, height // rows
+    return number % columns * w, number // columns * h, w, h
+
+
+def place(window: int, number: int, total: int) -> None:
+    try:
+        width, height = (int(v) for v in run(["xdotool", "getdisplaygeometry"]).split())
+        x, y, w, h = cell(number, total, width, height)
+        run(["xdotool", "windowsize", str(window), str(w), str(h - 40)])
+        run(["xdotool", "windowmove", str(window), str(x), str(y)])
+    except (ScreenError, ValueError):
+        pass  # a window manager that refuses: the windows just overlap
+
+
 def read_elements() -> list[Element]:
     """The visible, named or usable things of the window in front (empty when the app has no accessibility)."""
     try:

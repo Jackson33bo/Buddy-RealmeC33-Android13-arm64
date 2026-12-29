@@ -12,6 +12,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from .agent.runner import run_order
+from .agent.memory import Memory
 from .core.chat import chat_once
 from .core.config import APP_ID, CONFIG_PATH, Config
 from .core.history import HistoryStore
@@ -402,6 +403,24 @@ class BuddyWindow(Adw.ApplicationWindow):
             buf.set_text("")
             self._handle_do_command(text[4:].strip())
             return
+        if text.lower() in ("/memoria", "/memoria borrar"):
+            buf.set_text("")
+            memory = Memory()
+            if text.lower().endswith("borrar"):
+                memory.clear()
+                self._append_bubble("system", "Memoria borrada.", {"timestamp": time.time()})
+            else:
+                self._append_bubble("system", memory.show(), {"timestamp": time.time()})
+            self._scroll_to_bottom()
+            return
+        remembered = Memory().command(text)
+        if remembered:
+            buf.set_text("")
+            for role, said in (("user", text), ("assistant", remembered)):
+                self.history.add_message(self.current_conversation_id, role, said, {"timestamp": time.time()})
+                self._append_bubble(role, said, {"timestamp": time.time()})
+            self._scroll_to_bottom()
+            return
         if text.lower().startswith("/run "):
             cmd = text[5:].strip()
             buf.set_text("")
@@ -432,7 +451,8 @@ class BuddyWindow(Adw.ApplicationWindow):
             hist_for_model = history[:-1] if history and history[-1].get("role") == "user" and history[-1].get("content") == text else history
             reply = chat_once(
                 provider_config=provider,
-                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Buddy.")),
+                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Buddy."))
+                + "\n\n" + Memory().facts(),
                 history=hist_for_model,
                 user_text=text,
                 vision_memory=self.vision_memory,

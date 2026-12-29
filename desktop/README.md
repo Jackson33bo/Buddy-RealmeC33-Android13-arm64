@@ -4,6 +4,17 @@ Port de escritorio Linux del proyecto [Buddy Android](../README.md), manteniendo
 
 > **Estado:** versión inicial funcional (MVP de escritorio). No es un emulador Android ni una web app: es una aplicación GTK4/libadwaita nativa para Linux.
 
+## Memoria y agentes (fase 2)
+
+- **Sobre ti:** «recuerda que mi madre es Ana», «olvida lo de mi madre».
+- **Errores:** si una orden falla, o dices «eso está mal», no la repite igual.
+- **Atajos:** una orden que sale bien se aprende; la siguiente vez la hace en menos pasos.
+- **Ver o borrar:** `/memoria` y `/memoria borrar` en el chat; `buddy --memory` y `buddy --forget-all` en la terminal.
+  Todo se guarda en `~/.local/share/buddy/memory/`. No guarda contraseñas ni números largos.
+- **Agentes:** si la orden tiene partes independientes en aplicaciones distintas, pregunta «¿Divido la tarea?». Si dices
+  que sí, hasta 4 agentes trabajan a la vez, cada uno en su ventana (mitades o cuadrícula). El ratón es uno solo, así
+  que se turnan para actuar y piensan en paralelo. Necesita `zenity`.
+
 ## Órdenes: Buddy usa el ratón y el teclado (fase 1)
 
 Escribe `/do abre el editor de texto y escribe hola` en el chat, o desde una terminal:
