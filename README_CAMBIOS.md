@@ -1,3 +1,9 @@
+# Buddy pregunta antes de repartir una tarea, 2.13.14 (29-12-2026)
+
+- Sin configurar ningún equipo, pides una tarea; si tiene partes que pueden hacerse a la vez, Buddy puede proponer repartirla entre agentes. Sale una tarjeta con el plan y solo se reparte si dices que sí; si no, la hace un solo agente.
+- Que lo proponga depende del modelo; puedes pedírselo: «repártelo entre agentes». Los modelos pequeños del teléfono no reparten sin equipo.
+- Sin probar en el teléfono.
+
 # Ratón en cada miniatura del equipo, 2.13.13 (28-12-2026)
 
 - En la pestaña **Pantallas** del equipo, cada miniatura muestra el ratón donde su agente tocó por última vez.

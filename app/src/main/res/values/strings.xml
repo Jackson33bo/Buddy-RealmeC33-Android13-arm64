@@ -3945,4 +3945,5 @@
     <string name="memory_facts_empty">Say “remember that…” and it shows up here.</string>
     <string name="memory_shortcuts">Learned shortcuts</string>
     <string name="memory_tasks">Past tasks</string>
+    <string name="team_card_split">Split this task between %1$d agents?\n\n%2$s</string>
 </resources>

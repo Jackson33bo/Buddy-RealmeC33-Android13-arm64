@@ -343,7 +343,7 @@ final class Tools {
         t.put(tool("team",
                 "Work that splits into parts that can run at the same time (compare a price in three shops, gather "
                         + "facts from several sites or apps, write it and review it): add a member per part with add and "
-                        + "a message; they all work at once, each on a screen or browser tab of its own, which is much "
+                        + "a message (Buddy first shows the user that plan and asks: nothing is split until they say yes); they all work at once, each on a screen or browser tab of its own, which is much "
                         + "faster than doing the parts one after another yourself. In a chat without a team the first ones "
                         + "start one (the user sees it and can keep it or turn it off). A new member knows nothing of this "
                         + "conversation: give it everything it needs. Members are the chat's team, which you lead; each is "
