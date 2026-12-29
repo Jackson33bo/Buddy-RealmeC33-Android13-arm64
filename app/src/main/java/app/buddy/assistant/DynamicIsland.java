@@ -38,6 +38,7 @@ final class DynamicIsland implements ChatHub.Listener {
     /** The pill's size is fixed: a window that changed size with its text would look like the app answering. */
     private static final int PILL_WIDTH_DP = 232, PILL_HEIGHT_DP = 36, PAD_DP = 8;
     private static final long TICK_MS = 250, IDLE_TICK_MS = 1000, GRACE_MS = 10_000, DONE_MS = 4_000, AUTO_COLLAPSE_MS = 12_000;
+    private static final long PHRASE_MS = 3_000;
 
     private final BuddyService svc;
     private final Handler main;
@@ -55,6 +56,9 @@ final class DynamicIsland implements ChatHub.Listener {
     private boolean open, aside, asideHides, gone, posted;
 
     private State state = State.HIDDEN;
+    /** Which waiting phrase is up, and since when. */
+    private int phrase = -1;
+    private long phraseSince;
     /** The chat being worked on, kept for a moment after it ends so the island can say how it went. */
     private Sessions.Session tracked;
     private boolean trackedRunning;
@@ -204,9 +208,11 @@ final class DynamicIsland implements ChatHub.Listener {
                 break;
             case WORKING:
                 label = svc.getString(R.string.island_working);
-                line = step.isEmpty() ? label : step;
+                // while it only thinks there is nothing to report: phrases keep the person company
+                String wait = step.isEmpty() || step.equals(svc.getString(R.string.hub_thinking)) ? waitingPhrase() : "";
+                line = !wait.isEmpty() ? wait : step.isEmpty() ? label : step;
                 task = request(s);
-                detail = step;
+                detail = wait.isEmpty() ? step : wait;
                 break;
             case LIVE:
                 label = svc.getString(R.string.island_live);
@@ -227,6 +233,9 @@ final class DynamicIsland implements ChatHub.Listener {
                 break;
         }
         if (task.isEmpty()) task = label;
+        // two smaller lines while working, so a whole phrase fits in the pill
+        text.setMaxLines(state == State.WORKING ? 2 : 1);
+        text.setTextSize(state == State.WORKING ? 12 : 13);
         set(text, line);
         set(cardState, label);
         set(cardTask, task);
@@ -236,6 +245,18 @@ final class DynamicIsland implements ChatHub.Listener {
         boolean over = state == State.DONE || state == State.FAILED || state == State.STOPPED;
         set(primary, svc.getString(over ? R.string.island_dismiss : R.string.control_stop));
         primary.setTextColor(over ? 0xFFFFFFFF : 0xFFFF6961);
+    }
+
+    /** The next phrase every few seconds, in order; empty in languages that have none. */
+    private String waitingPhrase() {
+        String[] all = svc.getResources().getStringArray(R.array.island_thinking_phrases);
+        if (all.length == 0) return "";
+        long now = SystemClock.elapsedRealtime();
+        if (phrase < 0 || now - phraseSince >= PHRASE_MS) {
+            phrase = (phrase + 1) % all.length;
+            phraseSince = now;
+        }
+        return all[phrase % all.length];
     }
 
     /** What the user asked for: their last message in the chat. */
@@ -420,7 +441,7 @@ final class DynamicIsland implements ChatHub.Listener {
         return Math.min(svc.getResources().getDisplayMetrics().widthPixels - px(4), px(420 + 2 * PAD_DP));
     }
 
-    /** Just under the status bar and the camera, so it covers neither. */
+    /** A little under the status bar and the camera, so it covers neither. */
     private int top() {
         int top = 0;
         try {
@@ -428,7 +449,7 @@ final class DynamicIsland implements ChatHub.Listener {
                     WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout()).top;
         } catch (Exception ignored) {
         }
-        return (top > 0 ? top : px(24)) + px(10 - PAD_DP);
+        return (top > 0 ? top : px(24)) + px(4 - PAD_DP);
     }
 
     private void relayout() {

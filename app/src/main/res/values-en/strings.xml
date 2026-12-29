@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="island_thinking_phrases">
+        <item>Hmm, let me think...</item>
+        <item>Wait a moment.</item>
+        <item>OK, I\'m looking.</item>
+        <item>I\'ll tell you in a second.</item>
+        <item>Give me a sec.</item>
+        <item>Let\'s see what we can do.</item>
+        <item>I\'ll check it.</item>
+        <item>Let me take a look.</item>
+        <item>I\'m on it.</item>
+        <item>One moment while I review it.</item>
+        <item>I think I\'ve got it.</item>
+        <item>Let me see how to solve this.</item>
+        <item>Hang on, I\'m finishing up.</item>
+        <item>Let me search a little.</item>
+        <item>OK, let\'s do it.</item>
+        <item>I\'m going over that.</item>
+        <item>Getting it ready now.</item>
+        <item>Right, working on it.</item>
+        <item>Almost there.</item>
+        <item>Done, one more second.</item>
+        <item>I\'ll think this through.</item>
+        <item>Wait, I want to check something.</item>
+        <item>Let me look at it calmly.</item>
+        <item>OK, I think I know where to start.</item>
+        <item>Now I\'ll tell you what I found.</item>
+    </string-array>
+</resources>

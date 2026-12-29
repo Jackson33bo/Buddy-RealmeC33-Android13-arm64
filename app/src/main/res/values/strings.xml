@@ -3960,4 +3960,6 @@
     <string name="island_progress">Steps: %1$d · %2$s</string>
     <string name="setup_island">Dynamic Island</string>
     <string name="setup_island_info">A pill at the top of the screen while Buddy listens, works or speaks. Tap it for Stop and Open Buddy.</string>
+    <!-- languages without their own phrases keep showing "Thinking…" -->
+    <string-array name="island_thinking_phrases" />
 </resources>
