@@ -17,9 +17,10 @@ dependencies = [
 
 [project.scripts]
 buddy-desktop = "buddy_desktop.app:main"
+buddy = "buddy_desktop.agent.__main__:main"
 
 [tool.setuptools]
-packages = ["buddy_desktop", "buddy_desktop.core", "buddy_desktop.providers", "buddy_desktop.voice", "buddy_desktop.vision", "buddy_desktop.desktop_integration", "buddy_desktop.ui", "buddy_desktop.assets"]
+packages = ["buddy_desktop", "buddy_desktop.core", "buddy_desktop.providers", "buddy_desktop.voice", "buddy_desktop.vision", "buddy_desktop.desktop_integration", "buddy_desktop.ui", "buddy_desktop.assets", "buddy_desktop.agent"]
 
 [tool.setuptools.package-data]
 buddy_desktop = ["assets/*.css", "assets/*.svg", "assets/*.png"]

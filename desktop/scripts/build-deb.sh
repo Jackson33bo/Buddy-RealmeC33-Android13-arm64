@@ -43,7 +43,7 @@ Architecture: ${ARCH}
 Maintainer: Buddy contributors <noreply@example.com>
 Installed-Size: ${SIZE}
 Depends: python3 (>= 3.10), python3-gi, gir1.2-gtk-4.0, gir1.2-adw-1, python3-requests
-Recommends: python3-speechd, speech-dispatcher, alsa-utils, scrot, wmctrl, xdotool
+Recommends: python3-speechd, speech-dispatcher, alsa-utils, scrot, wmctrl, xdotool, gir1.2-atspi-2.0, at-spi2-core, x11-utils, imagemagick, zenity
 Description: Buddy Linux desktop assistant
  A Linux desktop port of Buddy with chat, configurable model providers,
  voice input/output hooks, screen capture with user authorization,

@@ -11,6 +11,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
+from .agent.runner import run_order
 from .core.chat import chat_once
 from .core.config import APP_ID, CONFIG_PATH, Config
 from .core.history import HistoryStore
@@ -397,6 +398,10 @@ class BuddyWindow(Adw.ApplicationWindow):
             buf.set_text("")
             self._handle_open_command(target)
             return
+        if text.lower().startswith("/do "):
+            buf.set_text("")
+            self._handle_do_command(text[4:].strip())
+            return
         if text.lower().startswith("/run "):
             cmd = text[5:].strip()
             buf.set_text("")
@@ -493,6 +498,35 @@ class BuddyWindow(Adw.ApplicationWindow):
         if not cmd:
             return
         self._do_confirmed_action("Open app/command?", f"Buddy will launch:\n{cmd}", lambda: open_app(cmd))
+
+    def _handle_do_command(self, order: str) -> None:
+        """An order Buddy carries out itself with the mouse and keyboard (see agent/)."""
+        meta = {"timestamp": time.time()}
+        self.history.add_message(self.current_conversation_id, "user", "/do " + order, meta)
+        self._append_bubble("user", "/do " + order, meta)
+        self.busy = True
+        self.set_status("Buddy is working…")
+        conversation = self.current_conversation_id
+
+        def work():
+            try:
+                reply = run_order(order)
+            except Exception as e:
+                GLib.idle_add(self._on_error, f"Agent error: {e}")
+                return
+
+            def done():
+                self.history.add_message(conversation, "assistant", reply, {"timestamp": time.time()})
+                if conversation == self.current_conversation_id:
+                    self._append_bubble("assistant", reply, {"timestamp": time.time()})
+                    self._scroll_to_bottom()
+                self.set_status("Ready.")
+                self.busy = False
+                return False
+
+            GLib.idle_add(done)
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _handle_run_command(self, cmd: str) -> None:
         if not bool(self.config.get("desktop", "allow_run_commands", default=False)):

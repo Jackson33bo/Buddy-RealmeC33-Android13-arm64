@@ -4,6 +4,23 @@ Port de escritorio Linux del proyecto [Buddy Android](../README.md), manteniendo
 
 > **Estado:** versión inicial funcional (MVP de escritorio). No es un emulador Android ni una web app: es una aplicación GTK4/libadwaita nativa para Linux.
 
+## Órdenes: Buddy usa el ratón y el teclado (fase 1)
+
+Escribe `/do abre el editor de texto y escribe hola` en el chat, o desde una terminal:
+
+```bash
+cd desktop
+sudo apt install python3-gi gir1.2-atspi-2.0 at-spi2-core xdotool x11-utils imagemagick zenity
+npm i -g opencode-ai          # el cerebro
+./scripts/buddy "abre el editor de texto y escribe hola"
+./scripts/buddy -m opencode/big-pickle "…"   # otro modelo (ver: opencode models)
+```
+
+- Solo en sesión **X11** (no Wayland todavía). Firefox y Chrome pueden no mostrar sus elementos a la accesibilidad; entonces Buddy usa capturas, y eso pide un modelo que admita imágenes.
+- El agente solo tiene las herramientas de Buddy: ni terminal ni archivos.
+- Pide permiso (ventana de zenity) antes de pulsar enviar, borrar, comprar, instalar…, de pulsar Intro en chats y de escribir en una terminal. No escribe contraseñas. No cubre todo: un clic sin nombre en una captura no se puede comprobar. No lo dejes solo con cosas delicadas. Se para con Ctrl+C.
+- Probado: las herramientas en una pantalla X11 virtual con una app GTK de prueba, y la conexión con OpenCode 1.19. **Sin probar** con un modelo real ni en un escritorio real.
+
 ## Qué incluye
 
 - **Ventana de escritorio + modo flotante** (ventana compacta always-on-top best-effort).
