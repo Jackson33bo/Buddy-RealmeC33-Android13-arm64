@@ -40,6 +40,9 @@ final class LiveOrder {
         return new HashSet<>(Arrays.asList(s.split(" ")));
     }
 
+    /** Where the pointer is. */
+    static final Set<String> HERE = set("aqui ahi alli here there");
+
     private static final Set<String> OPENS = set("abre abreme abrir open launch"),
             ENTERS = set("entra entrar metete pulsa pulsame toca tocame dale selecciona elige tap press select"),
             TYPES = set("escribe escribeme teclea type"),
@@ -112,7 +115,9 @@ final class LiveOrder {
         } else if (OPENS.contains(verb) || ENTERS.contains(verb)) {
             String what = target(w, i + 1, last);
             if (what.isEmpty() || !whole || end == n && OPENENDED.contains(w[last - 1])) return null;
-            if (!POINTS.contains(what.split(" ")[0])) {
+            // ("here" is where the user has put Buddy's pointer, if they have: see Tools.tapHeard)
+            if (HERE.contains(what) && ENTERS.contains(verb)) o = new LiveOrder(Kind.TAP, what, end);
+            else if (!POINTS.contains(what.split(" ")[0])) {
                 String app = OPENS.contains(verb) ? app(what, apps) : null;
                 o = app != null ? new LiveOrder(Kind.OPEN, app, end) : new LiveOrder(Kind.TAP, what, end);
             }

@@ -165,6 +165,16 @@ Ante una tarea parecida se la enseña al modelo: los fallos valen 30 días y dej
 entradas de más de 180 días se borran. La búsqueda entiende plurales y acentos. Ajustes → Memoria permite ver y borrar
 entrada por entrada, o borrarlo todo. Sin probar en el teléfono.
 
+## Visión: lo que dices se busca también en la imagen
+
+- **Por el nombre, aunque la app no lo diga** (`Sight.java`, `Tools.tapHeard`): si Android no da el nombre, Buddy lee la
+  pantalla y toca ahí. Aguanta los fallos de lectura ("Tra bajo", "Iuego").
+- **Por el sitio o el color**: "el segundo", "el último chat", "arriba a la derecha", "el botón rojo", "el segundo comprar".
+  "Aquí" es donde acabas de poner el puntero. Si hay más de uno que encaja, no toca ninguno y le pregunta al modelo.
+- **Comprar, enviar, borrar…** en un botón que solo está dibujado pide permiso igual que los demás.
+- **Más rápido** (`native/vision/vision.cpp`): las filas con icono y dos textos ya no se leen una a una otra vez. Una pantalla de
+  ajustes de 720×1600 pasó de 8,4 s a 0,4 s en el ordenador de pruebas.
+
 ## Interfaz de cristal líquido
 
 Toda la interfaz (inicio, chat, ajustes, hojas, burbuja, menú circular) usa `Glass.java`: paneles transparentes con luz

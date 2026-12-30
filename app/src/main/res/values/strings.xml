@@ -834,9 +834,10 @@
     <string name="setup_voice_ahead">Prepare the answer while I\'m talking</string>
     <string name="setup_voice_ahead_info">At each short pause Buddy sends your words so far to the model, so the answer is on its way when you finish. It shows and does nothing until you do. Up to %1$d tries per message, and the ones thrown away also count on your key; your words may reach the model even if you then cancel. Only without Linux, with a service\'s key.</string>
     <string name="setup_voice_control">Do each order as I say it</string>
-    <string name="setup_voice_control_info">When you talk to the bubble, Buddy keeps listening and does each thing at once, with no model: \"open WhatsApp… go into Ana… type I\'m on my way… scroll down… back\". For anything else, or what it can\'t find on the screen, it asks the model. Say \"that\'s all\", tap the bubble or stay quiet for 8 seconds to end. Approvals and App permissions apply the same.</string>
+    <string name="setup_voice_control_info">When you talk to the bubble, Buddy keeps listening and does each thing at once, with no model: \"open WhatsApp… go into Ana… type I\'m on my way… scroll down… back\". A place or a colour will do too: \"tap the second one\", \"the one at the top right\", \"the red button\"; and what an app only draws, as games do, it reads on the screen. For anything else, or what it can\'t find on the screen, it asks the model. Say \"that\'s all\", tap the bubble or stay quiet for 8 seconds to end. Approvals and App permissions apply the same.</string>
     <string name="voice_control_listening">Tell me what to do, one thing after another</string>
     <string name="voice_control_refused">Not done: Buddy or you said no to that step.</string>
+    <string name="local_tapped_here">where the pointer is</string>
     <string name="local_tapped">Tapped %1$s.</string>
     <string name="local_typed">Typed: %1$s</string>
     <string name="voice_check">Check the microphone and the voice</string>

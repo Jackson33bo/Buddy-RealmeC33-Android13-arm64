@@ -289,6 +289,32 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -q "voice order TYPE done"
   check $? "text said aloud is typed"
   logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info typing: /"
+  # things said by their place, and on a screen painted as a game's: by what is read in a picture, by colour, by place
+  adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 2500 --es say x --es talk "'open Settings|tap the second one|go back'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "voice order TAP done"
+  check $? "the second of a list is tapped by saying so"
+  logs | grep -E "voice order|BuddyVoiceControl|BuddyPerf.*looked|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info place: /"
+  adb install -r "$(dirname "$APK")/drawn.apk" >/dev/null
+  adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|tap play|tap the red button|tap the last one|tap buy'" >/dev/null
+  await "BuddyDrawn.*pressed Exit" 40
+  logs | grep -q "BuddyDrawn.*pressed PLAY"
+  check $? "a button that is only a picture is tapped by its name"
+  logs | grep -q "BuddyDrawn.*pressed Settings"
+  check $? "a button is tapped by its colour"
+  logs | grep -q "BuddyDrawn.*pressed Exit"
+  check $? "a painted button is tapped by its place"
+  await "BuddyPerf.*looked for a spoken target.*seen" 5; sleep 6
+  shot 11-buy-card
+  ! logs | grep -q "BuddyDrawn.*pressed Buy"
+  check $? "a painted Buy waits for the user's approval"
+  await "BuddyEye.*check done" 60
+  ! logs | grep -q "BuddyDrawn.*pressed Buy"
+  check $? "and isn't pressed without it"
+  logs | grep -E "BuddyDrawn|voice order|BuddyVoiceControl|BuddyPerf.*looked|BuddyVision|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info drawn: /"
+  adb shell am force-stop app.buddy.drawn
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one

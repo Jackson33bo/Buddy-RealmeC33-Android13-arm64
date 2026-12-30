@@ -57,4 +57,22 @@ for dark in (False, True):
     check(label + ": outlined button", at("button", "Cancelar", 360, 785))
     check(label + ": icons", at("icon", "", 75, 275) and at("icon", "", 75, 388))
 
+# rows with a round icon and two texts, as a phone's settings: read once, not row by row again
+im = Image.new("RGB", (720, 1600), (242, 242, 247))
+d = ImageDraw.Draw(im)
+for i, name in enumerate(["Conexiones", "Bluetooth", "Pantalla", "Sonido", "Privacidad", "Aplicaciones", "Seguridad", "Sistema"]):
+    y = 200 + i * 155
+    d.rounded_rectangle((24, y, 696, y + 140), 26, fill=(255, 255, 255))
+    d.ellipse((50, y + 40, 110, y + 100), fill=(10, 132, 255))
+    d.text((140, y + 30), name, font=ImageFont.truetype(FONT, 32), fill=(20, 20, 20))
+    d.text((140, y + 80), "Activado", font=ImageFont.truetype(FONT, 24), fill=(120, 120, 125))
+path = f"{out}/rows.{os.environ.get('IMG_EXT', 'png')}"
+im.save(path)
+r = subprocess.run([binary, tessdata, path], capture_output=True, text=True)
+els = json.loads(r.stdout)["elements"]
+print("rows", r.stderr.strip(), [e["text"] for e in els if e["text"]])
+check("rows: all named", all(any(n in e["text"] for e in els) for n in ("Conexiones", "Bluetooth", "Sonido", "Privacidad", "Sistema")))
+if r.stderr.strip().endswith(" ms"):  # (the self-test on ARM doesn't say)
+    check("rows: quick", int(r.stderr.split()[0]) < 1200)
+
 sys.exit(1 if failures else 0)

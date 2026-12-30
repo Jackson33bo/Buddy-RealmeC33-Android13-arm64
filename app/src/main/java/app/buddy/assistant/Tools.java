@@ -1973,35 +1973,189 @@ final class Tools {
 
     /**
      * The user said what to tap (see VoiceControl): the one thing on the screen that says it, without regard to case or
-     * accents; waited for a moment, as the order before may still be bringing it in. The tap itself is the tool's, with
-     * all its checks. null: nothing says it, or several do.
+     * accents, or that is where they say or of that colour (see Sight); waited for a moment, as the order before may
+     * still be bringing it in. What the apps' own elements don't name is looked for in a picture. The tap itself is
+     * the tool's, with all its checks. null: nothing fits, or several do.
      */
     String tapHeard(List<String> names) throws Exception {
         DISPLAY.remove();
         USER_SCREEN.remove();
         svc.watchUi();
+        if (LiveOrder.HERE.contains(names.get(0))) {
+            BuddyMouse m = svc.mouse();
+            return m == null || !m.pointing() ? null : tapAt(m.x(), m.y(), svc.getString(R.string.local_tapped_here));
+        }
         ready();
+        Sight.Want want = Sight.Want.of(names.get(0));
         Rect last = null;
-        for (long end = android.os.SystemClock.elapsedRealtime() + (justOpened ? 4000 : 2500); ; ) {
+        long start = android.os.SystemClock.elapsedRealtime(), end = start + (justOpened ? 4000 : 2500);
+        int looks = 0;
+        for (long lookAt = start + (justOpened ? 1200 : 400); ; ) {
             long mark = svc.ui.mark();
-            AccessibilityNodeInfo n = heard(names);
+            boolean[] several = {false};
+            AccessibilityNodeInfo n = heard(names, several, want.nameless());
             Rect r = n == null ? null : new Rect();
-            if (n != null) n.getBoundsInScreen(r);
+            String label = null;
+            if (n != null) {
+                n.getBoundsInScreen(r);
+                label = Guard.buttonLabel(n);
+            } else if (want.placed() && want.colour == 0) {
+                Sight.Thing t = placed(want, null);
+                if (t != null) {
+                    r = new Rect(t.x, t.y, t.x + t.w, t.y + t.h);
+                    label = t.label.isEmpty() ? null : t.label;
+                }
+            }
             if (r != null && !r.isEmpty() && r.equals(last)) { // (in the same place twice: not sliding in or out)
-                String label = Guard.buttonLabel(n);
-                JSONObject a = quick("tap", new JSONObject().put("x", r.centerX()).put("y", r.centerY()));
-                String said = Direct.words(a);
-                if (!said.startsWith("Tapped") && !said.startsWith("Clicked")) throw new VoiceControl.Refusal(said);
-                return svc.getString(R.string.local_tapped, label == null ? names.get(names.size() - 1) : clip(label));
+                return tapAt(r.centerX(), r.centerY(), label == null ? names.get(names.size() - 1) : clip(label));
             }
             last = r;
-            if (android.os.SystemClock.elapsedRealtime() >= end || svc.controlRevoked() != null) return null;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (svc.controlRevoked() != null) return null;
+            // (two that say it: a picture has them too, and may miss one)
+            if (r == null && !several[0] && looks < 2 && now >= lookAt && mayScan() && Prefs.visionOcr(svc)) {
+                looks++;
+                int front = frontWindow();
+                Sight.Thing t = seen(want, names);
+                android.util.Log.i("BuddyPerf", "looked for a spoken target in " + (android.os.SystemClock.elapsedRealtime() - now)
+                        + " ms: " + (t == null ? "not seen" : "seen"));
+                if (t != null && front == frontWindow() && svc.controlRevoked() == null) {
+                    String no = guardSeen(t);
+                    if (no != null) throw new VoiceControl.Refusal(no);
+                    return tapAt(t.cx(), t.cy(), t.label.isEmpty() ? names.get(names.size() - 1) : clip(t.label));
+                }
+                lookAt = android.os.SystemClock.elapsedRealtime() + 600; // (once more if there is time: it may have been coming)
+                continue;
+            }
+            if (now >= end) return null;
             if (r != null) Thread.sleep(50);
             else svc.ui.awaitAfter(mark, 150);
         }
     }
 
-    private AccessibilityNodeInfo heard(List<String> names) {
+    private String tapAt(int x, int y, String what) throws Exception {
+        String said = Direct.words(quick("tap", new JSONObject().put("x", x).put("y", y)));
+        if (!said.startsWith("Tapped") && !said.startsWith("Clicked")) throw new VoiceControl.Refusal(said);
+        return svc.getString(R.string.local_tapped, what);
+    }
+
+    /** What is meant, in a picture of the screen: texts and buttons as Buddy Vision reads them, and colours. */
+    private Sight.Thing seen(Sight.Want want, List<String> names) {
+        Bitmap shot = null;
+        try {
+            shot = ScreenEye.capture(svc);
+            if (shot == null) return null;
+            Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+            final float sx = (float) screen.width() / shot.getWidth(), sy = (float) screen.height() / shot.getHeight();
+            final Bitmap picture = shot;
+            Sight.Colours colours = (t, colour) -> {
+                int is = 0, all = 0;
+                for (int i = 1; i < 16; i++) {
+                    for (int k = 1; k < 16; k++) {
+                        int x = Math.round((t.x + t.w * i / 16f) / sx), y = Math.round((t.y + t.h * k / 16f) / sy);
+                        if (x < 0 || y < 0 || x >= picture.getWidth() || y >= picture.getHeight()) continue;
+                        all++;
+                        if (Sight.colour(picture.getPixel(x, y)) == colour) is++;
+                    }
+                }
+                return all == 0 ? 0 : (float) is / all;
+            };
+            if (want.colour != 0) { // (the apps' own buttons, where they have them: no reading needed)
+                Sight.Thing t = placed(want, colours);
+                if (t != null) return t;
+            }
+            boolean drawn = drawnScreen();
+            if (want.name.isEmpty() && !drawn) return null;
+            BuddyVision.Result r = BuddyVision.analyze(svc, shot, true);
+            if (r.error != null) return null;
+            List<Sight.Thing> texts = new ArrayList<>(), buttons = new ArrayList<>(), marks = new ArrayList<>();
+            for (BuddyVision.Item i : r.items) {
+                Sight.Thing t = new Sight.Thing(i.text, Math.round(i.x * sx), Math.round(i.y * sy), Math.round(i.w * sx), Math.round(i.h * sy));
+                if ("button".equals(i.type)) buttons.add(t);
+                if ("icon".equals(i.type)) marks.add(t);
+                else texts.add(t);
+            }
+            Sight.Thing named = Sight.named(texts, names, want.nameless());
+            if (named != null || !want.placed()) return named;
+            marks.addAll(buttons);
+            return Sight.placed(want.name.isEmpty() ? marks : texts, buttons, want, screen.width(), screen.height(), colours);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "looking for a spoken target", e);
+            return null;
+        } finally {
+            if (shot != null) shot.recycle();
+        }
+    }
+
+    /** The one of the apps' own elements that is in the place, or of the colour, said. */
+    private Sight.Thing placed(Sight.Want want, Sight.Colours colours) {
+        Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        List<Sight.Thing> all = new ArrayList<>();
+        AccessibilityNodeInfo[] list = {null};
+        long[] size = {0};
+        for (AccessibilityWindowInfo w : windows()) {
+            // (the phone's own bars have Back and Home, which aren't "the one at the bottom")
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
+            pressable(root, all, list, size, (long) screen.width() * screen.height() / 3, 0);
+        }
+        List<Sight.Thing> items = null;
+        if (list[0] != null && want.nth != 0 && want.name.isEmpty()) {
+            items = new ArrayList<>();
+            Rect in = new Rect();
+            list[0].getBoundsInScreen(in);
+            for (int i = 0; i < list[0].getChildCount(); i++) {
+                List<Sight.Thing> of = new ArrayList<>();
+                pressable(list[0].getChild(i), of, new AccessibilityNodeInfo[1], new long[1], Long.MAX_VALUE, 0);
+                Sight.Thing big = null;
+                for (Sight.Thing t : of) if (big == null || (long) t.w * t.h > (long) big.w * big.h) big = t;
+                if (big != null && in.contains(big.cx(), big.cy())) items.add(big);
+            }
+        }
+        return Sight.placed(all, items, want, screen.width(), screen.height(), colours);
+    }
+
+    /** What can be pressed on the screen, no larger than max; and its largest list. */
+    private void pressable(AccessibilityNodeInfo n, List<Sight.Thing> out, AccessibilityNodeInfo[] list, long[] size, long max, int depth) {
+        if (n == null || depth > 80 || out.size() > 300 || !n.isVisibleToUser()) return;
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        long area = (long) r.width() * r.height();
+        if ((n.getCollectionInfo() != null || n.isScrollable()) && n.getChildCount() > 1 && area > size[0]) {
+            list[0] = n;
+            size[0] = area;
+        }
+        if ((n.isClickable() || n.isEditable()) && !r.isEmpty() && area <= max && !Guard.offLimits(svc, n)) {
+            CharSequence label = n.isPassword() ? null : markLabel(n, new int[]{12});
+            out.add(new Sight.Thing(label == null ? "" : label.toString(), r.left, r.top, r.width(), r.height()));
+        }
+        for (int i = 0; i < n.getChildCount(); i++) pressable(n.getChild(i), out, list, size, max, depth + 1);
+    }
+
+    /**
+     * A button only the picture names ("Comprar" in a game) is asked about as one an app names: the tap's own check
+     * sees no word there. null: go ahead.
+     */
+    private String guardSeen(Sight.Thing t) throws InterruptedException {
+        AccessibilityNodeInfo hit = Guard.nodeAt(windows(), t.cx(), t.cy());
+        if (hit != null && (Guard.offLimits(svc, hit) || Guard.riskyLabel(hit) != null)) return null; // (the tap's check says)
+        String pkg = hit == null ? frontPkg() : str(hit.getPackageName()), label = t.label;
+        if (label.isEmpty() || "trust".equals(mode(pkg)) || Guard.listed(svc, "allow", label, pkg)) return null;
+        if (!Guard.listed(svc, "ask", label, pkg) && !(Prefs.guardBuiltin(svc) && Guard.riskyText(label) != null)) return null;
+        boolean send = Guard.sendsText(label);
+        int front = frontWindow();
+        String no = guardAction("Tap “" + label + "”", in -> tapCard(label, in), null, send, false, !send);
+        if (no != null) return no;
+        Thread.sleep(300); // (the card closes first)
+        return front == frontWindow() ? null : "Not tapped: the screen changed while Buddy was asking.";
+    }
+
+    /** several: set when more than one thing says it. exact: only what says just that. */
+    private AccessibilityNodeInfo heard(List<String> names, boolean[] several, boolean exact) {
         List<AccessibilityNodeInfo> all = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
@@ -2009,7 +2163,7 @@ final class Tools {
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
             labelled(root, all, 0);
         }
-        for (int whole = 1; whole >= 0; whole--) { // (says just that, before says that among other things)
+        for (int whole = 1; whole >= (exact ? 1 : 0); whole--) { // (says just that, before says that among other things)
             for (String said : names) {
                 String name = LiveOrder.loose(said);
                 if (name.isEmpty()) continue;
@@ -2033,7 +2187,10 @@ final class Tools {
                     places.putIfAbsent(r.toShortString(), n);
                 }
                 if (places.size() == 1) return places.values().iterator().next();
-                if (places.size() > 1) return null;
+                if (places.size() > 1) {
+                    several[0] = true;
+                    return null;
+                }
             }
         }
         return null;

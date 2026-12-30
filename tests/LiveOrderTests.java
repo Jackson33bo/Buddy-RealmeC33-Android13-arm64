@@ -44,7 +44,10 @@ public final class LiveOrderTests {
         is("back, then open", spoken("vuelve abre YouTube"), "LOCAL atras@-1; OPEN YouTube@1");
         is("back with no verb", spoken("entra en Ana atrás baja"), "TAP ana@-1; LOCAL atras@0; SCROLL down@1");
         is("go back", spoken("tap notifications go back scroll down"), "TAP notifications@-2; LOCAL go back@-1; SCROLL down@1");
-        is("here: the model looks", spoken("entra aquí"), "MODEL entra aquí@3");
+        is("here: at the pointer", spoken("pulsa aquí"), "TAP aqui@1");
+        is("this: the model looks", spoken("entra en este"), "MODEL entra en este@3");
+        is("by its place", spoken("pulsa el segundo y luego baja"), "TAP el segundo@0; SCROLL down@1");
+        is("by its colour", spoken("dale al botón rojo de abajo"), "TAP boton rojo de abajo@1");
         is("a task for the model", spoken("manda un mensaje a Ana y dile que abra la puerta"), "MODEL manda un mensaje a Ana y dile que abra la puerta@3");
         is("open, then a task", spoken("abre WhatsApp y dile a Ana que llego tarde"), "OPEN WhatsApp@-5; MODEL dile a Ana que llego tarde@3");
         is("a question", spoken("qué tiempo hace en Madrid"), "MODEL qué tiempo hace en Madrid@3");

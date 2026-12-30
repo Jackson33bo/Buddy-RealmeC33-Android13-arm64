@@ -247,7 +247,7 @@ final class ScreenEye {
             String want = what.toLowerCase(Locale.ROOT).trim();
             BuddyVision.Result r = BuddyVision.analyze(svc, shot, true);
             for (BuddyVision.Item i : r.items) {
-                if (!i.text.isEmpty() && i.text.toLowerCase(Locale.ROOT).contains(want)) {
+                if (!i.text.isEmpty() && (i.text.toLowerCase(Locale.ROOT).contains(want) || Sight.says(i.text, what) > 0)) {
                     found.add("\"" + Untrusted.line(i.text) + "\" (OCR) at " + Math.round(i.cx() * sx) + "," + Math.round(i.cy() * sy));
                     if (found.size() >= 4) break;
                 }
