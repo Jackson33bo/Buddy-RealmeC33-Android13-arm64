@@ -808,7 +808,7 @@ final class ChatHub {
             String did = doneHere.get(ses.id);
             if (did != null) more += didNote(did);
             String effort = ses.effort.isEmpty() && QuickOpen.simple(text) && hasLowEffort(ses) ? "low" : ses.effort;
-            return Direct.prepare(app, ses, ref, liteHistory(ses, ses.messages.size(), null) + text + more, effort);
+            return Direct.prepare(app, ses, ref, text, liteHistory(ses, ses.messages.size(), null) + text + more, effort);
         } catch (RuntimeException e) {
             android.util.Log.w("BuddyAhead", e);
             return false;

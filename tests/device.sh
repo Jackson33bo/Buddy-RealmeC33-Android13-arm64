@@ -265,6 +265,31 @@ if [[ -n ${TEST_EYE:-} ]]; then
     fi
     logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info think $think: /"
   done
+  # what the model did once is done again without it; when the screen no longer fits, the model goes on
+  for turn in learn again spoilt; do
+    adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    SPOIL=""; [[ $turn == spoilt ]] && SPOIL="--es spoil 'Connection preferences'"
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 18000 $SPOIL --es say "'entra en Conexiones'" >/dev/null
+    await "BuddyEye.*check done" 60
+    case $turn in
+      learn) logs | grep -q "BuddyLearned.*learned a way of 3 steps"; check $? "a task done well is learned";;
+      again) logs | grep -q "a learned way was done" && logs | grep -q "direct: by a learned way.* 0 turns"; check $? "it is done again without the model";;
+      spoilt) logs | grep -q "a learned way didn't fit" && logs | grep -q "chat BUDDY: Listo, estoy en Conexiones"; check $? "when it no longer fits the model goes on";;
+    esac
+    adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" | sed "s/^/RESULT info ways $turn: /"
+    logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect|BuddyLearned|parts of" | cut -c1-400 | sed "s/^/RESULT info ways $turn: /"
+  done
+  # with another word in the same place
+  for word in wifi bateria; do
+    adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 15000 --es say "'busca $word en Settings'" >/dev/null
+    await "BuddyEye.*check done" 60
+    if [[ $word == wifi ]]; then logs | grep -q "BuddyLearned.*learned a way"; check $? "a search is learned"
+    else logs | grep -q "a learned way was done, typed 7"; check $? "it is done with another word, without the model"; fi
+    logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect|BuddyLearned" | cut -c1-400 | sed "s/^/RESULT info search $word: /"
+  done
+  grep -q "thinking minimal" "$OUT/stand-in.txt" && [[ $(grep -c "refused: none" "$OUT/stand-in.txt") -lt $(grep -c "thinking minimal" "$OUT/stand-in.txt") ]]
+  check $? "the model is told not to think before a tap"
   # the answer prepared while the user talks: thrown away when they go on, used when they had finished
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'cuánto es dos|más dos'" --es say "'Cuánto es dos más dos.'" >/dev/null

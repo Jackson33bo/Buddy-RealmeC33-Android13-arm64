@@ -212,6 +212,15 @@ final class Routines {
         }
     }
 
+    /** What was already so when the run began, as its first step. */
+    static void first(String chat, JSONObject step) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return;
+        synchronized (runs) {
+            if (runs.peekFirst() != null) runs.peekFirst().add(0, step);
+        }
+    }
+
     /** The last noted step waited for something after it (a do_steps "until"): so does its routine step. */
     static void untilLast(String chat, JSONObject until) {
         Deque<List<JSONObject>> runs = noted.get(key(chat));
@@ -239,6 +248,18 @@ final class Routines {
         noted.remove(key(chat));
     }
 
+    /** Without what was noted only for Learned (what was typed, a switch's state). */
+    private static JSONObject plain(JSONObject st) {
+        if (!st.has("_")) return st;
+        try {
+            JSONObject out = new JSONObject(st.toString());
+            out.remove("_");
+            return out;
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
+    }
+
     /** The steps noted in this chat: its current run, and the ones before it, as routine steps for the agent. */
     static String noted(String chat) {
         Deque<List<JSONObject>> runs = noted.get(key(chat));
@@ -251,7 +272,7 @@ final class Routines {
                     continue;
                 }
                 b.append(i == 0 ? "This run" : i == 1 ? "The run before" : "Two runs before").append(":\n");
-                for (JSONObject st : run) b.append(st).append('\n');
+                for (JSONObject st : run) b.append(plain(st)).append('\n');
                 i++;
             }
         }

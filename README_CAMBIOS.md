@@ -241,3 +241,15 @@ Si falla, copia el error del registro: es la primera compilación real de estos 
 
 Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 120 ms).
 
+
+## Modo Rayo, caminos aprendidos y menos espera
+
+- **Modo Rayo** (`DirectCore.fast`, `Brief.java`; Ajustes → motor directo, encendido): el modelo no piensa antes de un toque sencillo
+  y recibe las herramientas en pocas palabras (unos 17.600 caracteres → 7.900). Prueba `none`, `minimal` y `low` hasta dar con lo
+  mínimo que admite el modelo y lo recuerda. Tras un paso que falla vuelve a pensar; a los tres fallos o 15 pasos, ya hasta el final.
+  Una pregunta, un nivel elegido a mano en el chat y las reglas de notificaciones no lo usan.
+- **Caminos aprendidos** (`Paths.java`, `Learned.java`, `Tools.runPath`; encendido): una orden que salió bien se repite sin el modelo,
+  buscando cada botón por su texto y con las mismas aprobaciones. Si lo escrito venía en la orden y esta nombra la app, vale con otras
+  palabras («busca X en YouTube»). No aprende preguntas, lo que cambia («el último», «hoy»), ni lo que envía, compra o borra. Un
+  interruptor solo se toca si está como la otra vez. Si la pantalla no encaja, sigue el modelo desde ahí. «No, mal» o Parar lo olvidan.
+- **Menos espera** (`Tools.shown`): entre pasos ya conocidos sigue en cuanto el siguiente botón está quieto en la pantalla.

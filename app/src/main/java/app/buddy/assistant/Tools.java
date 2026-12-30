@@ -2360,7 +2360,12 @@ final class Tools {
             JSONObject st = steps.getJSONObject(i);
             String action = st.optString("action");
             String before = frontPkg();
-            if (!step(i, st, false, out)) break;
+            NEXT.set(st.has("until") ? null : pointsAt(steps.optJSONObject(i + 1)));
+            try {
+                if (!step(i, st, false, out)) break;
+            } finally {
+                NEXT.remove();
+            }
             done++;
             String after = frontPkg();
             if (!"open_app".equals(action) && !"press".equals(action) && after != null && before != null && !after.equals(before)
@@ -2620,13 +2625,28 @@ final class Tools {
         }
     }
 
+    /** A learned way to do instead of a saved routine (see Learned): {steps, end}, for this thread's call. */
+    private static final ThreadLocal<JSONObject> PATH = new ThreadLocal<>();
+    /** How the answer to a way that was done to its end says so. */
+    static final String WAY_DONE = "Done: all ";
+
+    JSONObject runPath(String name, JSONArray steps, String end) throws Exception {
+        PATH.set(new JSONObject().put("name", name).put("steps", steps).put("end", end));
+        try {
+            return call("routine", new JSONObject().put("action", "run").put("name", name));
+        } finally {
+            PATH.remove();
+        }
+    }
+
     /**
      * Does a saved routine, step by step, through the same checks as the agent's own steps. Stops at the first step
      * that doesn't fit and says which steps are left. Called by the agent (routine run) and from Settings → Routines
      * (no chat: Buddy's own run, see runFromPage).
      */
     String runRoutine(String name, JSONObject values) throws Exception {
-        JSONObject r = Routines.find(svc, name);
+        final JSONObject path = PATH.get();
+        JSONObject r = path != null ? path : Routines.find(svc, name);
         if (r == null) {
             String all = Routines.names(svc);
             return "No routine called \"" + name + "\". " + (all.isEmpty() ? "There are none yet." : "There are: " + all + ".");
@@ -2664,12 +2684,46 @@ final class Tools {
             for (long until = android.os.SystemClock.elapsedRealtime() + 5 * 60_000L; svc.bubble() != null
                     && svc.bubble().confirming() && android.os.SystemClock.elapsedRealtime() < until && stoppedNow() == null; )
                 Thread.sleep(500);
-            if (!step(i, st, true, out)) {
+            JSONObject next = i + 1 < n ? steps.optJSONObject(i + 1) : null;
+            java.util.function.BooleanSupplier gone = path == null ? null : McpServer.CALLER_GONE.get();
+            if (gone != null && gone.getAsBoolean()) { // (Stop)
+                at = i;
+                break;
+            }
+            if (path != null && "scroll".equals(action)) { // as far as it takes this time, not as far as it took then
+                int k = i + 1;
+                while (k < n && "scroll".equals(steps.getJSONObject(k).optString("action"))) k++;
+                String q = k < n ? pointsAt(steps.getJSONObject(k)) : null;
+                if (q != null) {
+                    boolean there = !findAll(q).isEmpty();
+                    for (int more = 0; !there && more < k - i + 4; more++) {
+                        if (!step(i, st, true, out)) break;
+                        there = !findAll(q).isEmpty();
+                    }
+                    if (!there) {
+                        out.append(i + 1).append(". stopped: scrolling didn't bring \"").append(q).append("\".\n");
+                        at = i;
+                        break;
+                    }
+                    i = k - 1;
+                    continue;
+                }
+            }
+            NEXT.set(st.has("until") ? null : pointsAt(next));
+            boolean did;
+            try {
+                did = step(i, st, true, out);
+            } finally {
+                NEXT.remove();
+            }
+            if (!did) {
                 at = i;
                 break;
             }
         }
-        Routines.ran(svc, name, at + 1); // 0: done
+        if (path != null && at < 0 && !path.optString("end").equals(frontPkg()))
+            return out + "All its steps are done, but it ended in " + frontName() + " and not where it did before.";
+        if (path == null) Routines.ran(svc, name, at + 1); // 0: done
         if (at < 0) return out + "Done: all " + n + " steps. Call read_screen to check how it ended.";
         JSONArray left = new JSONArray();
         for (int i = at; i < n; i++) {
@@ -2734,7 +2788,9 @@ final class Tools {
         String app = st.optString("app");
         JSONArray atJ = st.optJSONArray("at");
         int[] at = atJ != null && atJ.length() == 2 ? new int[]{atJ.optInt(0), atJ.optInt(1)} : null;
-        long end = android.os.SystemClock.elapsedRealtime() + 6000;
+        // (a learned way has the model to go on with: it doesn't wait long for what may not come)
+        long end = android.os.SystemClock.elapsedRealtime() + (PATH.get() != null ? 3000 : 6000);
+        JSONObject noted = PATH.get() == null ? null : st.optJSONObject("_");
         Rect last = null;
         while (true) {
             List<AccessibilityNodeInfo> found = q.isEmpty() ? byId(id) : findAll(q);
@@ -2753,6 +2809,11 @@ final class Tools {
                 Rect r = new Rect();
                 pick.getBoundsInScreen(r);
                 // the same place twice in a row: not the screen on its way out, nor something still sliding in
+                if (r.equals(last) && noted != null && noted.has("was")) { // a switch: only from how it was then
+                    AccessibilityNodeInfo sw = toggleOf(pick);
+                    if (sw == null || sw.isChecked() != noted.optBoolean("was"))
+                        throw new IllegalArgumentException("\"" + (q.isEmpty() ? id : q) + "\" is not as it was: it may be done already");
+                }
                 if (r.equals(last)) return a.put("x", r.centerX()).put("y", r.centerY()).put("found", q.isEmpty() ? id : q);
                 last = r;
             } else last = null;
@@ -2765,7 +2826,7 @@ final class Tools {
                         : found.size() + " things on the screen say " + what + " (" + of + " when the routine was saved), "
                         + "so Buddy can't tell which one to " + ("target".equals(key) ? "type in" : "tap"));
             }
-            if (last != null) Thread.sleep(150); // seen once: a moment, to tell that it has stopped sliding
+            if (last != null) Thread.sleep(PATH.get() != null ? 50 : 150); // seen once: a moment, to tell that it has stopped sliding
             else awaitEvent(50, 300);
         }
     }
@@ -2850,6 +2911,8 @@ final class Tools {
             AccessibilityNodeInfo n = REC_NODE.get();
             REC_NODE.remove();
             String res = result == null ? "" : result.trim();
+            JSONObject more = LEARN.get();
+            LEARN.remove();
             JSONObject st;
             switch (tool) {
                 case "tap":
@@ -2913,6 +2976,11 @@ final class Tools {
                     break;
                 default:
                     return;
+            }
+            if (tool.equals("tap") || tool.equals("long_press") || tool.equals("type_text") || res.contains(NOTHING_CHANGED)) {
+                if (more == null) more = new JSONObject();
+                if (res.contains(NOTHING_CHANGED)) more.put("idle", true);
+                if (more.length() > 0) st.put("_", more);
             }
             Routines.note(noteKey(), st);
         } catch (Exception ignored) {
@@ -3199,6 +3267,7 @@ final class Tools {
         Stroke p = new Stroke();
         p.moveTo(x, y);
         String note = otherButtonNote(n, hit);
+        noteFor(n != null ? n : hit, hit);
         String before = beforeAction();
         // a long press: just past the phone's own threshold (which follows the user's accessibility setting)
         boolean ok = gesture(p, longPress ? ViewConfiguration.getLongPressTimeout() + 150 : 40);
@@ -3208,6 +3277,19 @@ final class Tools {
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
         return done + (after.isEmpty() ? " Call read_screen to see the result." : after);
+    }
+
+    /** What Learned has to know of the step under way, as it was before it (see Paths.learn); null: nothing. */
+    private static final ThreadLocal<JSONObject> LEARN = new ThreadLocal<>();
+
+    private void noteFor(AccessibilityNodeInfo n, AccessibilityNodeInfo hit) throws JSONException {
+        LEARN.remove();
+        if (n == null || McpServer.CALLER_CHAT.get() == null || !Prefs.learnWays(svc)) return;
+        JSONObject o = new JSONObject();
+        AccessibilityNodeInfo sw = toggleOf(n);
+        if (sw != null) o.put("was", sw.isChecked());
+        if (CARD_SHOWN.get() || Guard.riskyLabel(n) != null || hit != null && Guard.riskyLabel(hit) != null) o.put("stop", true);
+        LEARN.set(o);
     }
 
     /** May Buddy look at the screen by itself for this call: the real screen, with that tool switched on. */
@@ -3255,6 +3337,43 @@ final class Tools {
     /** The screen counts as settled after this long without an event (Android sends content changes every 100 ms). */
     private static final long QUIET_MS = 120;
 
+    /** What the step after this one points at, by its words: once it is there and still, there is nothing else to wait for. */
+    private static final ThreadLocal<String> NEXT = new ThreadLocal<>();
+
+    private static String pointsAt(JSONObject step) {
+        if (step == null || step.has("element") || step.has("x")) return null;
+        String action = step.optString("action");
+        String q = "type".equals(action) ? step.optString("target") : "tap".equals(action) || "long_press".equals(action) ? step.optString("text") : "";
+        return q.isEmpty() ? null : q;
+    }
+
+    /** Waits (at most ms) for exactly these words, twice in the same place. False: not seen, or no words. */
+    private boolean shown(String q, long ms) throws InterruptedException {
+        if (q == null) return false;
+        String want = q.trim().toLowerCase(Locale.ROOT);
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        Rect last = null;
+        while (true) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo n = findText(want);
+            Rect r = null;
+            if (n != null && (same(n.getText(), want) || same(n.getContentDescription(), want) || n.isEditable() && same(n.getHintText(), want))) {
+                r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.equals(last)) return true;
+            }
+            last = r;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            if (r != null) Thread.sleep(Math.min(40, left));
+            else svc.ui.awaitAfter(mark, Math.min(100, left));
+        }
+    }
+
+    private static boolean same(CharSequence a, String low) {
+        return a != null && a.toString().trim().toLowerCase(Locale.ROOT).equals(low);
+    }
+
     private String afterAction(String before, long waitMs) {
         return afterAction(before, waitMs, 400);
     }
@@ -3287,7 +3406,7 @@ final class Tools {
                     svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
                 }
                 part(changed ? "change" : "same");
-                if (changed) svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                if (changed && !shown(NEXT.get(), settleMs)) svc.ui.awaitQuiet(QUIET_MS, settleMs);
             }
             part("quiet");
         } catch (InterruptedException e) {
@@ -3855,6 +3974,11 @@ final class Tools {
         }
         firstUse(str(target.getPackageName()));
         REC_NODE.set(target);
+        if (McpServer.CALLER_CHAT.get() != null && Prefs.learnWays(svc)) {
+            // (Enter that may send something is the model's each time; in a browser or a search it looks something up)
+            LEARN.set(new JSONObject().put("typed", text).put("stop", a.optBoolean("append") || a.optBoolean("submit")
+                    && !Guard.searchField(target) && !Guard.browser(svc, target.getPackageName())));
+        }
         if (!target.isFocused()) target.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
         String value = text;
         CharSequence cur = target.isShowingHintText() ? null : target.getText();
@@ -4540,7 +4664,7 @@ final class Tools {
             svc.ui.awaitAfter(mark, 150);
         }
         part("front");
-        if (QUICK.get()) return;
+        if (QUICK.get() || shown(NEXT.get(), 1000)) return;
         Thread.sleep(Math.max(0, 200 - (android.os.SystemClock.elapsedRealtime() - start)));
         svc.ui.awaitQuiet(QUIET_MS, 600); // (content events come every 100 ms while a screen is still drawing)
         long shown = android.os.SystemClock.elapsedRealtime();

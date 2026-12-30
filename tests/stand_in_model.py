@@ -23,8 +23,15 @@ class Service(BaseHTTPRequestHandler):
         body = json.loads(raw)
         results = [m for m in body["messages"] if m["role"] == "tool"]
         now = time.time()
-        print("request %d: %d bytes, %d tools, %d ms after the last answer" % (
-            len(results) + 1, len(raw), len(body.get("tools", [])), (now - last[0]) * 1000 if last[0] else 0), flush=True)
+        print("request %d: %d bytes, %d tools, %d ms after the last answer, thinking %s" % (
+            len(results) + 1, len(raw), len(body.get("tools", [])), (now - last[0]) * 1000 if last[0] else 0,
+            body.get("reasoning_effort", "as it likes")), flush=True)
+        if body.get("reasoning_effort") == "none": # this one can't be told not to think at all: only "minimal"
+            print("refused: none", flush=True)
+            self.send_response(400)
+            self.end_headers()
+            self.wfile.write(b'{"error": {"message": "reasoning_effort: none is not supported"}}')
+            return
         said = str(body["messages"][1]["content"])
         if "cu\u00e1nto" in said.lower(): # words, after a think: the answer prepared while the user talks
             print("asked: " + said[-60:].replace("\n", " | "), flush=True)
@@ -33,6 +40,20 @@ class Service(BaseHTTPRequestHandler):
         elif "calla" in said: # it would act at once: it must wait till the message is sent
             print("asked: " + said[-60:].replace("\n", " | "), flush=True)
             delta = call("phone_open_app", {"app": "Settings"}) if not results else {"content": "Hecho"}
+        elif "busca " in said: # a word typed into Settings' search
+            word = re.search(r"busca (\S+) en", said).group(1)
+            print("searches: %s %d" % (word, len(results)), flush=True)
+            time.sleep(1)
+            row = re.search(r"\[(\d+)\] \S+ \"Search settings\"", results[-1]["content"], re.I) if results else None
+            if not results:
+                delta = call("phone_open_app", {"app": "Settings"})
+            elif len(results) == 1 and row:
+                delta = call("phone_tap", {"element": int(row.group(1))})
+            elif len(results) == 2:
+                delta = call("phone_type_text", {"text": word})
+            else:
+                print("search said: " + results[-1]["content"][:200].replace("\n", " | "), flush=True)
+                delta = {"content": "Listo, buscado"}
         elif "Conexiones" in said: # several steps, each after a think: with and without thinking ahead
             guess = results and results[-1]["content"].startswith("(From Buddy: this is being done")
             print("conexiones: %s %d" % ("ahead" if guess else "usual", len(results)), flush=True)

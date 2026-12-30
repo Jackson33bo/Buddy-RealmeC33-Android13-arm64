@@ -570,6 +570,22 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             dc.addView(valueRow(getString(R.string.direct_new_chats), now != null && !now.openai.isEmpty() && !OnPhone.ID.equals(now.id)
                     ? now.name : getString(Direct.first(this).isEmpty() ? R.string.direct_none : R.string.direct_choose), v -> pickDirect()), full());
             dc.addView(divider(), lineParams());
+            dc.addView(switchRow(this, getString(R.string.direct_fast), getString(R.string.direct_fast_info),
+                    Prefs.fastModel(this), fast -> Prefs.setFastModel(this, fast)), full());
+            dc.addView(divider(), lineParams());
+            dc.addView(switchRow(this, getString(R.string.direct_ways), getString(R.string.direct_ways_info), Prefs.learnWays(this), ways -> {
+                Prefs.setLearnWays(this, ways);
+                render();
+            }), full());
+            int known = Prefs.learnWays(this) ? Learned.all(this).size() : 0;
+            if (known > 0) {
+                dc.addView(divider(), lineParams());
+                dc.addView(valueRow(getString(R.string.direct_ways_forget), String.valueOf(known), v -> {
+                    Learned.forgetAll(this);
+                    render();
+                }), full());
+            }
+            dc.addView(divider(), lineParams());
             dc.addView(switchRow(this, getString(R.string.direct_think_ahead), getString(R.string.direct_think_ahead_info),
                     Prefs.thinkAhead(this), ahead -> Prefs.setThinkAhead(this, ahead)), full());
             TextView risk = text(this, getString(R.string.direct_think_ahead_risk), 13, ERR);

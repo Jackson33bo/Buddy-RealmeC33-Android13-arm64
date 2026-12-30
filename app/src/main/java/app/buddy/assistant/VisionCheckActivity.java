@@ -85,7 +85,16 @@ public class VisionCheckActivity extends Activity {
                 Log.i("BuddyEye", "linux installed: " + Linux.installed(this));
             }
             final boolean thought = Prefs.thinkAhead(this);
-            if (service != null) Prefs.setThinkAhead(this, getIntent().getBooleanExtra("think", false)); // (put back below)
+            final boolean waysOn = Prefs.learnWays(this);
+            if (service != null) { // (put back below)
+                Prefs.setThinkAhead(this, getIntent().getBooleanExtra("think", false));
+                Prefs.setLearnWays(this, getIntent().getBooleanExtra("ways", false));
+                String spoil = getIntent().getStringExtra("spoil"); // what was learned names something that isn't there
+                if (spoil != null) {
+                    android.content.SharedPreferences learned = getSharedPreferences("learned", MODE_PRIVATE);
+                    learned.edit().putString("all", learned.getString("all", "[]").replace("\"text\":\"" + spoil + "\"", "\"text\":\"Not there\"")).commit();
+                }
+            }
             String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
             if (talk != null && getIntent().getBooleanExtra("control", false)) { // orders done as they are said
                 VoiceControl[] vc = {null};
@@ -124,9 +133,10 @@ public class VisionCheckActivity extends Activity {
                 if (service != null) {
                     Providers.remove(this, service.id);
                     Prefs.setThinkAhead(this, thought);
+                    Prefs.setLearnWays(this, waysOn);
                 }
                 Log.i("BuddyEye", "check done");
-            }, service == null ? 5000 : talk != null && !getIntent().getBooleanExtra("control", false) ? 8000 : 25_000);
+            }, service == null ? 5000 : talk != null && !getIntent().getBooleanExtra("control", false) ? 8000 : getIntent().getIntExtra("for", 25_000));
             return;
         }
         String open = getIntent().getStringExtra("open");

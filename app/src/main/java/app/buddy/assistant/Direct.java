@@ -81,6 +81,13 @@ final class Direct {
         /** Begun before its message was sent (see Ahead): held in {@link #ready} till it is taken, or stopped. */
         boolean ahead, taken, dead;
         String ref, message, effort, first;
+        /** The user's words when the run may be learned from (see Learned), else "". */
+        volatile String said = "";
+        /** The tools it used, the app it began in, its last words. */
+        final Set<String> used = java.util.Collections.synchronizedSet(new HashSet<>());
+        volatile String from, answer = "";
+        /** Something came between (the user took over, said more, or refused a step): not a run to repeat. */
+        volatile boolean disturbed;
         IntConsumer gone;
         /** When its time counts from; when its last word was heard (0: typed); its first words or action. */
         volatile long began = SystemClock.elapsedRealtime(), spokeAt, answeredAt;
@@ -176,8 +183,9 @@ final class Direct {
     }
 
     /** The model starts on this message, not sent yet; its answer is held (see Ahead). False: it can't. */
-    static boolean prepare(Context c, Sessions.Session ses, String ref, String message, String effort) {
+    static boolean prepare(Context c, Sessions.Session ses, String ref, String said, String message, String effort) {
         final Context app = c.getApplicationContext();
+        if (Learned.find(app, ses, said) != null) return false; // (it is done without the model)
         Providers.P p = Providers.of(ref);
         String key = Secrets.get(app, Providers.secretName(p.id));
         if (key == null && !p.local()) return false;
@@ -189,7 +197,7 @@ final class Direct {
         run.message = message;
         run.effort = effort;
         AHEAD.put(ses.id, run);
-        go(app, run, p, key, Providers.model(ref), effort(p, effort), message, "", "", false);
+        go(app, ses, run, p, key, Providers.model(ref), effort(p, effort), message, "", said, false, null);
         return true;
     }
 
@@ -212,9 +220,13 @@ final class Direct {
         final boolean rule = "rule".equals(args[3]);
         long[] spoken = Ahead.taken();
         Run ready = AHEAD.remove(chat);
-        boolean use = ready != null && !rule && files.isEmpty() && ref.equals(ready.ref) && args[7].equals(ready.effort)
+        if (!said.isEmpty()) Learned.heard(app, chat, said);
+        final Object[] way = rule || !files.isEmpty() ? null : Learned.find(app, ses, said);
+        boolean use = way == null && ready != null && !rule && files.isEmpty() && ref.equals(ready.ref) && args[7].equals(ready.effort)
                 && same(message, ready.message);
         if (use) {
+            ready.said = said;
+            ready.from = front(message);
             ready.spokeAt = spoken[0];
             ready.tries = (int) spoken[1];
             Run old = RUNS.put(chat, ready); // (before it is let go: Stop finds it)
@@ -228,26 +240,68 @@ final class Direct {
         if (Linux.installed(app)) Untrusted.arm(app, chat);
         final Run run = new Run(chat);
         run.gone = gone;
+        run.said = files.isEmpty() && !rule ? said : "";
+        run.from = front(message);
         run.spokeAt = spoken[0];
         run.tries = (int) spoken[1];
         Run before = RUNS.put(chat, run);
         if (before != null) before.stopped = true;
-        go(app, run, p, key, model, effort(p, args[7]), message, files, said, rule);
+        go(app, ses, run, p, key, model, effort(p, args[7]), message, files, said, rule, way);
     }
 
-    private static void go(Context app, Run run, Providers.P p, String key, String model, String level, String message,
-                           String files, String said, boolean rule) {
+    private static final java.util.regex.Pattern OPENED = java.util.regex.Pattern.compile("\\[Buddy already opened .{1,80}? \\(([\\w.]+)\\) for this message");
+
+    /** The app the run begins in; "!" and its package when Buddy opened it for this very message. */
+    private static String front(String message) {
+        java.util.regex.Matcher m = OPENED.matcher(message);
+        String opened = null;
+        while (m.find()) opened = m.group(1);
+        BuddyService svc = BuddyService.get();
+        return opened != null ? "!" + opened : svc == null ? "" : svc.foregroundPkg();
+    }
+
+    /** way: what was learned for this order (see Learned.find), tried before the model is asked; or null. */
+    private static void go(Context app, Sessions.Session ses, Run run, Providers.P p, String key, String model, String level, String message,
+                           String files, String said, boolean rule, Object[] way) {
         final String chat = run.chat;
         new Thread(() -> {
             McpServer.CALLER_CHAT.set(chat);
             McpServer.CALLER_KEY.set(chat);
             McpServer.CALLER_GONE.set(() -> run.stopped);
-            DirectCore core = new DirectCore(p.openai, key, model, level, phone(run, p, key, rule));
+            DirectCore.Phone phone = phone(run, p, key, rule);
+            DirectCore core = new DirectCore(p.openai, key, model, level, phone);
+            final String ref = Providers.ref(p, model);
+            run.ref = ref;
+            // (a level the user picked for the chat is kept; a rule's run acts on someone else's words: it thinks)
+            if (!rule && Prefs.fastModel(app) && (ses == null || ses.effort.isEmpty())) {
+                core.fast = true;
+                core.hard = !DirectCore.acts(said); // (a question is thought about; a tap isn't)
+                core.level = core.levelKnown = Math.min(DirectCore.LEAST.length - 1, Math.max(0, Prefs.leastThinking(app, ref)));
+            }
             run.core = core;
             String error = null;
+            boolean learned = false, byWay = false;
             try {
                 if (!run.ahead) run.event(new JSONObject().put("type", "system").put("subtype", "init").put("model", model));
-                core.run(system(app, chat), content(app, message + screen(said, run), files));
+                String more = "";
+                if (way != null) {
+                    String left = byWay(app, run, phone, way);
+                    byWay = left == null;
+                    if (!byWay) more = "\n\n[From Buddy: it began this by itself, by the steps that worked last time, and they no longer fit. What was "
+                            + "done, and what was left. Go on from the screen as it is:]\n" + left;
+                }
+                if (!byWay && !run.stopped) {
+                    core.run(system(app, chat), content(app, message + more + screen(said, run, !more.isEmpty()), files));
+                    if (!run.stopped && !run.disturbed) {
+                        String from = run.from;
+                        if (from != null && from.startsWith("!")) { // (it was open before the first step)
+                            List<JSONObject> steps = Routines.lastRun(chat);
+                            if (steps.isEmpty() || !"open_app".equals(steps.get(0).optString("action"))) Routines.first(chat, new JSONObject()
+                                    .put("action", "open_app").put("app", from.substring(1)));
+                        }
+                        learned = Learned.learn(app, ses, run.said, run.used, from, run.answer);
+                    }
+                }
             } catch (Exception e) {
                 android.util.Log.w("BuddyDirect", "run failed: " + Relay.hideKey(String.valueOf(e), key));
                 String why = e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException
@@ -262,12 +316,16 @@ final class Direct {
                     run.end();
                 }
                 long began = run.began;
-                if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + core.turns + " turns, " + core.guessed + " thought ahead, "
+                if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + (byWay ? "by a learned way, " : "") + (learned ? "learned, " : "")
+                        + core.quickSteps + " without thinking, " + core.turns + " turns, " + core.guessed + " thought ahead, "
                         + core.guessedRight + " right, first answer " + core.firstMs + " ms, all "
                         + (SystemClock.elapsedRealtime() - began) + " ms");
                 RUNS.remove(chat, run);
                 if (run.end()) {
                     try {
+                        if (byWay) run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(
+                                R.string.direct_by_way, seconds(SystemClock.elapsedRealtime() - began))));
+                        if (learned) run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_learned)));
                         if (core.actions > 0) { // where the time went, told in the chat
                             long all = SystemClock.elapsedRealtime() - began - core.askedMs;
                             run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_time,
@@ -294,6 +352,36 @@ final class Direct {
                 if (run.gone != null) run.gone.accept(0);
             }
         }, "direct-" + chat).start();
+    }
+
+    /** Does the order by its learned way. null: done, and said; else what was done and what is left, for the model. */
+    private static String byWay(Context app, Run run, DirectCore.Phone phone, Object[] way) throws Exception {
+        JSONObject path = (JSONObject) way[0];
+        BuddyService svc = BuddyService.get();
+        if (svc == null || !run.ready("")) return "";
+        String name = path.optString("said");
+        run.event(new JSONObject().put("type", "assistant").put("message", new JSONObject().put("content", new JSONArray()
+                .put(new JSONObject().put("type", "tool_use").put("name", "mcp__phone__routine")
+                        .put("input", new JSONObject().put("action", "run").put("name", name))))));
+        DirectCore.Result r = new DirectCore.Result();
+        try {
+            read(svc.tools().runPath(name, (JSONArray) way[1], path.optString("end")), r);
+        } catch (Exception e) {
+            android.util.Log.w("BuddyLearned", e);
+            r.text = "Nothing was done.";
+        }
+        if (run.stopped) {
+            Learned.stopped(app, path);
+            return "";
+        }
+        boolean whole = !r.failed && r.text.contains(Tools.WAY_DONE);
+        android.util.Log.i("BuddyLearned", "a learned way " + (whole ? "was done" + (r.text.contains("Typed ") ? ", typed "
+                + r.text.replaceAll("(?s).*Typed (\\d+) characters.*", "$1") : "") : "didn't fit: " + r.text.replace('\n', ' ')));
+        Learned.used(app, run.chat, path, whole);
+        boolean added = r.text.contains(Untrusted.updateMark(run.chat)); // (the user said more meanwhile: the model reads that)
+        if (!whole || added) return r.text;
+        phone.say(app.getString(R.string.direct_way_done));
+        return null;
     }
 
     private static String seconds(long ms) {
@@ -365,11 +453,15 @@ final class Direct {
                 android.util.Log.i("BuddyPerf", "direct step " + name + " " + (SystemClock.elapsedRealtime() - at) + " ms");
                 read(r, out);
                 out.news = out.text.contains(Untrusted.updateMark(run.chat));
+                run.used.add(name);
+                run.disturbed |= out.news || out.text.startsWith("PAUSED") || out.text.startsWith("BLOCKED") || out.text.startsWith("SCREEN CHANGED")
+                        || out.text.contains("DENIED") && out.failed;
                 return out;
             }
 
             @Override
             public void say(String text) {
+                run.answer = text;
                 try {
                     if (!run.stopped) run.event(new JSONObject().put("type", "assistant").put("message", new JSONObject()
                             .put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", text)))));
@@ -380,6 +472,11 @@ final class Direct {
             @Override
             public boolean ahead() { // (a rule's run acts on someone else's message: always with the screen before it)
                 return !rule && Prefs.thinkAhead(BuddyApp.context());
+            }
+
+            @Override
+            public void levelFound(int level) {
+                Prefs.setLeastThinking(BuddyApp.context(), run.ref, level);
             }
 
             @Override
@@ -441,8 +538,8 @@ final class Direct {
     }
 
     /** The screen, when the message asks for something on it: the model then acts with its first answer. */
-    private static String screen(String said, Run run) {
-        if (!DirectCore.acts(said) || QuickOpen.asks(said)) return ""; // (another app comes up: its screen is open_app's)
+    private static String screen(String said, Run run, boolean always) {
+        if (!always && (run.ahead || !DirectCore.acts(said) || QuickOpen.asks(said))) return ""; // (another app comes up: its screen is open_app's)
         BuddyService svc = BuddyService.get();
         if (svc == null) return "";
         try {

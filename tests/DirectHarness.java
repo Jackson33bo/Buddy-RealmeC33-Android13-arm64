@@ -30,7 +30,7 @@ public final class DirectHarness {
         if (!ok) System.exit(1);
     }
 
-    static final class Fake implements DirectCore.Phone {
+    static class Fake implements DirectCore.Phone {
         final List<String> did = Collections.synchronizedList(new ArrayList<>()), said = new ArrayList<>();
         final List<Long> at = new ArrayList<>();
         String fail = "";
@@ -134,6 +134,16 @@ public final class DirectHarness {
         Collections.addAll(script, answers);
         new DirectCore(base, "k", "m", effort, f).run("sys", "hola");
         return f;
+    }
+
+    private static DirectCore fast(String effort, Fake f, Answer... answers) throws Exception {
+        asked.clear();
+        script.clear();
+        Collections.addAll(script, answers);
+        DirectCore c = new DirectCore(base, "k", "m", effort, f);
+        c.fast = true;
+        c.run("sys", "pulsa eso");
+        return c;
     }
 
     private static final String LIST = "App: Settings\n[0] FrameLayout @360,800 {scroll}\n  [1] LinearLayout @360,300 {click}\n    [2] TextView \"Pantalla\" @200,300\n"
@@ -378,6 +388,54 @@ public final class DirectHarness {
             f = ahead(true, talk, 100, 200, LIST, kinds);
             check(f.said.equals(List.of("Listo")) && f.did.size() == 2 && f.did.get(1).startsWith("tap"), "neither words nor typing without a field come from a guess");
         }
+
+        // the fast mode: no thinking, unless something went wrong
+        String nope = "{\"error\":{\"message\":\"reasoning_effort: unsupported value\"}}";
+        List<Integer> found = new ArrayList<>();
+        Fake q = new Fake() {
+            int n;
+
+            public DirectCore.Result call(String name, JSONObject a) {
+                DirectCore.Result r = super.call(name, a);
+                if (n++ == 0) r.text = "Tapped. NOTHING CHANGED: the screen reads the same.";
+                return r;
+            }
+
+            public void levelFound(int level) {
+                found.add(level);
+            }
+        };
+        DirectCore ran = fast("low", q, status(400, nope), status(400, nope), stream(call(0, "a", "tap", "{\"element\":1}")), stream(call(0, "b", "tap", "{\"element\":2}")),
+                stream(call(0, "c", "tap", "{\"element\":3}")), stream("{\"content\":\"Listo\"}"));
+        StringBuilder levels = new StringBuilder();
+        for (JSONObject a : asked) levels.append(a.optString("reasoning_effort", "-")).append(' ');
+        check(levels.toString().equals("none minimal low low low low "), "the least thinking the model takes is found: " + levels);
+        check(found.equals(List.of(2)) && ran.quickSteps == 3 && q.said.equals(List.of("Listo")), "found once, and used: " + found + " " + ran.quickSteps);
+        asked.clear();
+        q = new Fake() {
+            int n;
+
+            public DirectCore.Result call(String name, JSONObject a) {
+                DirectCore.Result r = super.call(name, a);
+                if (n++ < 1) r.text = "Tapped. NOTHING CHANGED: the screen reads the same.";
+                return r;
+            }
+        };
+        fast("high", q, stream(call(0, "a", "tap", "{\"element\":1}")), stream(call(0, "b", "tap", "{\"element\":2}")), stream("{\"content\":\"Listo\"}"));
+        levels.setLength(0);
+        for (JSONObject a : asked) levels.append(a.optString("reasoning_effort", "-")).append(' ');
+        check(levels.toString().equals("none high none "), "after a step that did nothing it thinks, then not: " + levels);
+        q = new Fake();
+        q.picture = "x";
+        fast("", q, stream(call(0, "a", "screenshot", "{}")), status(400, "{\"error\":{\"message\":\"image input is not supported\"}}"), stream("{\"content\":\"ok\"}"));
+        check(asked.get(2).optString("reasoning_effort").equals("none") && !asked.get(2).toString().contains("base64"), "a model that can't see pictures isn't taken for one that must think");
+        q = new Fake();
+        q.fail = "tap";
+        Answer again = stream(call(0, "a", "tap", "{\"element\":1}"));
+        fast("", q, again, again, again, again, stream("{\"content\":\"no\"}"));
+        levels.setLength(0);
+        for (JSONObject a : asked) levels.append(a.optString("reasoning_effort", "-")).append(' ');
+        check(levels.toString().equals("none - - - - "), "a task that keeps failing is thought through to its end: " + levels);
 
         JSONArray long0 = new JSONArray();
         for (int i = 0; i < 20; i++) long0.put(new JSONObject().put("role", "tool").put("content", "Tapped" + "y".repeat(5000)));

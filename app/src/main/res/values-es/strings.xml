@@ -3677,6 +3677,14 @@
     <string name="direct_section">Sin Linux</string>
     <string name="direct_title">Motor directo</string>
     <string name="direct_info">Los chats que usan un servicio con tu propia clave trabajan directamente desde Buddy: no se arranca Linux y responden mucho antes. Mismas aprobaciones y permisos. Los chats con herramientas de Linux, los equipos y los agentes con suscripción siguen usando Linux.</string>
+    <string name="direct_fast">Modo Rayo</string>
+    <string name="direct_fast_info">El modelo no se para a pensar antes de cada toque sencillo y recibe instrucciones más cortas. Si un paso sale mal, vuelve a pensar como siempre. En tareas difíciles puede fallar más.</string>
+    <string name="direct_ways">Caminos aprendidos</string>
+    <string name="direct_ways_info">Lo que Buddy ha hecho bien una vez, lo repite sin preguntar al modelo. Si la pantalla no es igual, sigue el modelo. No aprende nada que envíe, compre o borre. Si algo salió mal, dile «no, mal» y lo olvida.</string>
+    <string name="direct_ways_forget">Olvidar lo aprendido</string>
+    <string name="direct_learned">Aprendido: la próxima vez que me lo pidas, lo hago sin el modelo.</string>
+    <string name="direct_by_way">Hecho por el camino que ya había aprendido, sin el modelo, en %1$s s.</string>
+    <string name="direct_way_done">Hecho.</string>
     <string name="direct_think_ahead">Pensar el siguiente movimiento</string>
     <string name="direct_think_ahead_info">Mientras Buddy hace un movimiento, el modelo ya piensa el siguiente, sea el que sea. Si en la pantalla que sale está lo que necesita, lo hace al momento; si no, lo piensa otra vez.</string>
     <string name="direct_think_ahead_risk">Riesgo: con esto encendido, Buddy actúa antes de que el modelo vea la pantalla. Puede pulsar el botón equivocado, apagar algo que ya estaba encendido, o escribir, enviar, comprar o borrar algo que no querías, y parte de eso no se puede deshacer. Las aprobaciones siguen preguntando; si las tienes quitadas, nada lo frena. También puede gastar hasta el doble de peticiones de tu clave.</string>

@@ -676,6 +676,33 @@ final class Prefs {
         sp(c).edit().putBoolean("voice_ahead", on).apply();
     }
 
+    /** The direct engine doesn't let the model think before a simple step, and tells it its tools in few words (see DirectCore.fast). */
+    static boolean fastModel(Context c) {
+        return sp(c).getBoolean("fast_model", true);
+    }
+
+    static void setFastModel(Context c, boolean on) {
+        sp(c).edit().putBoolean("fast_model", on).apply();
+    }
+
+    /** The least thinking this model (a service's, as Providers.ref) takes, as found out: an index of DirectCore.LEAST. */
+    static int leastThinking(Context c, String ref) {
+        return sp(c).getInt("least_thinking_" + ref, 0);
+    }
+
+    static void setLeastThinking(Context c, String ref, int level) {
+        sp(c).edit().putInt("least_thinking_" + ref, level).apply();
+    }
+
+    /** What the model did once is done again without it (see Learned). */
+    static boolean learnWays(Context c) {
+        return sp(c).getBoolean("learn_ways", true);
+    }
+
+    static void setLearnWays(Context c, boolean on) {
+        sp(c).edit().putBoolean("learn_ways", on).apply();
+    }
+
     /** The direct engine thinks out the next step while the phone does this one (see DirectCore.Guess). Off unless switched on. */
     static boolean thinkAhead(Context c) {
         return sp(c).getBoolean("think_ahead", false);

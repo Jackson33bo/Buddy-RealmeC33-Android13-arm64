@@ -4035,6 +4035,14 @@
     <string name="direct_section">Without Linux</string>
     <string name="direct_title">Direct engine</string>
     <string name="direct_info">Chats on a service with your own key work straight from Buddy: Linux isn\'t started, so they answer much sooner. Same approvals and permissions. Chats with Linux tools on, teams and agents with a subscription still use Linux.</string>
+    <string name="direct_fast">Lightning mode</string>
+    <string name="direct_fast_info">The model doesn’t stop to think before each simple tap, and gets shorter instructions. If a step goes wrong, it thinks again as usual. It may make more mistakes in difficult tasks.</string>
+    <string name="direct_ways">Learned ways</string>
+    <string name="direct_ways_info">What Buddy has done well once, it does again without asking the model. If the screen isn’t the same, the model carries on. Nothing that sends, buys or deletes is learned. If it did something wrong, say “no, wrong” and it forgets it.</string>
+    <string name="direct_ways_forget">Forget what was learned</string>
+    <string name="direct_learned">Learned: next time you ask for this, I’ll do it without the model.</string>
+    <string name="direct_by_way">Done the way I had learned, without the model, in %1$s s.</string>
+    <string name="direct_way_done">Done.</string>
     <string name="direct_think_ahead">Think ahead while acting</string>
     <string name="direct_think_ahead_info">While Buddy makes one move, the model is already thinking of the next one, whatever it is. If what it needs is on the screen that comes, Buddy does it at once; if not, it thinks again.</string>
     <string name="direct_think_ahead_risk">Risk: with this on, Buddy acts before the model has seen the screen. It can press the wrong button, turn off something that was already on, or type, send, buy or delete something you didn\'t want, and some of that can\'t be undone. Your approvals still ask; if you have them off, nothing stops it. It can also use up to twice as many requests on your key.</string>
