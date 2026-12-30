@@ -79,6 +79,11 @@ final class Providers {
             if (host().equals("integrate.api.nvidia.com")) {
                 for (String family : TOOL_FAMILIES) for (String id : chat) if (id.startsWith(family)) return id;
             }
+            // Google's list starts with old and heavy models: without a pick, a Flash one, which answers in a moment
+            if (host().equals("generativelanguage.googleapis.com")) {
+                for (String id : chat) if (id.endsWith("gemini-flash-latest")) return id;
+                for (String id : chat) if (id.matches(".*gemini-[0-9.]+-flash")) return id;
+            }
             return chat.isEmpty() ? offered().optJSONObject(0).optString("id") : chat.get(0);
         }
 

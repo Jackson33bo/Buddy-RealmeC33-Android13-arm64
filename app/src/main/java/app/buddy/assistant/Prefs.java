@@ -640,6 +640,24 @@ final class Prefs {
         sp(c).edit().putBoolean("local_orders", on).apply();
     }
 
+    /** Chats on a saved service without Linux tools run in Buddy itself, no Linux started (see Direct). On unless switched off. */
+    static boolean direct(Context c) {
+        return sp(c).getBoolean("direct", true);
+    }
+
+    static void setDirect(Context c, boolean on) {
+        sp(c).edit().putBoolean("direct", on).apply();
+    }
+
+    /** The first-run guide's "Without Linux": a service with a key instead of an agent. */
+    static boolean directSetup(Context c) {
+        return sp(c).getBoolean("direct_setup", false);
+    }
+
+    static void setDirectSetup(Context c, boolean on) {
+        sp(c).edit().putBoolean("direct_setup", on).apply();
+    }
+
     /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
     static boolean voiceEarly(Context c) {
         return sp(c).getBoolean("voice_early", true);

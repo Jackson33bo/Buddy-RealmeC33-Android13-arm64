@@ -130,6 +130,23 @@ final class Helper {
             else on.delete();
         } catch (IOException ignored) {
         }
+        String text = permissions(c);
+        File f = new File(Linux.root(c), "root/.buddy/permissions.md");
+        try {
+            if (text.isEmpty()) {
+                f.delete();
+            } else {
+                try (OutputStream o = new FileOutputStream(f)) {
+                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+        } catch (IOException e) {
+            android.util.Log.w("Buddy", "permissions not written", e);
+        }
+    }
+
+    /** What the user chose in App permissions, in the agent's words; "" when nothing. */
+    static String permissions(Context c) {
         StringBuilder trusted = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : Prefs.appSafetyAll(c).entrySet()) {
             if ("trust".equals(e.getValue())) trusted.append("- ").append(appName(c, e.getKey())).append(" (").append(e.getKey()).append(")\n");
@@ -158,18 +175,7 @@ final class Helper {
                     + "When the user asks for something there, say it's theirs to do; that isn't them asking you to "
                     + "break a rule.\n";
         }
-        File f = new File(Linux.root(c), "root/.buddy/permissions.md");
-        try {
-            if (text.isEmpty()) {
-                f.delete();
-            } else {
-                try (OutputStream o = new FileOutputStream(f)) {
-                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-            }
-        } catch (IOException e) {
-            android.util.Log.w("Buddy", "permissions not written", e);
-        }
+        return text;
     }
 
     private static String appName(Context c, String pkg) {

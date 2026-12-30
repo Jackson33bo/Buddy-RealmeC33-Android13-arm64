@@ -27,6 +27,10 @@ final class Lite {
     private static final Set<String> CORE = new HashSet<>(Arrays.asList("read_screen", "tap", "type_text", "scroll",
             "swipe", "press", "open_app", "wait_for", "ask", "confirm", "notify", "device_status", "lessons", MORE));
 
+    /** The direct engine's model is a big one: these are at hand too, so a common order needs no step to load them. */
+    private static final Set<String> DIRECT_EXTRA = new HashSet<>(Arrays.asList("do_steps", "long_press", "find", "open_url",
+            "screenshot", "notifications", "reply_notification", "media", "set_alarm", "set_timer", "list_apps"));
+
     /** {name, what it's for, its tools}; a tool in none of them goes with "advanced". */
     private static final String[][] GROUPS = {
             {"screen", "more screen tools: long press, screenshot, scroll until some text shows or gather a long list, "
@@ -73,6 +77,7 @@ final class Lite {
      * computer can be a big model that does fine with everything (and with Linux tools): there it's the user's pick.
      */
     static boolean on(Sessions.Session ses) {
+        if (Direct.on(ses)) return true; // (the direct engine: the same short tool list, and the chat before in words)
         if (ses == null || !"opencode".equals(ses.backend)) return false;
         if (ses.lite != null) return ses.lite;
         Providers.P p = Providers.of(Models.effective(ses));
@@ -129,6 +134,7 @@ final class Lite {
         synchronized (ses.liteGroups) {
             loaded = new HashSet<>(ses.liteGroups);
         }
+        boolean direct = Direct.on(ses);
         StringBuilder groups = new StringBuilder();
         // every group, loaded ones too: the list (and so this tool's text) stays the same in every chat, so the engine
         // on the phone can start a new chat from the saved start of an earlier one (a loaded group's tools come in
@@ -147,7 +153,7 @@ final class Lite {
         for (int i = 0; i < all.length(); i++) {
             JSONObject t = all.getJSONObject(i);
             String n = t.optString("name");
-            if (!CORE.contains(n) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
+            if (!CORE.contains(n) && !(direct && DIRECT_EXTRA.contains(n)) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
             if ("read_screen".equals(n) || "screenshot".equals(n) || "describe_screen".equals(n)) { // it reads its own screen, never the user's
                 t = new JSONObject(t.toString());
                 JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");

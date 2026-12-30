@@ -2364,7 +2364,7 @@ final class Bubble implements ChatHub.Listener {
             updateHeader();
             return;
         }
-        if (!list && Prefs.newChatDefaultAgent(svc) && SetupState.signedIn(svc, Prefs.backend(svc))) {
+        if (!list && Prefs.newChatDefaultAgent(svc) && SetupState.ready(svc, Prefs.backend(svc))) {
             pickDev = Prefs.devMode(svc);
             picking = pickingModel = false;
             newChat(Prefs.backend(svc));
@@ -2540,7 +2540,7 @@ final class Bubble implements ChatHub.Listener {
         }
         String def = Prefs.backend(svc);
         for (Account acc : Account.ALL) {
-            boolean ready = SetupState.signedIn(svc, acc.agent);
+            boolean ready = SetupState.ready(svc, acc.agent);
             LinearLayout r = Ui.listRow(svc);
             r.setGravity(Gravity.CENTER_VERTICAL);
             r.setPaddingRelative(dp(8), dp(12), dp(8), dp(12));

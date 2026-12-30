@@ -1,3 +1,12 @@
+# Buddy: motor directo, sin Linux (30-12-2026)
+
+- Un chat que usa un servicio con tu clave (Ajustes → Agentes y modelos: Google AI Studio, OpenRouter, Groq…) ya no arranca Linux ni ningún agente: Buddy habla con el servicio y maneja el móvil él mismo.
+- **Más rápido:** hace cada acción en cuanto el modelo termina de escribirla, abre la conexión mientras hablas y, si pides algo de la pantalla, la manda ya con el mensaje.
+- **Mismos permisos:** aprobaciones, permisos por app, herramientas apagadas, pausa y Detener funcionan igual. Si un paso cambia la pantalla, no toca con números de la pantalla anterior.
+- **Elegirlo:** Ajustes → Agentes y modelos → Sin Linux → Usarlo en los chats nuevos. Al empezar de cero, elige "Sin Linux" y no se descarga nada.
+- **Sigue usando Linux:** programar, los equipos, y Claude Code, Codex y los demás agentes con suscripción. La clave del servicio va aparte de esas suscripciones.
+- Probado con un servicio simulado; sin probar en un C33 ni medir con un modelo real.
+
 # Buddy: órdenes sencillas al momento, sin IA (30-12-2026)
 
 - Volumen, música, linterna, temporizador, inicio, atrás, recientes, notificaciones, captura de pantalla y "abre X" los hace Buddy por sí mismo: no arranca ningún agente y no gasta plan.

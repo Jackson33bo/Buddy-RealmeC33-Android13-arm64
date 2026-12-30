@@ -83,7 +83,7 @@ public final class ShortcutActivity extends Activity {
     /** A new chat with the default agent; else the one agent set up; else the list to pick from (as New chat in Buddy). */
     private void newChat() {
         String agent = Prefs.backend(this);
-        if (!SetupState.signedIn(this, agent)) agent = SetupState.onlyReady(this);
+        if (!SetupState.ready(this, agent)) agent = SetupState.onlyReady(this);
         if (agent == null) {
             openBuddy(true);
             return;

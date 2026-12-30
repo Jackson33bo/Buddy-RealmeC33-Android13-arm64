@@ -660,7 +660,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     private void newChat() {
         String only = SetupState.onlyReady(this);
         if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
-        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
+        else if (Prefs.newChatDefaultAgent(this) && SetupState.ready(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
         else newChatSheet();
     }
 
@@ -709,7 +709,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         for (Account acc : Account.ALL) {
             String[] a = {acc.agent, acc.name(), acc.tagline()};
             // agents that aren't set up are greyed out; tapping one opens its setup instead of a chat
-            boolean ready = SetupState.signedIn(this, acc.agent);
+            boolean ready = SetupState.ready(this, acc.agent);
             if (!ready) a[2] = getString(SetupState.installed(this, acc.agent) ? R.string.main_new_chat_not_signed_in
                     : R.string.main_new_chat_not_installed);
             LinearLayout r = row(this);

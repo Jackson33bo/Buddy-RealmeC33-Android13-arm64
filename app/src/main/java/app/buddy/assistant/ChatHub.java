@@ -311,6 +311,7 @@ final class ChatHub {
             s.running = false;
             Prefs.setBusy(app, s.id, false);
             Background.close(app, s.id);
+            Direct.stop(s.id);
         }
         if (CodexLive.on(s)) CodexLive.end(null);
         StepLog.deleteChat(app, s.id);
@@ -905,7 +906,7 @@ final class ChatHub {
         final int[] run = {-1}; // this run's id, once it has started
         try {
             // a rule's run works for someone else's message: no shell, files or web, even with Linux tools on
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, rule || prompt != null ? "" : text, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, rule ? "rule" : devArg(ses), forAgent,
                     model(ses), hasFiles ? android.text.TextUtils.join(",", files) : "", effort, fresh ? "fresh" : "",
                     lite ? "lite" : "", ses.folder);
@@ -961,6 +962,16 @@ final class ChatHub {
         run[0] = ses.runId;
         watch(ses);
         return null;
+    }
+
+    /**
+     * Starts the run: in Buddy itself when the chat can (Direct: no Linux, no agent program to start), else buddy-run in
+     * Linux. said: the user's own words, "" when the run is for something else. Throws when it can't start.
+     */
+    private void launch(Sessions.Session ses, String said, java.util.function.IntConsumer gone, String... args) {
+        String ref = Direct.ref(ses);
+        if (ref == null) Helper.runFor(app, ses.id, gone, args);
+        else Direct.start(app, ses, ref, said, gone, args);
     }
 
     /** A run has started: when its agent is slow, the chat says so, and after long enough the run is given up on. */
@@ -1476,7 +1487,7 @@ final class ChatHub {
     private String autoLaunch(final Sessions.Session ses, String forAgent, boolean fresh, boolean hold) {
         final int[] run = {-1};
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, "", code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses), forAgent, model(ses),
                     android.text.TextUtils.join(",", ses.autoFiles), ses.effort, fresh ? "fresh" : "",
                     Lite.on(ses) ? "lite" : "", ses.folder);
@@ -2191,7 +2202,7 @@ final class ChatHub {
         BuddyService svc = BuddyService.get();
         if (svc != null) svc.stopPaused();
         try {
-            Helper.run(app, "stop", ses.id);
+            if (!Direct.stop(ses.id)) Helper.run(app, "stop", ses.id);
             // set now: the run's own buddy_done can arrive before buddy_stopped, and must not send the notes
             ses.outcome = "stopped";
             ses.status = app.getString(R.string.hub_stopping);
@@ -2561,7 +2572,7 @@ final class ChatHub {
     private static boolean liteBefore(Sessions.Session ses) {
         boolean lite = Lite.on(ses);
         if (lite) ses.liteGroups.clear();
-        else if (!ses.liteAsk.isEmpty() && "opencode".equals(ses.backend)) ses.reseed = true;
+        else if (!ses.liteAsk.isEmpty()) ses.reseed = true; // (also after the direct engine, on any agent)
         return lite;
     }
 
@@ -2589,7 +2600,7 @@ final class ChatHub {
             earlier = liteHistory(ses, msgs.size(), notes);
         }
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, "", code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses),
                     (team ? Team.brief(ses.team, ses) + earlier + Team.digest(ses, heardNow) : earlier)
                             + "(Added while you were working; if it asks something, answer it:) " + text, model(ses), "", ses.effort,

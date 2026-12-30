@@ -366,6 +366,8 @@ final class Sessions {
         }
 
         String brainName() {
+            String direct = Direct.name(this);
+            if (direct != null) return direct;
             return Account.nameOf(backend);
         }
 

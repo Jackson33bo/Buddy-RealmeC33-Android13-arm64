@@ -285,8 +285,10 @@ final class Models {
      * default runs on.
      */
     private static String serviceOnly(String backend) {
-        if (!"pi".equals(backend)) return "";
         android.content.Context c = BuddyApp.context();
+        // (OpenCode's chats without an OpenCode: the direct engine runs them, on the first service it can use)
+        if ("opencode".equals(backend) && !SetupState.signedIn(c, backend)) return Direct.first(c);
+        if (!"pi".equals(backend)) return "";
         if (!SetupState.signedIn(c, backend) || SetupState.ownModels(c, backend)) return "";
         java.util.List<Providers.P> can = Providers.forAgent(backend);
         return can.isEmpty() ? "" : Providers.ref(can.get(0), can.get(0).defaultModel());

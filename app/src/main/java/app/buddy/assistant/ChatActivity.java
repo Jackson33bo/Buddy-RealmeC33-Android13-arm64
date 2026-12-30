@@ -1205,7 +1205,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private java.util.List<String[]> agents() {
         java.util.List<String[]> agents = new java.util.ArrayList<>();
         for (Account a : Account.ALL) {
-            if (a.agent.equals(ses.backend) || SetupState.signedIn(this, a.agent)) agents.add(new String[]{a.agent, a.name()});
+            if (a.agent.equals(ses.backend) || SetupState.ready(this, a.agent)) agents.add(new String[]{a.agent, a.name()});
         }
         return agents;
     }

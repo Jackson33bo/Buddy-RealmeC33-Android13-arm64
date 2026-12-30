@@ -47,6 +47,7 @@ final class EarlyVoice {
         this.now = now;
         app = c.getApplicationContext();
         this.chat = chat;
+        Direct.warm(app, chat); // (the connection is made while the user talks)
         opened = null;
         on = Prefs.voiceEarly(app);
         if (!on) return;

@@ -509,7 +509,7 @@ public final class Schedules extends BroadcastReceiver {
                 }
                 BuddyService svc = BuddyService.get();
                 String skip = svc == null ? app.getString(R.string.rules_log_no_service) // its server is how the agent works
-                        : !SetupState.signedIn(app, s.backend) ? app.getString(R.string.rules_log_not_signed_in, s.brainName())
+                        : !SetupState.ready(app, s.backend) ? app.getString(R.string.rules_log_not_signed_in, s.brainName())
                         : s.running && l == null ? app.getString(R.string.schedule_skip_running) : null;
                 if (skip == null && busy(hub, svc)) { // the agent's own message waits for its chat to finish, too
                     if (now < until) continue;

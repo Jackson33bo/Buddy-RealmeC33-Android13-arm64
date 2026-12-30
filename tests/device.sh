@@ -231,6 +231,19 @@ if [[ -n ${TEST_EYE:-} ]]; then
   echo "RESULT info volume now: $VOL"
   echo "$VOL" | grep -qE "volume is 15 in range"
   check $? "the volume order really changed the volume"
+  # the direct engine: a chat on a service works the phone with no Linux installed (a stand-in service on the runner)
+  python3 "$(dirname "$0")/stand_in_model.py" 8099 > "$OUT/stand-in.txt" 2>&1 &
+  STAND_IN=$!
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes y mira la pantalla'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "linux installed: false"
+  check $? "the direct engine is tried on a phone without Linux"
+  logs | grep -q "chat BUDDY: Listo, estoy en Ajustes"
+  check $? "a chat on a service works the phone without Linux"
+  logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info /"
+  sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -20
+  kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one
   for n in 1 2 3; do
     adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c

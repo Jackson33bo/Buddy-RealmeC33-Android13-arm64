@@ -11,7 +11,8 @@ import android.widget.TextView;
  * (as root) with extras: download (fetch the local model), watch (seconds), gemini (a key: choose Gemini with it,
  * "" goes back to automatic and forgets it),
  * open (an app: run the open_app tool and log what the agent would get), say (a message: send it in a new chat,
- * which is deleted again).
+ * which is deleted again), direct (with say: the address of a stand-in service the message goes to, on the direct
+ * engine; it is removed again).
  */
 public class VisionCheckActivity extends Activity {
     private TextView out;
@@ -43,13 +44,30 @@ public class VisionCheckActivity extends Activity {
         String say = getIntent().getStringExtra("say");
         if (say != null) {
             ChatHub hub = ChatHub.get(this);
-            Sessions.Session chat = hub.create(Prefs.backend(this));
+            String direct = getIntent().getStringExtra("direct");
+            Providers.P service = direct == null ? null : new Providers.P("citest");
+            Sessions.Session chat = hub.create(service == null ? Prefs.backend(this) : "opencode", true,
+                    service == null && Prefs.devMode(this));
+            if (service != null) {
+                service.name = "Test";
+                service.openai = direct;
+                service.model = "stand-in";
+                try {
+                    Providers.save(this, service, "");
+                } catch (Exception e) {
+                    Log.w("BuddyEye", "service", e);
+                }
+                chat.model = Providers.ref(service, service.model);
+                Log.i("BuddyEye", "linux installed: " + Linux.installed(this));
+            }
             Log.i("BuddyEye", "say: " + hub.send(chat, say));
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                for (Sessions.Msg m : chat.messages) Log.i("BuddyEye", "chat " + m.kind + ": " + m.text);
                 if (chat.running) hub.stop(chat);
                 hub.delete(chat);
+                if (service != null) Providers.remove(this, service.id);
                 Log.i("BuddyEye", "check done");
-            }, 5000);
+            }, service == null ? 5000 : 15_000);
             return;
         }
         String open = getIntent().getStringExtra("open");

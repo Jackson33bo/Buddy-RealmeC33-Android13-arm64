@@ -304,7 +304,7 @@ public class RulesActivity extends Screen {
         for (Account a : Account.ALL) {
             if (!a.runsRules()) continue;
             runners.add(new String[]{a.agent, a.name()});
-            if (!SetupState.signedIn(this, a.agent)) notReady.add(a.agent);
+            if (!SetupState.ready(this, a.agent)) notReady.add(a.agent);
         }
         String[][] agents = runners.toArray(new String[0][]);
         final FrameLayout agentSlot = new FrameLayout(this);

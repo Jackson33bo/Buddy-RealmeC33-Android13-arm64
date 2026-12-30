@@ -1,0 +1,258 @@
+package app.buddy.assistant;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executors;
+
+/** The direct engine against a local server that stands in for the service, and a phone that only notes what it's told. */
+public final class DirectHarness {
+    interface Answer {
+        void to(HttpExchange x, OutputStream o, JSONObject asked) throws Exception;
+    }
+
+    private static final List<Answer> script = new ArrayList<>();
+    private static final List<JSONObject> asked = Collections.synchronizedList(new ArrayList<>());
+    private static String base;
+
+    private static void check(boolean ok, String what) {
+        System.out.println((ok ? "ok   " : "FAIL ") + what);
+        if (!ok) System.exit(1);
+    }
+
+    static final class Fake implements DirectCore.Phone {
+        final List<String> did = Collections.synchronizedList(new ArrayList<>()), said = new ArrayList<>();
+        final List<Long> at = new ArrayList<>();
+        String fail = "";
+        String picture;
+        volatile boolean stop;
+
+        public JSONArray tools() {
+            return new JSONArray("[{\"name\":\"tap\",\"description\":\"d\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]");
+        }
+
+        public DirectCore.Result call(String name, JSONObject args) {
+            did.add(name + args);
+            at.add(System.nanoTime());
+            DirectCore.Result r = new DirectCore.Result();
+            r.failed = name.equals(fail);
+            r.text = "did " + name;
+            r.picture = "screenshot".equals(name) ? "data:image/jpeg;base64,AA" : null;
+            return r;
+        }
+
+        public void say(String t) {
+            said.add(t);
+        }
+
+        public boolean stopped() {
+            return stop;
+        }
+
+        public void answered(int code, Map<String, List<String>> h) {
+        }
+    }
+
+    private static void sse(HttpExchange x, OutputStream o, String... deltas) throws Exception {
+        for (String d : deltas) {
+            o.write(("data: {\"choices\":[{\"index\":0,\"delta\":" + d + "}]}\n\n").getBytes(StandardCharsets.UTF_8));
+            o.flush();
+        }
+    }
+
+    private static Answer stream(String... deltas) {
+        return (x, o, a) -> {
+            sse(x, o, deltas);
+            o.write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+        };
+    }
+
+    private static String call(int i, String id, String name, String args) {
+        return "{\"tool_calls\":[{\"index\":" + i + ",\"id\":\"" + id + "\",\"type\":\"function\",\"function\":{\"name\":\"phone_" + name
+                + "\",\"arguments\":" + JSONObject.quote(args) + "}}]}";
+    }
+
+    private static String more(int i, String args) {
+        return "{\"tool_calls\":[{\"index\":" + i + ",\"function\":{\"arguments\":" + JSONObject.quote(args) + "}}]}";
+    }
+
+    private static Answer status(int code, String body) {
+        return (x, o, a) -> {
+            throw new Status(code, body);
+        };
+    }
+
+    static final class Status extends Exception {
+        final int code;
+
+        Status(int code, String body) {
+            super(body);
+            this.code = code;
+        }
+    }
+
+    private static Fake run(String effort, Fake f, Answer... answers) throws Exception {
+        asked.clear();
+        script.clear();
+        Collections.addAll(script, answers);
+        new DirectCore(base, "k", "m", effort, f).run("sys", "hola");
+        return f;
+    }
+
+    private static JSONObject last(int back) {
+        JSONArray m = asked.get(asked.size() - 1).getJSONArray("messages");
+        return m.getJSONObject(m.length() - 1 - back);
+    }
+
+    public static void main(String[] args) throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.setExecutor(Executors.newCachedThreadPool());
+        server.createContext("/", x -> {
+            JSONObject a = new JSONObject(new String(x.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            a.put("_auth", String.valueOf(x.getRequestHeaders().getFirst("Authorization"))).put("_path", x.getRequestURI().getPath());
+            Answer next;
+            synchronized (script) {
+                asked.add(a);
+                next = script.remove(0);
+            }
+            OutputStream[] o = {null};
+            OutputStream lazy = new OutputStream() {
+                private void open() throws java.io.IOException {
+                    if (o[0] != null) return;
+                    x.getResponseHeaders().set("Content-Type", "text/event-stream");
+                    x.sendResponseHeaders(200, 0);
+                    o[0] = x.getResponseBody();
+                }
+
+                public void write(int b) throws java.io.IOException {
+                    open();
+                    o[0].write(b);
+                }
+
+                public void write(byte[] b, int s, int n) throws java.io.IOException {
+                    open();
+                    o[0].write(b, s, n);
+                }
+
+                public void flush() throws java.io.IOException {
+                    o[0].flush();
+                }
+            };
+            try {
+                next.to(x, lazy, a);
+            } catch (Status s) {
+                byte[] b = s.getMessage().getBytes(StandardCharsets.UTF_8);
+                x.sendResponseHeaders(s.code, b.length);
+                x.getResponseBody().write(b);
+            } catch (Exception e) { // cut off
+            }
+            x.close();
+        });
+        server.start();
+        base = "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/";
+
+        Fake f = run("", new Fake(), stream("{\"content\":\"Ho\"}", "{\"content\":\"la\"}"));
+        check(f.said.equals(List.of("Hola")) && f.did.isEmpty(), "an answer in words, whole");
+        check("/v1/chat/completions".equals(asked.get(0).getString("_path")) && "Bearer k".equals(asked.get(0).getString("_auth")), "address and key");
+        check("phone_tap".equals(asked.get(0).getJSONArray("tools").getJSONObject(0).getJSONObject("function").getString("name")), "tools listed");
+
+        // the first action is done while the model is still writing the rest
+        long[] end = {0};
+        f = run("", new Fake(), (x, o, a) -> {
+            sse(x, o, "{\"content\":\"Voy\"}", call(0, "a", "open_app", ""), more(0, "{\"app\":\"You"), more(0, "Tube {x\"}"));
+            Thread.sleep(700);
+            sse(x, o, call(1, "b", "wait_for", "{}"));
+            end[0] = System.nanoTime();
+            o.write("data: [DONE]\n\n".getBytes(StandardCharsets.UTF_8));
+        }, stream("{\"content\":\"Listo\"}"));
+        check(f.did.equals(List.of("open_app{\"app\":\"YouTube {x\"}", "wait_for{}")), "pieces put together: " + f.did);
+        check((end[0] - f.at.get(0)) / 1_000_000 > 500, "acts before the answer ends (" + (end[0] - f.at.get(0)) / 1_000_000 + " ms earlier)");
+        check(f.said.equals(List.of("Voy", "Listo")), "its words, in order");
+        check("did wait_for".equals(last(0).getString("content")) && "b".equals(last(0).getString("tool_call_id"))
+                && last(2).getJSONArray("tool_calls").length() == 2, "results go back");
+
+        f = run("", new Fake(), stream(call(0, "a", "tap", "{\"element\":3}"), call(1, "b", "tap", "{\"element\":4}"),
+                call(2, "c", "press", "{\"button\":\"home\"}")), stream("{\"content\":\"x\"}"));
+        check(f.did.size() == 1 && last(1).getString("content").startsWith("Not done"), "ids of an earlier screen aren't used");
+        f = run("", new Fake(), stream(call(0, "a", "confirm", "{\"text\":\"Enviar\"}"), call(1, "b", "press", "{\"button\":\"back\"}")),
+                stream("{\"content\":\"x\"}"));
+        check(f.did.size() == 1, "nothing written before the user's answer is done after it");
+        Fake no = new Fake();
+        no.fail = "open_app";
+        f = run("", no, stream(call(0, "a", "open_app", "{}"), call(1, "b", "press", "{\"button\":\"back\"}")), stream("{\"content\":\"x\"}"));
+        check(f.did.size() == 1, "a step that failed stops the ones behind it");
+
+        // Gemini: every call index 0, a signature that must go back
+        f = run("low", new Fake(), stream(
+                "{\"tool_calls\":[{\"index\":0,\"id\":\"\",\"extra_content\":{\"google\":{\"thought_signature\":\"S\"}},\"function\":{\"name\":\"phone_open_app\",\"arguments\":\"{}\"}}]}",
+                "{\"tool_calls\":[{\"index\":0,\"id\":\"\",\"function\":{\"name\":\"phone_media\",\"arguments\":\"{\\\"action\\\":\\\"play\\\"}\"}}]}"),
+                stream("{\"content\":\"x\"}"));
+        check(f.did.equals(List.of("open_app{}", "media{\"action\":\"play\"}")), "calls that share an index: " + f.did);
+        JSONArray sent = last(2).getJSONArray("tool_calls");
+        check("S".equals(sent.getJSONObject(0).getJSONObject("extra_content").getJSONObject("google").getString("thought_signature"))
+                && !sent.getJSONObject(0).getString("id").equals(sent.getJSONObject(1).getString("id")), "signature and ids go back");
+        check("low".equals(asked.get(1).getString("reasoning_effort")), "effort sent");
+
+        f = run("low", new Fake(), status(400, "{\"error\":{\"message\":\"no reasoning_effort\"}}"), stream("{\"content\":\"x\"}"));
+        check(!asked.get(1).has("reasoning_effort") && f.said.size() == 1, "a model without that setting is asked without it");
+        f = run("", new Fake(), stream(call(0, "a", "screenshot", "{}")), status(400, "{}"), stream("{\"content\":\"x\"}"));
+        check(asked.get(1).toString().contains("base64,AA") && !asked.get(2).toString().contains("base64,AA"), "pictures sent, and left out where they can't be read");
+        f = run("", new Fake(), status(503, ""), stream("{\"content\":\"x\"}"));
+        check(f.said.size() == 1, "a busy service is asked once more");
+        String why = "";
+        try {
+            run("", new Fake(), status(401, "[{\"error\":{\"message\":\"API key not valid\"}}]"));
+        } catch (DirectCore.Refused e) {
+            why = e.getMessage();
+        }
+        check("HTTP 401: API key not valid".equals(why), "the service's reason: " + why);
+
+        // cut off after it acted: not asked again from the start, the action isn't done twice
+        f = run("", new Fake(), (x, o, a) -> {
+            sse(x, o, call(0, "a", "open_app", "{}"), call(1, "b", "type_text", "{\"text\":\"ha"));
+            Thread.sleep(200);
+            throw new java.io.IOException();
+        }, stream("{\"content\":\"x\"}"));
+        check(f.did.equals(List.of("open_app{}")) && f.said.size() == 1, "a dropped connection: done once, half-written calls aren't done " + f.did);
+
+        Fake s = new Fake();
+        DirectCore core = new DirectCore(base, "k", "m", "", s);
+        script.clear();
+        script.add((x, o, a) -> {
+            sse(x, o, call(0, "a", "open_app", "{}"));
+            Thread.sleep(1500);
+            sse(x, o, call(1, "b", "media", "{}"));
+        });
+        new Thread(() -> {
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException ignored) {
+            }
+            s.stop = true;
+            core.cancel();
+        }).start();
+        core.run("sys", "hola");
+        // (how soon the connection lets go is the platform's: Android's closes at once, the JDK's when more comes)
+        check(s.did.size() == 1 && s.said.isEmpty(), "nothing more is done or said after Stop");
+
+        JSONArray long0 = new JSONArray();
+        for (int i = 0; i < 20; i++) long0.put(new JSONObject().put("role", "tool").put("content", "Tapped" + "y".repeat(5000)));
+        DirectCore.trim(long0);
+        check(long0.toString().length() < 25_000 && long0.getJSONObject(19).getString("content").length() > 5000
+                && long0.getJSONObject(0).getString("content").startsWith("Tapped"), "earlier screens are left out of a long task");
+        check(DirectCore.acts("pulsa el botón azul") && DirectCore.acts("Escríbele a Ana: hola") && DirectCore.acts("baja más")
+                && !DirectCore.acts("¿cuánto es 2 más 2?") && !DirectCore.acts("hola"), "when the screen goes along");
+        System.out.println("direct engine: all good");
+        System.exit(0);
+    }
+}

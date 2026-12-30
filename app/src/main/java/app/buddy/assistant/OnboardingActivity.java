@@ -130,6 +130,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             case SCREEN:
                 return ScreenCapture.hasPermission() || ScreenCapture.hasSavedConsent() || ScreenCapture.wasGrantedBefore(c);
             case AGENTS:
+                if (Prefs.directSetup(c)) return !Direct.first(c).isEmpty(); // (no agent, only a service)
                 for (String a : wanted(c)) if (!SetupState.signedIn(c, a)) return false;
                 return !Prefs.localSetup(c) || localServer() != null; // "Local model": its server too
             case BACKGROUND:
@@ -289,6 +290,8 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         header(R.drawable.ms_forum, getString(R.string.onboarding_brain_title), getString(R.string.onboarding_brain_text), false);
         String cur = Prefs.agents(this);
         String[][] opts = {
+                // no agent and no Linux: a service with a key (see Direct)
+                {"direct", getString(R.string.onboarding_brain_direct_title), getString(R.string.onboarding_brain_direct)},
                 {"claude", "Claude Code", getString(R.string.onboarding_brain_claude)},
                 {"codex", "Codex", getString(R.string.onboarding_brain_codex)},
                 {"opencode", "OpenCode", getString(R.string.onboarding_brain_opencode)},
@@ -302,10 +305,12 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                 // a model server of your own, driven by OpenCode (it needs no account)
                 {"local", getString(R.string.onboarding_brain_local_title), getString(R.string.onboarding_brain_local)},
         };
+        final boolean directNow = Prefs.directSetup(this);
         final boolean localNow = Prefs.localSetup(this) && "opencode".equals(cur);
         for (String[] o : opts) {
             final boolean local = "local".equals(o[0]);
-            boolean on = local ? localNow : o[0].equals(cur) && !("opencode".equals(o[0]) && localNow);
+            final boolean direct = "direct".equals(o[0]);
+            boolean on = direct ? directNow : !directNow && (local ? localNow : o[0].equals(cur) && !("opencode".equals(o[0]) && localNow));
             LinearLayout r = row(this);
             r.setPaddingRelative(dp(this, 14), dp(this, 14), dp(this, 14), dp(this, 14));
             r.setBackground(outlined(this, CARD, 16, on ? ACCENT : OUTLINE, on ? 2 : 1));
@@ -319,8 +324,8 @@ public class OnboardingActivity extends Screen implements Account.Listener {
                 bp.setMarginStart(dp(this, 2));
                 two.addView(b, bp);
                 r.addView(two);
-            } else if (local) {
-                r.addView(icon(this, R.drawable.ms_terminal, ACCENT_TEXT, 28),
+            } else if (local || direct) {
+                r.addView(icon(this, direct ? R.drawable.ms_speed : R.drawable.ms_terminal, ACCENT_TEXT, 28),
                         new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
             } else {
                 r.addView(agentTile(this, o[0]));
@@ -348,8 +353,13 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             r.addView(radio(on));
             r.setOnClickListener(v -> {
                 Prefs.setLocalSetup(this, local);
-                Prefs.setAgents(this, local ? "opencode" : o[0]);
-                Prefs.setBackend(this, local ? "opencode" : Account.known(o[0]) ? o[0] : "claude");
+                Prefs.setDirectSetup(this, direct);
+                if (direct) {
+                    Prefs.setDirect(this, true);
+                    Prefs.setDevMode(this, false);
+                }
+                Prefs.setAgents(this, local || direct ? "opencode" : o[0]);
+                Prefs.setBackend(this, local || direct ? "opencode" : Account.known(o[0]) ? o[0] : "claude");
                 render();
             });
             LinearLayout.LayoutParams p = full();
@@ -360,6 +370,12 @@ public class OnboardingActivity extends Screen implements Account.Listener {
     }
 
     private void agents(boolean ok) {
+        if (Prefs.directSetup(this)) {
+            header(R.drawable.ms_speed, getString(R.string.onboarding_brain_direct_title), getString(R.string.onboarding_brain_direct), ok);
+            serverCard(Providers.of(Direct.first(this)), R.string.onboarding_direct_title, R.string.onboarding_direct_text,
+                    R.string.onboarding_direct_add, "Google AI Studio", true);
+            return;
+        }
         header(R.drawable.ms_terminal, getString(ok ? R.string.onboarding_agents_done_title : R.string.onboarding_agents_title),
                 ok && "both".equals(Prefs.agents(this)) ? getString(R.string.onboarding_agents_done_both)
                         : getString(ok ? R.string.onboarding_agents_done : R.string.onboarding_agents_text, agentNames()), ok);
@@ -445,6 +461,11 @@ public class OnboardingActivity extends Screen implements Account.Listener {
             Prefs.setAgentDefault(this, "opencode", Providers.ref(p, p.defaultModel()));
             ChatHub.get(this).changed();
         }
+        serverCard(p, R.string.onboarding_local_server_title, R.string.onboarding_local_server_text,
+                R.string.onboarding_local_server_add, "Ollama", SetupState.signedIn(this, "opencode"));
+    }
+
+    private void serverCard(Providers.P p, int name, int about, int add, String preset, boolean filled) {
         LinearLayout card = column(this);
         card.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
         card.setBackground(rounded(this, CARD, 16));
@@ -452,18 +473,18 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         r.addView(icon(this, R.drawable.ms_terminal, ACCENT_TEXT, 28), new LinearLayout.LayoutParams(dp(this, 40), dp(this, 40)));
         LinearLayout t = column(this);
         t.setPaddingRelative(dp(this, 12), 0, 0, 0);
-        t.addView(title(this, getString(R.string.onboarding_local_server_title), 15));
+        t.addView(title(this, getString(name), 15));
         t.addView(single(monoText(this, p == null ? getString(R.string.onboarding_local_server_none)
                 : getString(R.string.onboarding_local_server_added, p.name), 12, p == null ? MUTED : OK)));
         r.addView(t, weight1());
         if (p != null) r.addView(icon(this, R.drawable.ms_check, OK, 22));
         card.addView(r, full());
         if (p == null) {
-            TextView how = text(this, getString(R.string.onboarding_local_server_text), 14, MUTED);
+            TextView how = text(this, getString(about), 14, MUTED);
             how.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
             card.addView(how);
-            Button b = button(this, getString(R.string.onboarding_local_server_add), SetupState.signedIn(this, "opencode"));
-            b.setOnClickListener(v -> ServiceEditor.add(this, "Ollama", saved -> {
+            Button b = button(this, getString(add), filled);
+            b.setOnClickListener(v -> ServiceEditor.add(this, preset, saved -> {
                 render();
                 checkAdvance();
             }));

@@ -3998,4 +3998,20 @@
     <string name="wake_name_save">Save word</string>
     <string name="wake_name_short">Use 3 to 20 letters</string>
     <string name="wake_greeting"></string>
+    <string name="direct_no_key">No key is saved for %1$s. Add it in Settings, under Agents and models.</string>
+    <string name="direct_no_connection">%1$s can\'t be reached. Check the internet connection.</string>
+    <string name="direct_section">Without Linux</string>
+    <string name="direct_title">Direct engine</string>
+    <string name="direct_info">Chats on a service with your own key work straight from Buddy: Linux isn\'t started, so they answer much sooner. Same approvals and permissions. Chats with Linux tools on, teams and agents with a subscription still use Linux.</string>
+    <string name="direct_new_chats">Use it in new chats</string>
+    <string name="direct_choose">Choose</string>
+    <string name="direct_none">Add a service</string>
+    <string name="direct_pick">New chats use</string>
+    <string name="direct_picked">New chats use %1$s, without Linux</string>
+    <string name="direct_plan_note">This service bills or limits your key by itself: it doesn\'t use your Claude or ChatGPT subscription. Linux tools are switched off for new chats.</string>
+    <string name="onboarding_brain_direct_title">Without Linux</string>
+    <string name="onboarding_brain_direct">Buddy works the phone itself, with a service\'s key (Google AI Studio has a free tier). The fastest, and nothing to install. No programming.</string>
+    <string name="onboarding_direct_text">Create a key on the service\'s website, then paste it here. It is kept encrypted on this phone.</string>
+    <string name="onboarding_direct_title">Your service</string>
+    <string name="onboarding_direct_add">Add your key</string>
 </resources>

@@ -27,7 +27,7 @@ public final class ShareActivity extends Screen {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         hub = ChatHub.get(this);
-        if (!SetupState.signedIn(this, Prefs.backend(this))) { // not set up yet: the main screen leads the way
+        if (!SetupState.ready(this, Prefs.backend(this))) { // not set up yet: the main screen leads the way
             startActivity(new Intent(this, MainActivity.class));
             finish();
             return;
@@ -58,14 +58,14 @@ public final class ShareActivity extends Screen {
         String def = Prefs.backend(this);
         c.addView(choice(def, getString(R.string.share_new_chat, Account.of(def).name()), null), full());
         for (Account acc : Account.ALL) {
-            if (acc.agent.equals(def) || !SetupState.signedIn(this, acc.agent)) continue;
+            if (acc.agent.equals(def) || !SetupState.ready(this, acc.agent)) continue;
             c.addView(choice(acc.agent, getString(R.string.share_new_chat, acc.name()), null), full());
         }
         // a working chat refuses attachments, so only idle ones are offered
         int n = 0;
         for (Sessions.Session s : new ArrayList<>(hub.sessions.all)) {
             if (n == RECENT) break;
-            if (s.running || s.archived || !s.parent.isEmpty() || s.messages.isEmpty() || !SetupState.signedIn(this, s.backend)) continue;
+            if (s.running || s.archived || !s.parent.isEmpty() || s.messages.isEmpty() || !SetupState.ready(this, s.backend)) continue;
             if (n == 0) c.addView(sectionLabel(this, getString(R.string.main_section_recent)));
             c.addView(choice(s.backend, s.label(), s), full());
             n++;

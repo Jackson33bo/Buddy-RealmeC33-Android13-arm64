@@ -541,7 +541,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         tt.addView(title(this, Account.nameOf(backend), 17));
         String d = Models.agentDefault(backend);
         tt.addView(single(text(this, d.isEmpty() ? getString(R.string.agents_model_default) : Models.label(backend, d), 14, TEXT2)));
-        boolean ready = SetupState.signedIn(this, backend);
+        boolean ready = SetupState.ready(this, backend);
         String on = ready ? runsOn(backend, d) : getString(R.string.agents_not_set_up);
         if (!on.isEmpty()) tt.addView(single(text(this, on, 13, ready ? MUTED : ERR)));
         top.addView(tt, weight1());
@@ -554,6 +554,22 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         nc.addView(line, lp);
         nc.addView(protect(smallJobsRow()), full()); // what checks the agents' taps: the user's own choice
         addCard(nc);
+
+        // ---- the direct engine: chats that need no Linux
+        list.addView(sectionLabel(this, getString(R.string.direct_section)));
+        LinearLayout dc = card();
+        dc.addView(switchRow(this, getString(R.string.direct_title), getString(R.string.direct_info), Prefs.direct(this), use -> {
+            Prefs.setDirect(this, use);
+            ChatHub.get(this).changed();
+            render();
+        }), full());
+        if (Prefs.direct(this)) {
+            dc.addView(divider(), lineParams());
+            Providers.P now = "opencode".equals(backend) && !Prefs.devMode(this) ? Providers.of(d) : null;
+            dc.addView(valueRow(getString(R.string.direct_new_chats), now != null && !now.openai.isEmpty() && !OnPhone.ID.equals(now.id)
+                    ? now.name : getString(Direct.first(this).isEmpty() ? R.string.direct_none : R.string.direct_choose), v -> pickDirect()), full());
+        }
+        addCard(dc);
 
         // ---- connected
         list.addView(sectionLabel(this, getString(R.string.agents_connected)));
@@ -681,6 +697,49 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     }
 
     /** The default agent: the ones ready to answer, then the others, which lead to their setup. Then its model. */
+    /** Which service new chats use, on the direct engine: they become OpenCode's by default (Direct), without Linux tools. */
+    private void pickDirect() {
+        final List<Providers.P> can = new ArrayList<>();
+        for (Providers.P p : Providers.forAgent("opencode")) {
+            if (!p.openai.isEmpty() && !OnPhone.ID.equals(p.id) && !p.defaultModel().isEmpty()) can.add(p);
+        }
+        if (can.isEmpty()) {
+            startActivity(new Intent(this, AddConnectionActivity.class));
+            return;
+        }
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.direct_pick), 18));
+        TextView about = text(this, getString(R.string.direct_plan_note), 13, MUTED);
+        about.setPaddingRelative(0, dp(this, 6), 0, dp(this, 8));
+        c.addView(about);
+        final Dialog[] sheet = new Dialog[1];
+        for (Providers.P p : can) {
+            LinearLayout r = row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+            r.setBackgroundResource(ripple(this, false));
+            r.addView(letterTile(p.name));
+            LinearLayout t = column(this);
+            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
+            t.addView(title(this, p.name, 15));
+            t.addView(text(this, p.defaultModel(), 13, MUTED));
+            r.addView(t, weight1());
+            r.setOnClickListener(v -> {
+                sheet[0].dismiss();
+                Prefs.setAgentDefault(this, "opencode", Providers.ref(p, p.defaultModel()));
+                Prefs.setBackend(this, "opencode");
+                Prefs.setNewChatDefaultAgent(this, true);
+                Prefs.setDevMode(this, false);
+                ChatHub.get(this).changed();
+                Toast.makeText(this, getString(R.string.direct_picked, p.name), Toast.LENGTH_LONG).show();
+                render();
+            });
+            c.addView(r, full());
+        }
+        sheet[0] = bottomSheet(this, c);
+        sheet[0].show();
+    }
+
     private void pickAgentSheet() {
         LinearLayout c = column(this);
         TextView h = title(this, getString(R.string.agents_pick_title), 18);
@@ -2916,7 +2975,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** Agents that can't answer chats yet (not installed or not signed in): greyed out in pickers. */
     private java.util.Set<String> notReady() {
         java.util.Set<String> s = new java.util.HashSet<>();
-        for (Account a : Account.ALL) if (!SetupState.signedIn(this, a.agent)) s.add(a.agent);
+        for (Account a : Account.ALL) if (!SetupState.ready(this, a.agent)) s.add(a.agent);
         return s;
     }
 
