@@ -2746,7 +2746,8 @@ final class Tools {
                 break;
             }
         }
-        if (path != null && at < 0 && !path.optString("end").equals(frontPkg()))
+        // (between two screens no app is in front for a moment)
+        if (path != null && at < 0 && awaitFront(path.optString("end"), 1500) != null)
             return out + "All its steps are done, but it ended in " + frontName() + " and not where it did before.";
         if (path == null) Routines.ran(svc, name, at + 1); // 0: done
         if (at < 0) return out + "Done: all " + n + " steps. Call read_screen to check how it ended.";
