@@ -569,6 +569,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             Providers.P now = "opencode".equals(backend) && !Prefs.devMode(this) ? Providers.of(d) : null;
             dc.addView(valueRow(getString(R.string.direct_new_chats), now != null && !now.openai.isEmpty() && !OnPhone.ID.equals(now.id)
                     ? now.name : getString(Direct.first(this).isEmpty() ? R.string.direct_none : R.string.direct_choose), v -> pickDirect()), full());
+            dc.addView(divider(), lineParams());
+            dc.addView(switchRow(this, getString(R.string.direct_think_ahead), getString(R.string.direct_think_ahead_info),
+                    Prefs.thinkAhead(this), ahead -> Prefs.setThinkAhead(this, ahead)), full());
         }
         addCard(dc);
 

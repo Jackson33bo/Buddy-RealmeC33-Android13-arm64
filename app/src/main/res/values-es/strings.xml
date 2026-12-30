@@ -3676,6 +3676,9 @@
     <string name="direct_section">Sin Linux</string>
     <string name="direct_title">Motor directo</string>
     <string name="direct_info">Los chats que usan un servicio con tu propia clave trabajan directamente desde Buddy: no se arranca Linux y responden mucho antes. Mismas aprobaciones y permisos. Los chats con herramientas de Linux, los equipos y los agentes con suscripción siguen usando Linux.</string>
+    <string name="direct_think_ahead">Pensar el siguiente movimiento</string>
+    <string name="direct_think_ahead_info">Mientras Buddy hace un movimiento, el modelo ya piensa el siguiente. Si sale la pantalla que esperaba, sigue al momento; si no, lo piensa otra vez. Escribir, los interruptores, enviar, comprar y borrar siempre esperan a la pantalla real, y tus aprobaciones siguen igual. Puede gastar hasta el doble de peticiones de tu clave.</string>
+    <string name="direct_guessed">Pensó por delante %1$d veces y acertó %2$d.</string>
     <string name="direct_new_chats">Usarlo en los chats nuevos</string>
     <string name="direct_choose">Elegir</string>
     <string name="direct_none">Añadir un servicio</string>

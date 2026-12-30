@@ -262,7 +262,8 @@ final class Direct {
                     run.end();
                 }
                 long began = run.began;
-                if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + core.turns + " requests, first answer " + core.firstMs + " ms, all "
+                if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + core.turns + " turns, " + core.guessed + " thought ahead, "
+                        + core.guessedRight + " right, first answer " + core.firstMs + " ms, all "
                         + (SystemClock.elapsedRealtime() - began) + " ms");
                 RUNS.remove(chat, run);
                 if (run.end()) {
@@ -270,7 +271,8 @@ final class Direct {
                         if (core.actions > 0) { // where the time went, told in the chat
                             long all = SystemClock.elapsedRealtime() - began - core.askedMs;
                             run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_time,
-                                    core.actions, seconds(all), seconds(Math.max(0, all - core.phoneMs)), seconds(core.phoneMs))));
+                                    core.actions, seconds(all), seconds(Math.max(0, all - core.phoneMs)), seconds(core.phoneMs))
+                                    + (core.guessed > 0 ? " " + app.getString(R.string.direct_guessed, core.guessed, core.guessedRight) : "")));
                         }
                         if (run.spokeAt > 0 && run.answeredAt > 0) {
                             long ms = Math.max(0, run.answeredAt - run.spokeAt);
@@ -362,6 +364,7 @@ final class Direct {
                 }
                 android.util.Log.i("BuddyPerf", "direct step " + name + " " + (SystemClock.elapsedRealtime() - at) + " ms");
                 read(r, out);
+                out.news = out.text.contains(Untrusted.updateMark(run.chat));
                 return out;
             }
 
@@ -372,6 +375,16 @@ final class Direct {
                             .put("content", new JSONArray().put(new JSONObject().put("type", "text").put("text", text)))));
                 } catch (org.json.JSONException ignored) {
                 }
+            }
+
+            @Override
+            public boolean ahead() { // (a rule's run acts on someone else's message: always with the screen before it)
+                return !rule && Prefs.thinkAhead(BuddyApp.context());
+            }
+
+            @Override
+            public boolean risky(String label) {
+                return Guard.riskyText(label) != null;
             }
 
             @Override

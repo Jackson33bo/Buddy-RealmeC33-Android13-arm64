@@ -45,6 +45,16 @@ final class DirectCore {
             return !stopped();
         }
 
+        /** The user wants the next step thought out while this one is being done (see Guess). */
+        default boolean ahead() {
+            return false;
+        }
+
+        /** Would a button with these words send, pay, delete…? Then it is never pressed from a guess. */
+        default boolean risky(String label) {
+            return false;
+        }
+
         /** The service answered with this status (429: at its limit…). */
         void answered(int code, Map<String, List<String>> headers);
     }
@@ -55,6 +65,8 @@ final class DirectCore {
         String picture;
         /** It wasn't done (refused, blocked, an error): what the model wrote after it was meant for another screen. */
         boolean failed;
+        /** The user added something, which comes with it: what was thought before it no longer counts. */
+        boolean news;
     }
 
     /** The service said no, with its reason. */
@@ -73,7 +85,9 @@ final class DirectCore {
         /** What else came with it (Gemini's thought signature): goes back as it came, or the service refuses the next step. */
         final JSONObject extra = new JSONObject();
         String result, picture;
-        boolean ran;
+        boolean ran, news, failed;
+        /** From a guess: what is really done, now that the screen is there ({name, arguments}); null: as written. */
+        Object[] instead;
     }
 
     static final String PREFIX = "phone_";
@@ -98,6 +112,14 @@ final class DirectCore {
     /** Actions carried out, and how long the phone took for them all (ms): the rest of a run is the model's. */
     int actions;
     long phoneMs, askedMs;
+    /** Steps thought out ahead, and those that were right. */
+    int guessed, guessedRight;
+
+    private final java.util.concurrent.atomic.AtomicInteger ids = new java.util.concurrent.atomic.AtomicInteger();
+    /** The next step, being thought out while the phone does this one. */
+    private volatile Guess guess;
+    /** No guesses until then (System.nanoTime() / 1e6): the service said it is at its limit, and the real steps need it. */
+    private volatile long restTill = Long.MIN_VALUE;
 
     DirectCore(String base, String key, String model, String effort, Phone phone) {
         this.base = base.replaceAll("/+$", "");
@@ -115,6 +137,7 @@ final class DirectCore {
     void cancel() {
         HttpURLConnection c = open;
         if (c != null) c.disconnect();
+        drop();
     }
 
     /** user: a text, or Chat Completions' list of parts. Returns when the task is done; the words went to say. */
@@ -125,7 +148,8 @@ final class DirectCore {
         int empty = 0;
         while (!phone.stopped()) {
             if (++turns > MAX_TURNS) throw new Exception("Stopped after " + MAX_TURNS + " steps without finishing.");
-            Turn t = request(tools);
+            this.tools = tools;
+            Turn t = next(tools);
             if (phone.stopped() || !phone.ready("")) return;
             if (t.calls.isEmpty()) {
                 String said = t.text.toString().trim();
@@ -153,10 +177,271 @@ final class DirectCore {
             }
             if (more) tools = tools(phone.tools());
             trim(messages);
+            Guess g = guess;
+            if (g != null) {
+                Call c = t.calls.get(t.calls.size() - 1);
+                if (more || t.over || t.calls.size() != g.calls || c.failed || c.news || c.picture != null) drop();
+                else g.arrived(c.result);
+            }
         }
     }
 
     private static final String MORE = "more_tools";
+    private JSONArray tools;
+
+    // ---------------------------------------------------------------- the next step, thought out ahead
+
+    /** While these are being done the next step is thought out: what comes after them can often be told. */
+    private static final Set<String> BRINGS = set("tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app",
+            "open_url", "do_steps", "wait", "wait_for");
+
+    private static final String SUPPOSE = "(From Buddy: this is being done right now, and its screen isn't here yet. Suppose it works, and "
+            + "write the next step of the task already: Buddy does it only if the screen that comes really has it. No ids, numbers "
+            + "or coordinates. To tap something: " + PREFIX + "do_steps with one tap step, \"text\" being the exact words you expect "
+            + "on that screen, in the language the phone is in. If it may be further down: a scroll step, then that tap. Or "
+            + PREFIX + "open_app, or " + PREFIX + "press. If the task would be finished, if what comes depends on what the "
+            + "screen says, or if you can't tell, answer only: ?)";
+
+    /**
+     * The model's next step, asked for while the phone still does this one, on the supposition that it works. Nothing
+     * of it is done until the real screen is there and has what it points at (see {@link #fits}); otherwise it is thrown
+     * away. When it isn't ready by then, the usual request goes out too, and the first of both that can act is the one.
+     */
+    private final class Guess extends Thread {
+        final int calls;
+        private final byte[] body;
+        private final Turn turn = new Turn();
+        private volatile HttpURLConnection con;
+        private String screen;
+        private boolean thought, dropped, usual, won;
+
+        Guess(byte[] body, int calls) {
+            super("direct-guess");
+            this.body = body;
+            this.calls = calls;
+            turn.held = true;
+            setDaemon(true);
+        }
+
+        @Override
+        public void run() {
+            boolean whole = false;
+            HttpURLConnection c = null;
+            try {
+                c = connect(30_000);
+                con = c;
+                try (OutputStream o = c.getOutputStream()) {
+                    o.write(body);
+                }
+                int code = c.getResponseCode();
+                if (code != 200) {
+                    all(c.getErrorStream());
+                    whole = true;
+                    long s = 10;
+                    try {
+                        s = Math.max(1, Long.parseLong(String.valueOf(c.getHeaderField("Retry-After")).trim()));
+                    } catch (NumberFormatException ignored) {
+                    }
+                    // (a busy or full service: later; one that can't take such a question: not again in this task)
+                    restTill = code == 429 || code >= 500 ? now() + s * 1000 : Long.MAX_VALUE;
+                    return;
+                }
+                read(c, turn, System.nanoTime(), () -> dropped);
+                whole = !dropped;
+            } catch (Exception e) { // (the usual request is there for it)
+                return;
+            } finally {
+                if (c != null && !whole) c.disconnect();
+            }
+            HttpURLConnection other = null;
+            synchronized (this) {
+                thought = true;
+                if (screen != null && judge()) other = open;
+            }
+            if (other != null) other.disconnect();
+        }
+
+        /** The step it was thought out for is done, and this is what came of it. */
+        synchronized void arrived(String result) {
+            screen = result;
+            if (thought) judge();
+        }
+
+        private boolean judge() {
+            if (dropped || usual || won || turn.calls.isEmpty()) return false;
+            Call c = turn.calls.get(0);
+            JSONObject args;
+            try {
+                args = new JSONObject(c.args.length() == 0 ? "{}" : c.args.toString());
+            } catch (JSONException e) {
+                return false;
+            }
+            c.instead = fits(c.name, args, screen, phone::risky);
+            return won = c.instead != null;
+        }
+
+        /** The usual answer is about to act or speak. False: this one was first. */
+        synchronized boolean usual() {
+            if (!won) usual = true;
+            return !won;
+        }
+
+        synchronized boolean won() {
+            return won;
+        }
+
+        synchronized boolean over() {
+            return thought && !won || !isAlive();
+        }
+
+        void end() {
+            dropped = true;
+            HttpURLConnection c = con;
+            if (c != null) c.disconnect();
+        }
+    }
+
+    private static long now() {
+        return System.nanoTime() / 1_000_000;
+    }
+
+    /** What was being thought out ahead isn't wanted. */
+    private void drop() {
+        Guess g = guess;
+        guess = null;
+        if (g != null) new Thread(g::end, "direct-guess-end").start(); // (closing may wait; the next step doesn't)
+    }
+
+    /** The phone begins with the last of these calls: the model begins with what comes after it. */
+    private void think(Turn t, Call c) {
+        drop();
+        if (!phone.ahead() || !BRINGS.contains(c.name) || now() < restTill) return;
+        try {
+            JSONArray m = new JSONArray(messages.toString());
+            m.put(t.message(t.calls.indexOf(c) + 1));
+            for (Call d : t.calls) {
+                m.put(new JSONObject().put("role", "tool").put("tool_call_id", d.id).put("content", d == c ? SUPPOSE : d.result));
+                if (d == c) break;
+            }
+            Guess g = new Guess(body(m, tools), t.calls.indexOf(c) + 1);
+            guessed++;
+            guess = g;
+            g.start();
+        } catch (JSONException ignored) { // (then this step has no guess)
+        }
+    }
+
+    private Turn next(JSONArray tools) throws Exception {
+        Guess g = guess;
+        guess = null;
+        if (g == null || !g.won() && g.over()) return request(tools, null);
+        return g.won() ? take(g) : request(tools, g);
+    }
+
+    /** The guess was right: it is the model's answer now, up to its first call. */
+    private Turn take(Guess g) throws Exception {
+        guessedRight++;
+        Turn t = g.turn;
+        while (t.calls.size() > 1) t.calls.remove(1);
+        t.text.setLength(0); // (said of a screen it hadn't seen)
+        t.held = false;
+        t.work(true);
+        if (t.calls.get(0).result == null) t.calls.clear(); // (Stop)
+        return t;
+    }
+
+    private static final java.util.regex.Pattern LINE = java.util.regex.Pattern.compile("( *)\\[(\\d+)] (\\S+)(.*)");
+    /** A row's or a button's marks: "{click checked}". */
+    private static final java.util.regex.Pattern FLAGS = java.util.regex.Pattern.compile("\\{([a-z ]+)\\}(?: \\(covered by .*\\))?$");
+    /** Buttons that only lead somewhere. Any other is pressed when the model has seen it, never from a guess. */
+    private static final java.util.regex.Pattern LEADS = java.util.regex.Pattern.compile("(?iu)(search|buscar|menu|men[uú]|settings|ajustes|"
+            + "configuraci[oó]n|more( options)?|m[aá]s( opciones)?|back|atr[aá]s|volver|navigate up|desplazar(se)? hacia arriba)");
+    /** Words that settle something, on whatever they stand. */
+    private static final java.util.regex.Pattern SETTLES = java.util.regex.Pattern.compile("(?iu)^(ok|yes|s[ií]|accept|agree|allow|install|"
+            + "save|turn (on|off)|enable|disable|start|join|follow|like|done|apply|update|clear|stop|aceptar|acepto|permitir|instalar|guardar|"
+            + "activar|encender|apagar|empezar|iniciar|unirse|seguir|me gusta|listo|hecho|aplicar|actualizar|vaciar|limpiar|detener|"
+            + "forzar|force)(?![\\p{L}])");
+
+    interface Risky {
+        boolean is(String label);
+    }
+
+    /**
+     * What to do of a step thought out before its screen was there: {name, arguments}, or null when it has to be thought
+     * again. Only what leads somewhere: opening an app, back and home, scrolling towards something, and tapping what
+     * the screen has exactly once, which is no switch, field or button that settles something.
+     */
+    static Object[] fits(String name, JSONObject args, String result, Risky risky) {
+        int at = result == null ? -1 : result.indexOf("\nThe screen now");
+        if (at < 0 || result.substring(0, at).contains("NOTHING CHANGED") || named(args)) return null;
+        JSONArray steps = args.optJSONArray("steps");
+        JSONObject first = "do_steps".equals(name) ? steps == null ? null : steps.optJSONObject(0) : args;
+        if (first == null) return null;
+        String action = "do_steps".equals(name) ? first.optString("action") : name;
+        try {
+            if ("open_app".equals(action)) return first.optString("app").isEmpty() ? null
+                    : new Object[]{"open_app", new JSONObject().put("app", first.getString("app"))};
+            if ("press".equals(action)) return !first.optString("button").matches("back|home") ? null
+                    : new Object[]{"press", new JSONObject().put("button", first.getString("button"))};
+            if (!"do_steps".equals(name)) return null;
+            String screen = result.substring(at);
+            JSONObject tap = first;
+            for (int i = 1; tap != null && "scroll".equals(tap.optString("action")); i++) tap = steps.optJSONObject(i);
+            if (tap == null || !"tap".equals(tap.optString("action")) || tap.optString("text").trim().isEmpty()) return null;
+            String label = tap.optString("text").trim();
+            int[] n = {0};
+            int id = row(screen, label, risky, n);
+            if (id >= 0) return new Object[]{"tap", new JSONObject().put("element", id)}; // (no scrolling needed after all)
+            if (n[0] == 0 && tap != first && screen.matches("(?s).*\\{[a-z ]*\\bscroll\\b[a-z ]*\\}.*")
+                    && first.optString("direction", "down").matches("up|down|left|right"))
+                return new Object[]{"scroll", new JSONObject().put("direction", first.optString("direction", "down"))};
+        } catch (JSONException ignored) {
+        }
+        return null;
+    }
+
+    /** The id of the one thing on the screen with these words, when a guess may tap it; -1. n: how many have them. */
+    private static int row(String screen, String label, Risky risky, int[] n) {
+        String[] lines = screen.split("\n");
+        String low = label.toLowerCase(java.util.Locale.ROOT), text = " \"" + low + "\"", desc = " desc=\"" + low + "\"";
+        int at = -1;
+        for (int i = 0; i < lines.length; i++) {
+            java.util.regex.Matcher m = LINE.matcher(lines[i]);
+            if (!m.matches()) continue;
+            String rest = m.group(4).toLowerCase(java.util.Locale.ROOT);
+            if (!rest.startsWith(text) && !rest.contains(desc)) continue;
+            n[0]++;
+            at = i;
+        }
+        if (n[0] != 1 || risky.is(label) || SETTLES.matcher(label).find() || lines[at].contains(" (covered by ")) return -1;
+        // the row it stands in: what is tapped is all of it, with the switch it may have at its end
+        int top = at;
+        for (int i = at, in = indent(lines[at]); i >= 0; i--) {
+            if (!LINE.matcher(lines[i]).matches() || i != at && indent(lines[i]) >= in) continue;
+            in = indent(lines[i]);
+            top = i;
+            if (flag(lines[i], "click")) break;
+        }
+        if (!flag(lines[top], "click")) return -1;
+        for (int i = top; i < lines.length && (i == top || indent(lines[i]) > indent(lines[top])); i++) {
+            java.util.regex.Matcher m = LINE.matcher(lines[i]);
+            if (!m.matches()) continue;
+            if (flag(lines[i], "checked|unchecked|edit|password|disabled")) return -1;
+            if (m.group(3).contains("Button") && !LEADS.matcher(label).matches()) return -1;
+        }
+        return Integer.parseInt(LINE.matcher(lines[at]).replaceFirst("$2"));
+    }
+
+    private static int indent(String line) {
+        int i = 0;
+        while (i < line.length() && line.charAt(i) == ' ') i++;
+        return i;
+    }
+
+    private static boolean flag(String line, String which) {
+        java.util.regex.Matcher m = FLAGS.matcher(line);
+        return m.find() && m.group(1).matches("(.* )?(" + which + ")( .*)?");
+    }
 
     // ---------------------------------------------------------------- one request
 
@@ -165,10 +450,18 @@ final class DirectCore {
         final List<Call> calls = new ArrayList<>();
         String finish = "";
         boolean said, moved, over;
+        /** A guess: only read, nothing of it is done yet. */
+        boolean held;
+        /** The guess this answer races with, until one of them acts. */
+        Guess rival;
 
         JSONObject message() throws JSONException {
+            return message(calls.size());
+        }
+
+        JSONObject message(int count) throws JSONException {
             JSONArray a = new JSONArray();
-            for (Call c : calls) {
+            for (Call c : calls.subList(0, count)) {
                 JSONObject o = new JSONObject(c.extra.toString()).put("id", c.id).put("type", "function")
                         .put("function", new JSONObject().put("name", PREFIX + c.name).put("arguments", c.args.toString()));
                 a.put(o);
@@ -181,11 +474,13 @@ final class DirectCore {
 
         /** Carries out what is complete, in order. end: the answer is whole. */
         void work(boolean end) throws Exception {
+            if (held) return;
             for (int i = 0; i < calls.size(); i++) {
                 Call c = calls.get(i);
                 if (c.ran) continue;
                 boolean whole = complete(c.args) || end || i < calls.size() - 1;
                 if (!whole || c.name.isEmpty() || phone.stopped() || !phone.ready(c.name)) return;
+                first();
                 if (!said && text.toString().trim().length() > 0) { // what it says before it acts
                     said = true;
                     phone.say(text.toString().trim());
@@ -193,6 +488,14 @@ final class DirectCore {
                 c.ran = true;
                 carryOut(c);
             }
+        }
+
+        /** It acts or speaks now, unless the guess was quicker. */
+        void first() throws IOException {
+            if (rival == null) return;
+            if (!rival.usual()) throw new IOException("the guess was first");
+            new Thread(rival::end, "direct-guess-end").start();
+            rival = null;
         }
 
         private void carryOut(Call c) throws Exception {
@@ -219,13 +522,18 @@ final class DirectCore {
                 return;
             }
             long began = System.nanoTime();
-            Result r = phone.call(c.name, args);
+            think(this, c);
+            Result r = c.instead == null ? phone.call(c.name, args) : phone.call((String) c.instead[0], (JSONObject) c.instead[1]);
             if (!ASKS.contains(c.name)) { // (not the user's own time)
                 actions++;
                 phoneMs += (System.nanoTime() - began) / 1_000_000;
             } else askedMs += (System.nanoTime() - began) / 1_000_000;
             c.result = r.text.isEmpty() ? "(no words)" : r.text;
             c.picture = r.picture;
+            c.news = r.news;
+            c.failed = r.failed;
+            if (c.instead != null && args.optJSONArray("steps") != null && args.optJSONArray("steps").length() > 1)
+                c.result = "(Of these steps only this was done.) " + c.result;
             if (r.failed || ASKS.contains(c.name)) over = true;
             if (MOVES.contains(c.name)) moved = true;
         }
@@ -260,33 +568,66 @@ final class DirectCore {
         return began && depth == 0 && !in;
     }
 
-    private Turn request(JSONArray tools) throws Exception {
+    private byte[] body(JSONArray messages, JSONArray tools) throws JSONException {
+        JSONObject body = new JSONObject().put("model", model).put("stream", true).put("messages", messages);
+        if (tools.length() > 0) body.put("tools", tools);
+        if (!effort.isEmpty()) body.put("reasoning_effort", effort);
+        return body.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private HttpURLConnection connect(int silence) throws IOException {
+        HttpURLConnection con = (HttpURLConnection) new URL(base + "/chat/completions").openConnection();
+        con.setRequestMethod("POST");
+        con.setConnectTimeout(15_000);
+        con.setReadTimeout(silence);
+        con.setInstanceFollowRedirects(false); // the key goes to this address only
+        con.setDoOutput(true);
+        con.setRequestProperty("Content-Type", "application/json");
+        con.setRequestProperty("Accept", "text/event-stream");
+        con.setRequestProperty("Accept-Encoding", "identity"); // (packed, the pieces would come in lumps)
+        if (!key.isEmpty()) con.setRequestProperty("Authorization", "Bearer " + key);
+        return con;
+    }
+
+    /** The answer, piece by piece as it comes. */
+    private void read(HttpURLConnection con, Turn t, long start, java.util.function.BooleanSupplier stop) throws Exception {
+        String type = con.getContentType();
+        InputStream in = con.getInputStream();
+        if (type != null && type.contains("application/json")) { // a service that doesn't stream
+            piece(t, new JSONObject(all(in)), start);
+            return;
+        }
+        BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8), 4096);
+        for (String l; (l = r.readLine()) != null && !stop.getAsBoolean(); ) {
+            if (!l.startsWith("data:")) continue;
+            l = l.substring(5).trim();
+            if (l.isEmpty()) continue;
+            if ("[DONE]".equals(l)) break;
+            piece(t, new JSONObject(l), start);
+        }
+        // read to its end, so the connection is there for the next step
+        if (!stop.getAsBoolean()) while (r.read() >= 0) continue;
+    }
+
+    /** g: the step thought out ahead, not ready yet: whichever can act first is the answer. */
+    private Turn request(JSONArray tools, Guess g) throws Exception {
         boolean waited = false, again = false;
         while (true) {
-            JSONObject body = new JSONObject().put("model", model).put("stream", true).put("messages", messages);
-            if (tools.length() > 0) body.put("tools", tools);
-            if (!effort.isEmpty()) body.put("reasoning_effort", effort);
             Turn t = new Turn();
+            t.rival = g;
             long start = System.nanoTime();
-            HttpURLConnection con = (HttpURLConnection) new URL(base + "/chat/completions").openConnection();
+            HttpURLConnection con = connect(120_000);
             open = con;
             boolean reading = false, whole = false;
             try {
-                byte[] b = body.toString().getBytes(StandardCharsets.UTF_8);
-                con.setRequestMethod("POST");
-                con.setConnectTimeout(15_000);
-                con.setReadTimeout(120_000);
-                con.setInstanceFollowRedirects(false); // the key goes to this address only
-                con.setDoOutput(true);
-                con.setRequestProperty("Content-Type", "application/json");
-                con.setRequestProperty("Accept", "text/event-stream");
-                con.setRequestProperty("Accept-Encoding", "identity"); // (packed, the pieces would come in lumps)
-                if (!key.isEmpty()) con.setRequestProperty("Authorization", "Bearer " + key);
+                byte[] b = body(messages, tools);
+                if (g != null && g.won()) return take(g);
                 try (OutputStream o = con.getOutputStream()) {
                     o.write(b);
                 }
                 int code = con.getResponseCode();
                 phone.answered(code, con.getHeaderFields());
+                if (g != null && g.won()) return take(g);
                 if (code != 200) {
                     String said = all(con.getErrorStream());
                     whole = true;
@@ -299,7 +640,8 @@ final class DirectCore {
                         long ms = wait(con.getHeaderField("Retry-After"));
                         if (ms >= 0) {
                             waited = true;
-                            for (long till = System.currentTimeMillis() + ms; System.currentTimeMillis() < till && !phone.stopped(); ) Thread.sleep(100);
+                            for (long till = System.currentTimeMillis() + ms; System.currentTimeMillis() < till && !phone.stopped()
+                                    && !(g != null && g.won()); ) Thread.sleep(100);
                             if (!phone.stopped()) continue;
                             return t;
                         }
@@ -307,25 +649,12 @@ final class DirectCore {
                     throw new Refused(code, "HTTP " + code + reason(said));
                 }
                 reading = true;
-                String type = con.getContentType();
-                InputStream in = con.getInputStream();
-                if (type != null && type.contains("application/json")) { // a service that doesn't stream
-                    piece(t, new JSONObject(all(in)), start);
-                } else {
-                    BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8), 4096);
-                    for (String l; (l = r.readLine()) != null && !phone.stopped(); ) {
-                        if (!l.startsWith("data:")) continue;
-                        l = l.substring(5).trim();
-                        if (l.isEmpty()) continue;
-                        if ("[DONE]".equals(l)) break;
-                        piece(t, new JSONObject(l), start);
-                    }
-                    // read to its end, so the connection is there for the next step
-                    if (!phone.stopped()) while (r.read() >= 0) continue;
-                }
+                read(con, t, start, () -> phone.stopped() || t.rival != null && t.rival.won());
+                if (!phone.stopped()) t.first();
                 whole = true;
             } catch (IOException e) {
                 if (phone.stopped()) return t;
+                if (t.rival != null && t.rival.won()) return take(g);
                 boolean acted = false;
                 for (Call c : t.calls) acted |= c.ran;
                 if (acted) { // cut off after it had begun to act: what was done counts, the half-written rest doesn't
@@ -390,7 +719,7 @@ final class DirectCore {
             }
             if (!id.isEmpty()) call.id = id;
             if (!name.isEmpty() && call.name.isEmpty()) call.name = name.startsWith(PREFIX) ? name.substring(PREFIX.length()) : name;
-            if (call.id.isEmpty()) call.id = "call_" + turns + "_" + t.calls.size();
+            if (call.id.isEmpty()) call.id = "call_" + ids.incrementAndGet();
             for (java.util.Iterator<String> it = p.keys(); it.hasNext(); ) {
                 String k = it.next();
                 if (!"index".equals(k) && !"id".equals(k) && !"type".equals(k) && !"function".equals(k)) call.extra.put(k, p.get(k));
@@ -400,7 +729,7 @@ final class DirectCore {
                 call.args.append(a.toString());
             }
         }
-        if (firstMs < 0 && (t.text.length() > 0 || !t.calls.isEmpty())) firstMs = (System.nanoTime() - start) / 1_000_000;
+        if (firstMs < 0 && !t.held && (t.text.length() > 0 || !t.calls.isEmpty())) firstMs = (System.nanoTime() - start) / 1_000_000;
         t.work(false);
     }
 

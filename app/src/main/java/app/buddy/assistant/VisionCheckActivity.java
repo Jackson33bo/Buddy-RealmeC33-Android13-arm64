@@ -12,7 +12,7 @@ import android.widget.TextView;
  * "" goes back to automatic and forgets it),
  * open (an app: run the open_app tool and log what the agent would get), say (a message: send it in a new chat,
  * which is deleted again), direct (with say: the address of a stand-in service the message goes to, on the direct
- * engine; it is removed again).
+ * engine; it is removed again), think (with direct: the next step is thought out while this one is done).
  */
 public class VisionCheckActivity extends Activity {
     private TextView out;
@@ -84,6 +84,8 @@ public class VisionCheckActivity extends Activity {
                 chat.model = Providers.ref(service, service.model);
                 Log.i("BuddyEye", "linux installed: " + Linux.installed(this));
             }
+            final boolean thought = Prefs.thinkAhead(this);
+            if (service != null) Prefs.setThinkAhead(this, getIntent().getBooleanExtra("think", false)); // (put back below)
             String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
             if (talk != null && getIntent().getBooleanExtra("control", false)) { // orders done as they are said
                 VoiceControl[] vc = {null};
@@ -119,7 +121,10 @@ public class VisionCheckActivity extends Activity {
                 for (Sessions.Msg m : chat.messages) Log.i("BuddyEye", "chat " + m.kind + ": " + m.text);
                 if (chat.running) hub.stop(chat);
                 hub.delete(chat);
-                if (service != null) Providers.remove(this, service.id);
+                if (service != null) {
+                    Providers.remove(this, service.id);
+                    Prefs.setThinkAhead(this, thought);
+                }
                 Log.i("BuddyEye", "check done");
             }, service == null ? 5000 : talk != null && !getIntent().getBooleanExtra("control", false) ? 8000 : 25_000);
             return;

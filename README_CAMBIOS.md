@@ -153,6 +153,19 @@ acción del modelo, un aviso claro de Android (otra ventana, la lista se movió,
 respuesta queda retenida: nada se enseña ni se hace hasta que el mensaje se envía y dice lo mismo; si no, se tira. La
 pantalla no se manda. Solo con el motor directo. El chat dice cuánto tardó desde la última palabra. Ajustes → Voz lo apaga.
 
+## Pensar el siguiente movimiento
+
+Ajustes → Agentes y modelos → Sin Linux → "Pensar el siguiente movimiento". **Apagado** hasta que se active.
+
+- Mientras el móvil hace un movimiento, el modelo ya piensa el siguiente (`DirectCore.Guess`). Si llega la pantalla antes que la
+  respuesta, sale también la petición normal y vale la primera de las dos que pueda actuar.
+- Lo pensado solo se hace si la pantalla real lo tiene (`DirectCore.fits`): abrir una app, volver, inicio, bajar hacia algo y tocar
+  un texto que sale una sola vez. Escribir, interruptores, botones que deciden algo, enviar, comprar y borrar esperan siempre a la
+  pantalla real. Las aprobaciones no cambian.
+- No se rinde aunque falle. Solo para si el servicio dice que está al límite (el tiempo que pida) o si no admite esas preguntas.
+- Gasta hasta el doble de peticiones. Al acabar, el chat dice cuántas veces pensó por delante y cuántas acertó.
+- Solo en el motor directo. Las reglas de notificaciones no lo usan.
+
 ## Corrector de lo dictado
 `Spelling.java` corrige lo que dictas en español e inglés, en el móvil y sin modelo: tildes, mayúsculas, signos y nombres
 como WhatsApp. No quita palabras y deja lo dudoso. Pausa → Deshacer recupera lo que se oyó. Ajustes → Voz lo apaga.

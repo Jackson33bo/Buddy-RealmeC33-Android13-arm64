@@ -36,6 +36,18 @@ public final class DirectHarness {
         String fail = "";
         String picture;
         volatile boolean stop;
+        /** Thinks the next step out ahead; each action takes slow ms and brings the next of these screens. */
+        boolean ahead, news;
+        long slow;
+        final List<String> screens = new ArrayList<>();
+
+        public boolean ahead() {
+            return ahead;
+        }
+
+        public boolean risky(String label) {
+            return label.toLowerCase().startsWith("enviar");
+        }
         /** Held as an answer prepared ahead is, until go counts down. */
         java.util.concurrent.CountDownLatch go;
         final List<String> first = new ArrayList<>();
@@ -60,6 +72,12 @@ public final class DirectHarness {
             DirectCore.Result r = new DirectCore.Result();
             r.failed = name.equals(fail);
             r.text = "did " + name;
+            r.news = news;
+            try {
+                Thread.sleep(slow);
+            } catch (InterruptedException ignored) {
+            }
+            if (!screens.isEmpty()) r.text += "\nThe screen now (no need to call read_screen):\n" + screens.remove(0);
             r.picture = "screenshot".equals(name) ? "data:image/jpeg;base64,AA" : null;
             return r;
         }
@@ -120,6 +138,45 @@ public final class DirectHarness {
         Collections.addAll(script, answers);
         new DirectCore(base, "k", "m", effort, f).run("sys", "hola");
         return f;
+    }
+
+    private static final String LIST = "App: Settings\n[0] FrameLayout @360,800 {scroll}\n  [1] LinearLayout @360,300 {click}\n    [2] TextView \"Pantalla\" @200,300\n"
+            + "  [3] LinearLayout @360,400 {click}\n    [4] TextView \"Modo oscuro\" @200,400\n    [5] Switch @650,400 {click unchecked}\n"
+            + "  [6] Button \"Enviar\" @360,500 {click}\n  [7] Button \"Vale\" @360,600 {click}\n  [8] ImageButton desc=\"Buscar\" @650,60 {click}\n"
+            + "  [9] TextView \"Doble\" @1,1 {click}\n  [10] TextView \"Doble\" @1,9 {click}\n  [11] TextView \"Tapado\" @1,1 {click} (covered by X)\n";
+
+    private static String step(String action, String key, String value) {
+        return "{\"action\":\"" + action + "\",\"" + key + "\":\"" + value + "\"}";
+    }
+
+    private static String steps(String... s) {
+        return "{\"steps\":[" + String.join(",", s) + "]}";
+    }
+
+    private static String fits(String name, String args) {
+        Object[] o = DirectCore.fits(name, new JSONObject(args), "Opened\nThe screen now (x):\n" + LIST, new Fake()::risky);
+        return o == null ? "no" : o[0] + "" + o[1];
+    }
+
+    /** Answers by what it is asked, not in turn: a guess and the usual request cross. ms: the thinking time. */
+    private static Fake ahead(boolean on, String guess, long ms, long slow, String screen, List<Integer> kinds) throws Exception {
+        Fake f = new Fake();
+        f.ahead = on;
+        f.slow = slow;
+        f.screens.add(screen);
+        f.screens.add("App: Pantalla\n[0] TextView \"Brillo\" @1,1 {click}\n");
+        Answer a = (x, o, q) -> {
+            JSONArray m = q.getJSONArray("messages");
+            String last = m.getJSONObject(m.length() - 1).optString("content");
+            int tools = 0;
+            for (int i = 0; i < m.length(); i++) if ("tool".equals(m.getJSONObject(i).optString("role"))) tools++;
+            boolean g = last.startsWith("(From Buddy: this is being done");
+            kinds.add(g ? -tools : tools);
+            Thread.sleep(ms);
+            stream(tools == 0 ? call(0, "a", "open_app", "{\"app\":\"Ajustes\"}") : g ? tools == 1 ? guess : "{\"content\":\"?\"}"
+                    : tools == 1 ? call(0, "b", "tap", "{\"element\":1}") : "{\"content\":\"Listo\"}").to(x, o, q);
+        };
+        return run("", f, a, a, a, a, a, a, a, a);
     }
 
     private static JSONObject last(int back) {
@@ -280,6 +337,44 @@ public final class DirectHarness {
             run.join(5000);
             check(wanted ? held.did.size() == 1 && held.said.equals(List.of("Voy", "Listo")) : held.did.isEmpty() && held.said.isEmpty()
                     && asked.size() == 1, wanted ? "then it goes on as usual" : "one not wanted does and says nothing");
+        }
+
+        // the next step, thought out while the phone does this one
+        check("tap{\"element\":2}".equals(fits("do_steps", steps(step("tap", "text", "pantalla")))), "a guess taps what is there, by its id");
+        check("tap{\"element\":2}".equals(fits("do_steps", steps(step("scroll", "direction", "down"), step("tap", "text", "Pantalla")))), "no scrolling past it");
+        check("scroll{\"direction\":\"down\"}".equals(fits("do_steps", steps(step("scroll", "direction", "down"), step("tap", "text", "Sistema")))), "scrolls towards what isn't there yet");
+        check("tap{\"element\":8}".equals(fits("do_steps", steps(step("tap", "text", "Buscar")))), "a button that only leads somewhere");
+        check("press{\"button\":\"back\"}".equals(fits("press", "{\"button\":\"back\"}")), "goes back");
+        for (String no1 : new String[]{"Modo oscuro", "Enviar", "Vale", "Doble", "Tapado", "Sistema"})
+            check("no".equals(fits("do_steps", steps(step("tap", "text", no1)))), "not from a guess: " + no1);
+        check("no".equals(fits("do_steps", steps(step("type", "text", "hola")))) && "no".equals(fits("type_text", "{\"text\":\"hola\"}"))
+                && "no".equals(fits("tap", "{\"element\":2}")) && "no".equals(fits("confirm", "{\"text\":\"Pantalla\"}")), "nor typing, ids or approvals");
+
+        String right = call(0, "g", "do_steps", steps(step("tap", "text", "Pantalla"), step("tap", "text", "Brillo")));
+        List<Integer> kinds = Collections.synchronizedList(new ArrayList<>());
+        long t0 = System.nanoTime();
+        f = ahead(false, right, 600, 500, LIST, kinds);
+        long usual = (System.nanoTime() - t0) / 1_000_000;
+        check(kinds.equals(List.of(0, 1, 2)) && f.did.size() == 2, "switched off: nothing is asked ahead " + kinds);
+        kinds.clear();
+        t0 = System.nanoTime();
+        f = ahead(true, right, 600, 500, LIST, kinds);
+        long quick = (System.nanoTime() - t0) / 1_000_000;
+        check(f.did.equals(List.of("open_app{\"app\":\"Ajustes\"}", "tap{\"element\":2}")) && f.said.equals(List.of("Listo")), "a right guess is done, once: " + f.did);
+        check(last(1).toString().contains("Brillo") && last(0).getString("content").startsWith("(Of these steps only this was done.) did tap"), "and told as it was");
+        check(quick < usual - 300, "quicker: " + usual + " ms, thinking ahead " + quick + " ms");
+        kinds.clear();
+        t0 = System.nanoTime();
+        f = ahead(true, right, 600, 500, "App: Aviso\n[0] TextView \"Otra cosa\" @1,1 {click}\n", kinds);
+        long wrong = (System.nanoTime() - t0) / 1_000_000;
+        check(f.did.equals(List.of("open_app{\"app\":\"Ajustes\"}", "tap{\"element\":1}")) && f.said.equals(List.of("Listo")), "a wrong one isn't, and it goes on as usual: " + f.did);
+        check(wrong < usual + 250, "at no cost in time: " + wrong + " ms");
+        kinds.clear();
+        f = ahead(true, right, 400, 700, LIST, kinds);
+        check(f.did.size() == 2 && !kinds.contains(1), "a guess that is ready in time spares the usual request " + kinds);
+        for (String talk : new String[]{"{\"content\":\"Listo, ya está\"}", call(0, "g", "type_text", "{\"text\":\"x\"}")}) {
+            f = ahead(true, talk, 100, 200, LIST, kinds);
+            check(f.said.equals(List.of("Listo")) && f.did.size() == 2 && f.did.get(1).startsWith("tap"), "neither words nor typing come from a guess");
         }
 
         JSONArray long0 = new JSONArray();

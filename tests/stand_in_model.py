@@ -33,6 +33,20 @@ class Service(BaseHTTPRequestHandler):
         elif "calla" in said: # it would act at once: it must wait till the message is sent
             print("asked: " + said[-60:].replace("\n", " | "), flush=True)
             delta = call("phone_open_app", {"app": "Settings"}) if not results else {"content": "Hecho"}
+        elif "Conexiones" in said: # several steps, each after a think: with and without thinking ahead
+            guess = results and results[-1]["content"].startswith("(From Buddy: this is being done")
+            print("conexiones: %s %d" % ("ahead" if guess else "usual", len(results)), flush=True)
+            time.sleep(1.5)
+            want = {1: "Connected devices", 2: "Connection preferences"}.get(len(results))
+            if not results:
+                delta = call("phone_open_app", {"app": "Settings"})
+            elif want and guess:
+                delta = call("phone_do_steps", {"steps": [{"action": "tap", "text": want}]})
+            elif want:
+                row = re.search(r"\[(\d+)\] \S+ \"%s\"" % want, results[-1]["content"])
+                delta = call("phone_tap", {"element": int(row.group(1))}) if row else {"content": "No veo " + want}
+            else:
+                delta = {"content": "?" if guess else "Listo, estoy en Conexiones"}
         elif not results:
             delta = call("phone_open_app", {"app": "Settings"})
         elif len(results) == 1:

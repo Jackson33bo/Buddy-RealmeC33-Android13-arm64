@@ -249,6 +249,22 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -q "chat BUDDY: Listo, estoy en Ajustes"
   check $? "a chat on a service works the phone without Linux"
   logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info /"
+  # the next step thought out while the phone does this one: the same task without it and with it
+  for think in false true; do
+    adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez think $think --es say "'entra en Conexiones'" >/dev/null
+    await "BuddyEye.*check done" 60
+    logs | grep -q "chat BUDDY: Listo, estoy en Conexiones"
+    check $? "a task of several steps is done (thinking ahead: $think)"
+    if $think; then
+      logs | grep -qE "BuddyPerf.*direct: .* [1-9][0-9]* right"
+      check $? "steps thought out ahead are used"
+    else
+      logs | grep -q "BuddyPerf.*direct: .* 0 thought ahead"
+      check $? "nothing is thought ahead with the switch off"
+    fi
+    logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info think $think: /"
+  done
   # the answer prepared while the user talks: thrown away when they go on, used when they had finished
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'cuánto es dos|más dos'" --es say "'Cuánto es dos más dos.'" >/dev/null

@@ -676,6 +676,15 @@ final class Prefs {
         sp(c).edit().putBoolean("voice_ahead", on).apply();
     }
 
+    /** The direct engine thinks out the next step while the phone does this one (see DirectCore.Guess). Off unless switched on. */
+    static boolean thinkAhead(Context c) {
+        return sp(c).getBoolean("think_ahead", false);
+    }
+
+    static void setThinkAhead(Context c, boolean on) {
+        sp(c).edit().putBoolean("think_ahead", on).apply();
+    }
+
     /** The bubble's talk goes on listening and does each order as it is said (see VoiceControl). On unless switched off. */
     static boolean voiceControl(Context c) {
         return sp(c).getBoolean("voice_control", true);
