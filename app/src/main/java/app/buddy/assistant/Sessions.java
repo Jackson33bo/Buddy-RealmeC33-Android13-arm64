@@ -349,6 +349,14 @@ final class Sessions {
         boolean autoRun, autoHold;
         /** Not saved, this run: its steps (shown), its words and steps in order, its errors, when it began (wall clock). */
         int runSteps;
+        /** The tool of the run's last step, and the app it opens: for what Buddy says meanwhile. Not saved. */
+        String tool;
+        String toolApp = "";
+
+        void tool(String name, org.json.JSONObject in) {
+            tool = name;
+            toolApp = in == null ? "" : in.optString("app");
+        }
         final List<String> runLog = new ArrayList<>(), runErrors = new ArrayList<>(), heldErrors = new ArrayList<>();
         long runStartedAt;
 

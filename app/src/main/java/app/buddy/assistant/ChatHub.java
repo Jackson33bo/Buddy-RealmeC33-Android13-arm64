@@ -2305,6 +2305,7 @@ final class ChatHub {
                             add(ses, Bubble.Kind.STEP, full);
                             if (tn.startsWith(TOOL_PREFIX)) failedBefore(ses, full); // (it failed before it was reported)
                             ses.status = step;
+                            ses.tool(tn, tin);
                             String n = c.optString("name");
                             if (n.equals(TOOL_PREFIX + "confirm") || n.equals(TOOL_PREFIX + "ask")) CodexLive.agentWaiting(ses, step, c.optJSONObject("input"));
                         }
@@ -2693,6 +2694,7 @@ final class ChatHub {
         ses.stepsReported.clear();
         ses.phoneToolAt = 0; // (what its earlier run did says nothing about this one)
         ses.cmd = null;
+        ses.tool(null, null);
         ses.streamAt = SystemClock.elapsedRealtime();
         ses.phoneStep = false;
         ses.autoSkip = false;
@@ -3044,6 +3046,7 @@ final class ChatHub {
         if (s.stepsReported.remove(full)) return; // (the agent said it already)
         add(s, Bubble.Kind.STEP, full);
         s.status = describeTool(TOOL_PREFIX + tool, in);
+        s.tool(tool, in);
         s.stepsShown.add(full);
         changed();
     }

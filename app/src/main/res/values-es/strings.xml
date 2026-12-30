@@ -3603,33 +3603,29 @@
     <string name="island_progress">Pasos: %1$d · %2$s</string>
     <string name="setup_island">Dynamic Island</string>
     <string name="setup_island_info">Una píldora arriba de la pantalla mientras Buddy escucha, trabaja o habla. Tócala para ver Detener y Abrir Buddy.</string>
-    <string-array name="island_thinking_phrases">
-        <item>A ver, déjame pensar...</item>
-        <item>Espera un momento.</item>
-        <item>Vale, estoy mirando.</item>
-        <item>Ahora te digo.</item>
-        <item>Dame un segundito.</item>
-        <item>A ver qué podemos hacer.</item>
-        <item>Voy a comprobarlo.</item>
-        <item>Déjame echarle un vistazo.</item>
-        <item>Ya estoy con ello.</item>
-        <item>Un momento, que lo reviso.</item>
-        <item>Creo que ya lo tengo.</item>
-        <item>Voy a ver cómo solucionarlo.</item>
-        <item>Espera, que estoy terminando.</item>
-        <item>Déjame buscar un poco.</item>
-        <item>Vale, vamos a ello.</item>
-        <item>Estoy revisando eso.</item>
-        <item>Ahora mismo lo preparo.</item>
-        <item>A ver, estoy en ello.</item>
-        <item>Casi lo tengo.</item>
-        <item>Listo, un segundo más.</item>
-        <item>Voy a pensarlo bien.</item>
-        <item>Espera, que quiero comprobar una cosa.</item>
-        <item>Déjame verlo con calma.</item>
-        <item>Vale, creo que sé por dónde empezar.</item>
-        <item>Ahora te cuento qué he encontrado.</item>
-    </string-array>
+    <string name="wait_message">Vale, preparando el mensaje.</string>
+    <string name="wait_write">Vale, preparando el texto.</string>
+    <string name="wait_call">Vale, preparando la llamada.</string>
+    <string name="wait_alarm">Vale, voy con la alarma.</string>
+    <string name="wait_music">Vale, voy a ponerlo.</string>
+    <string name="wait_photo">Vale, voy con la foto.</string>
+    <string name="wait_shop">Vale, voy a mirar esa compra.</string>
+    <string name="wait_search">Vale, voy a buscarlo.</string>
+    <string name="wait_route">Vale, voy a mirar la ruta.</string>
+    <string name="wait_calendar">Vale, voy al calendario.</string>
+    <string name="wait_settings">Vale, voy a cambiar ese ajuste.</string>
+    <string name="wait_open">Vale, abriendo lo que me pides.</string>
+    <string name="wait_read">Vale, voy a leerlo.</string>
+    <string name="wait_create">Vale, voy a prepararlo.</string>
+    <string name="wait_question">Déjame pensarlo.</string>
+    <string name="wait_generic">Vale, voy con ello.</string>
+    <string name="wait_screen">Mirando la pantalla.</string>
+    <string name="wait_typing">Escribiendo.</string>
+    <string name="wait_page">Mirando la página.</string>
+    <string name="wait_notifications">Revisando tus avisos.</string>
+    <string name="wait_location">Mirando tu ubicación.</string>
+    <string name="wait_files">Trabajando con los archivos.</string>
+    <string name="wait_app">Abriendo %1$s.</string>
     <string name="wake_name">Palabra para activarlo</string>
     <string name="wake_name_save">Guardar palabra</string>
     <string name="wake_name_short">Usa de 3 a 20 letras</string>

@@ -38,7 +38,7 @@ final class DynamicIsland implements ChatHub.Listener {
     /** The pill's size is fixed: a window that changed size with its text would look like the app answering. */
     private static final int PILL_WIDTH_DP = 232, PILL_HEIGHT_DP = 36, PAD_DP = 8;
     private static final long TICK_MS = 250, IDLE_TICK_MS = 1000, GRACE_MS = 10_000, DONE_MS = 4_000, AUTO_COLLAPSE_MS = 12_000;
-    private static final long PHRASE_MS = 6_000;
+    private static final long PHRASE_MS = 3_000;
 
     private final BuddyService svc;
     private final Handler main;
@@ -56,9 +56,11 @@ final class DynamicIsland implements ChatHub.Listener {
     private boolean open, aside, asideHides, gone, posted;
 
     private State state = State.HIDDEN;
-    /** Which waiting phrase is up, and since when. */
-    private int phrase = -1;
-    private long phraseSince;
+    /** The waiting phrase that is up, the last one said and when, and the run they belong to. */
+    private String phrase = "", said = "";
+    private long saidAt;
+    private Sessions.Session phraseChat;
+    private int phraseRun;
     /** The chat being worked on, kept for a moment after it ends so the island can say how it went. */
     private Sessions.Session tracked;
     private boolean trackedRunning;
@@ -161,8 +163,7 @@ final class DynamicIsland implements ChatHub.Listener {
         } else {
             detach(screenFree);
             if (state == State.WORKING && screenFree) { // out of sight (panel or chat open): still heard
-                String step = tracked == null ? "" : firstLine(tracked.status);
-                if (step.isEmpty() || step.equals(svc.getString(R.string.hub_thinking))) waitingPhrase();
+                waitingPhrase(tracked);
             }
         }
         if (!enabled) return;
@@ -212,8 +213,9 @@ final class DynamicIsland implements ChatHub.Listener {
                 break;
             case WORKING:
                 label = svc.getString(R.string.island_working);
-                // while it only thinks there is nothing to report: phrases keep the person company
-                String wait = step.isEmpty() || step.equals(svc.getString(R.string.hub_thinking)) ? waitingPhrase() : "";
+                // said at each change; shown while it only thinks, when there is no step to report
+                String doing = waitingPhrase(s);
+                String wait = step.isEmpty() || step.equals(svc.getString(R.string.hub_thinking)) ? doing : "";
                 line = !wait.isEmpty() ? wait : step.isEmpty() ? label : step;
                 task = request(s);
                 detail = wait.isEmpty() ? step : wait;
@@ -251,18 +253,61 @@ final class DynamicIsland implements ChatHub.Listener {
         primary.setTextColor(over ? 0xFFFFFFFF : 0xFFFF6961);
     }
 
-    /** The next phrase every few seconds, in order; empty in languages that have none. */
-    private String waitingPhrase() {
-        String[] all = svc.getResources().getStringArray(R.array.island_thinking_phrases);
-        if (all.length == 0) return "";
+    /**
+     * The phrase for what the run is doing now: the order's until a step says more, then the step's. Said when it
+     * changes, never twice in a row; empty in languages that have none.
+     */
+    private String waitingPhrase(Sessions.Session s) {
+        int run = s == null ? -1 : s.runId;
+        if (s != phraseChat || run != phraseRun) { // a new run: nothing carries over
+            phraseChat = s;
+            phraseRun = run;
+            phrase = said = "";
+        }
+        WaitPhrase.Topic topic = s == null ? null : WaitPhrase.ofTool(s.tool);
+        if (topic == null && phrase.isEmpty()) topic = WaitPhrase.ofOrder(request(s));
+        if (topic != null) phrase = words(topic, s);
         long now = SystemClock.elapsedRealtime();
         // they are heard: any closer together would be tiring to listen to
-        if (phrase < 0 || now - phraseSince >= PHRASE_MS) {
-            phrase = (phrase + 1) % all.length;
-            phraseSince = now;
-            Voice.filler(svc, all[phrase]);
+        if (!phrase.isEmpty() && !phrase.equals(said) && (said.isEmpty() || now - saidAt >= PHRASE_MS)
+                && Voice.filler(svc, phrase)) {
+            said = phrase;
+            saidAt = now;
         }
-        return all[phrase % all.length];
+        return phrase;
+    }
+
+    private String words(WaitPhrase.Topic topic, Sessions.Session s) {
+        int id;
+        switch (topic) {
+            case MESSAGE: id = R.string.wait_message; break;
+            case WRITE: id = R.string.wait_write; break;
+            case CALL: id = R.string.wait_call; break;
+            case ALARM: id = R.string.wait_alarm; break;
+            case MUSIC: id = R.string.wait_music; break;
+            case PHOTO: id = R.string.wait_photo; break;
+            case SHOP: id = R.string.wait_shop; break;
+            case SEARCH: id = R.string.wait_search; break;
+            case ROUTE: id = R.string.wait_route; break;
+            case CALENDAR: id = R.string.wait_calendar; break;
+            case SETTINGS: id = R.string.wait_settings; break;
+            case OPEN: id = R.string.wait_open; break;
+            case READ: id = R.string.wait_read; break;
+            case CREATE: id = R.string.wait_create; break;
+            case QUESTION: id = R.string.wait_question; break;
+            case SCREEN: id = R.string.wait_screen; break;
+            case TYPING: id = R.string.wait_typing; break;
+            case PAGE: id = R.string.wait_page; break;
+            case NOTIFICATIONS: id = R.string.wait_notifications; break;
+            case LOCATION: id = R.string.wait_location; break;
+            case FILES: id = R.string.wait_files; break;
+            case APP:
+                if (s.toolApp.isEmpty()) id = R.string.wait_open;
+                else return svc.getString(R.string.wait_app).isEmpty() ? "" : svc.getString(R.string.wait_app, s.toolApp);
+                break;
+            default: id = R.string.wait_generic;
+        }
+        return svc.getString(id);
     }
 
     /** What the user asked for: their last message in the chat. */
