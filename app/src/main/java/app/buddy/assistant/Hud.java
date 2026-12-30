@@ -1,17 +1,18 @@
 package app.buddy.assistant;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-
-import java.util.Random;
 
 /**
  * The futuristic look of the Crystal surface in dark mode: a circuit backdrop and glowing panels with corner
@@ -25,9 +26,20 @@ final class Hud {
         return Ui.DARK && "crystal".equals(Prefs.surface(c));
     }
 
-    /** Behind a whole screen. */
+    /** Behind a whole screen: the circuit picture, filling it without stretching. */
     static Drawable backdrop(Context c) {
-        return new Backdrop(c.getResources().getDisplayMetrics().density);
+        Bitmap picture = BitmapFactory.decodeResource(c.getResources(), R.drawable.hud_background);
+        return new Base() {
+            @Override
+            public void draw(Canvas canvas) {
+                Rect to = getBounds();
+                float scale = Math.max((float) to.width() / picture.getWidth(), (float) to.height() / picture.getHeight());
+                int w = Math.round(to.width() / scale), h = Math.round(to.height() / scale);
+                int x = (picture.getWidth() - w) / 2;
+                p.setFilterBitmap(true);
+                canvas.drawBitmap(picture, new Rect(x, 0, x + w, h), to, p);
+            }
+        };
     }
 
     /** A card with a glowing edge; strong for what should stand out (the new chat button, the composer). */
@@ -125,41 +137,6 @@ final class Hud {
             path.quadTo(x, y, x + sx * r, y);
             path.lineTo(x + sx * (r + arm), y);
             canvas.drawPath(path, p);
-        }
-    }
-
-    private static final class Backdrop extends Base {
-        private final float d;
-
-        Backdrop(float density) {
-            d = density;
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            int w = getBounds().width(), h = getBounds().height(), accent = Ui.ACCENT;
-            p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(0, 0, w, h, Theme.blend(accent, Ui.BG, 0.07f), Ui.BG, Shader.TileMode.CLAMP));
-            canvas.drawRect(getBounds(), p);
-            p.setShader(null);
-            p.setStrokeWidth(1);
-            p.setColor(Theme.withAlpha(accent, 0x0C));
-            for (float x = 0; x < w; x += 28 * d) canvas.drawLine(x, 0, x, h, p);
-            for (float y = 0; y < h; y += 28 * d) canvas.drawLine(0, y, w, y, p);
-            // circuit traces from both sides: the same every time
-            Random random = new Random(7);
-            p.setStrokeWidth(1.2f * d);
-            p.setColor(Theme.withAlpha(accent, 0x2A));
-            for (int i = 0; i < 16; i++) {
-                int side = i % 2 == 0 ? 1 : -1;
-                float x = side > 0 ? 0 : w, y = random.nextFloat() * h;
-                float a = x + side * (20 + random.nextInt(50)) * d, bend = (random.nextBoolean() ? 1 : -1) * 18 * d;
-                float end = a + side * (18 * d + random.nextInt(40) * d);
-                canvas.drawLine(x, y, a, y, p);
-                canvas.drawLine(a, y, a + side * 18 * d, y + bend, p);
-                canvas.drawLine(a + side * 18 * d, y + bend, end, y + bend, p);
-                canvas.drawCircle(end, y + bend, 2.2f * d, p);
-            }
         }
     }
 }

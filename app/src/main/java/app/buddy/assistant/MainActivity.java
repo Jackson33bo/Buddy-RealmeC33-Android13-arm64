@@ -257,14 +257,10 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             LinearLayout titled = row(this);
             titled.setGravity(Gravity.CENTER_VERTICAL);
             titled.addView(heading, weight1());
-            FrameLayout halo = new FrameLayout(this);
-            halo.setBackground(Hud.ring(this, ACCENT));
-            ImageView buddy = new ImageView(this);
-            Face.set(buddy, R.drawable.bubble_face);
-            int size = dp(this, Face.size(this, 40, 48));
-            halo.addView(buddy, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-            LinearLayout.LayoutParams haloAt = new LinearLayout.LayoutParams(dp(this, 68), dp(this, 68));
-            haloAt.setMarginEnd(dp(this, 20));
+            ImageView halo = new ImageView(this);
+            halo.setImageResource(R.drawable.hud_buddy);
+            LinearLayout.LayoutParams haloAt = new LinearLayout.LayoutParams(dp(this, 80), dp(this, 80));
+            haloAt.setMarginEnd(dp(this, 16));
             titled.addView(halo, haloAt);
             list.addView(titled, full());
         } else {
