@@ -73,8 +73,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2);
         }
         FrameLayout root = new FrameLayout(this);
-        if (Hud.on(this)) root.setBackground(Hud.backdrop(this));
-        else root.setBackgroundColor(BG);
+        Hud.page(root);
         root.setFitsSystemWindows(true);
         LinearLayout column = column(this);
         ScrollView scroll = new ScrollView(this);
@@ -252,20 +251,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         top.addView(search, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         list.addView(top, full());
         TextView heading = largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats));
-        if (Hud.on(this)) { // Buddy's face in a glowing ring beside the title
-            heading.setShadowLayer(dp(this, 10), 0, 0, ACCENT);
-            LinearLayout titled = row(this);
-            titled.setGravity(Gravity.CENTER_VERTICAL);
-            titled.addView(heading, weight1());
-            ImageView halo = new ImageView(this);
-            halo.setImageResource(R.drawable.hud_buddy);
-            LinearLayout.LayoutParams haloAt = new LinearLayout.LayoutParams(dp(this, 80), dp(this, 80));
-            haloAt.setMarginEnd(dp(this, 16));
-            titled.addView(halo, haloAt);
-            list.addView(titled, full());
-        } else {
-            list.addView(heading, full());
-        }
+        if (Hud.on(this)) heading.setShadowLayer(dp(this, 10), 0, 0, ACCENT);
+        list.addView(heading, full());
         if (showArchived) { // only the archived chats, newest first
             if (!archived.isEmpty()) list.addView(chatGroup(archived), inset(this));
             return;

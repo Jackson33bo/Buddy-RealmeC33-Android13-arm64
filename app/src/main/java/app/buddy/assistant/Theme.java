@@ -133,6 +133,8 @@ final class Theme {
         Window w = a.getWindow();
         w.setStatusBarColor(Ui.BG);
         w.setNavigationBarColor(Ui.BG); // the nav floats as a pill on BG
+        // the screens over the backdrop are see-through (see Hud.page)
+        w.setBackgroundDrawable(Hud.on(a) ? Hud.backdrop(a) : new android.graphics.drawable.ColorDrawable(Ui.BG));
         int flags = w.getDecorView().getSystemUiVisibility();
         if (Ui.DARK) {
             flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);

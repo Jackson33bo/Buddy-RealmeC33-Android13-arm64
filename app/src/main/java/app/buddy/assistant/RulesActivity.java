@@ -61,7 +61,7 @@ public class RulesActivity extends Screen {
             if (isNew) draft.backend = Account.of(Prefs.backend(this)).runsRules() ? Prefs.backend(this) : "claude";
         }
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -79,7 +79,7 @@ public class RulesActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Hud.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         // agents never change rules (a rule can let them act on their own), even when they may tap Buddy's screens

@@ -36,7 +36,7 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
         maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
 
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
 
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -83,7 +83,7 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
             root.addView(cont, cp);
         }
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Hud.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(frame);

@@ -32,3 +32,13 @@ sleep 6
 adb exec-out screencap -p > shots/2-chat.png
 adb logcat -d -b crash > shots/crash.txt
 true
+adb shell input keyevent KEYCODE_BACK
+sleep 3
+adb shell input tap 540 2100
+sleep 5
+adb exec-out screencap -p > shots/3-sessions.png
+adb shell input tap 880 2100
+sleep 5
+adb exec-out screencap -p > shots/4-settings.png
+adb logcat -d -b crash > shots/crash.txt
+true

@@ -49,7 +49,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private void build() {
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
         root.setFitsSystemWindows(true);
         if (page != null) { // a page: Back and its name on top, no tabs below
             LinearLayout top = row(this);
@@ -2703,7 +2703,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private LinearLayout card() {
         LinearLayout c = column(this);
-        c.setBackground(rounded(this, CARD, 20));
+        c.setBackground(Hud.card(this, 20));
         c.setClipToOutline(true);
         return c;
     }
