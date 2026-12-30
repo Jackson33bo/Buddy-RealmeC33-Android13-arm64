@@ -1904,6 +1904,79 @@ final class Tools {
     }
 
     /** The visible node (in an app, not Buddy) whose text or description is q, or else contains it; null if none. */
+    /**
+     * The user said what to tap (see VoiceControl): the one thing on the screen that says it, without regard to case or
+     * accents; waited for a moment, as the order before may still be bringing it in. The tap itself is the tool's, with
+     * all its checks. null: nothing says it, or several do.
+     */
+    String tapHeard(List<String> names) throws Exception {
+        DISPLAY.remove();
+        USER_SCREEN.remove();
+        svc.watchUi();
+        Rect last = null;
+        for (long end = android.os.SystemClock.elapsedRealtime() + 2500; ; ) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo n = heard(names);
+            Rect r = n == null ? null : new Rect();
+            if (n != null) n.getBoundsInScreen(r);
+            if (r != null && !r.isEmpty() && r.equals(last)) { // (in the same place twice: not sliding in or out)
+                String label = Guard.buttonLabel(n);
+                JSONObject a = call("tap", new JSONObject().put("x", r.centerX()).put("y", r.centerY()));
+                String said = Direct.words(a);
+                if (!said.startsWith("Tapped") && !said.startsWith("Clicked")) throw new VoiceControl.Refusal(said);
+                return svc.getString(R.string.local_tapped, label == null ? names.get(names.size() - 1) : clip(label));
+            }
+            last = r;
+            if (android.os.SystemClock.elapsedRealtime() >= end || svc.controlRevoked() != null) return null;
+            if (r != null) Thread.sleep(80);
+            else svc.ui.awaitAfter(mark, 150);
+        }
+    }
+
+    private AccessibilityNodeInfo heard(List<String> names) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        for (AccessibilityWindowInfo w : windows()) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
+            labelled(root, all, 0);
+        }
+        for (int whole = 1; whole >= 0; whole--) { // (says just that, before says that among other things)
+            for (String said : names) {
+                String name = LiveOrder.loose(said);
+                if (name.isEmpty()) continue;
+                List<AccessibilityNodeInfo> found = new ArrayList<>();
+                for (AccessibilityNodeInfo n : all) {
+                    for (CharSequence c : new CharSequence[]{n.getText(), n.getContentDescription(), n.isEditable() ? n.getHintText() : null}) {
+                        if (empty(c) || whole == 0 && c.length() > 80) continue;
+                        String v = LiveOrder.loose(c);
+                        if (whole == 1 ? v.equals(name) : (" " + v + " ").contains(" " + name + " ")) {
+                            found.add(n);
+                            break;
+                        }
+                    }
+                }
+                // a button and the text in it are one thing: the place they share
+                java.util.Map<String, AccessibilityNodeInfo> places = new java.util.LinkedHashMap<>();
+                for (AccessibilityNodeInfo n : found) {
+                    AccessibilityNodeInfo t = clickableAncestor(n, false);
+                    Rect r = new Rect();
+                    (t == null ? n : t).getBoundsInScreen(r);
+                    places.putIfAbsent(r.toShortString(), n);
+                }
+                if (places.size() == 1) return places.values().iterator().next();
+                if (places.size() > 1) return null;
+            }
+        }
+        return null;
+    }
+
+    private void labelled(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int depth) {
+        if (n == null || depth > 80 || out.size() > 600 || !n.isVisibleToUser()) return;
+        if (!n.isPassword() && (!empty(n.getText()) || !empty(n.getContentDescription()) || n.isEditable() && !empty(n.getHintText()))) out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) labelled(n.getChild(i), out, depth + 1);
+    }
+
     private AccessibilityNodeInfo findText(String q) {
         String want = q.trim().toLowerCase(Locale.ROOT);
         if (want.isEmpty()) return null;

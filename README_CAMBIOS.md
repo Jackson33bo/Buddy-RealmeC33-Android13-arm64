@@ -138,6 +138,12 @@ Si el chat no está delante al acabar un trabajo, sale una notificación con son
 salía con el teléfono bloqueado, en tareas largas o programadas, y sin sonido. Si la voz del teléfono no funciona, lo dice.
 Sin probar en BlissOS.
 
+## Cada orden se hace según la dices
+`LiveOrder.java` (qué orden está ya completa) + `VoiceControl.java`: al hablarle a la burbuja, Buddy sigue escuchando y hace
+cada cosa en cuanto la siguiente empieza o hay 0,35 s de pausa: abrir, entrar o pulsar algo por su nombre, escribir (0,9 s de
+pausa), bajar, subir, atrás, inicio, volumen. Sin modelo, pero por las mismas herramientas, permisos y aprobaciones. Lo que no
+es una de esas órdenes, o no está en la pantalla, va al modelo. Acaba con "ya está", un toque o 8 s callado. Ajustes → Voz.
+
 ## La respuesta se prepara mientras hablas
 `Ahead.java` + `Direct.prepare`: en cada pausa de 0,35 s el modelo recibe lo dicho hasta ahí (4 intentos como mucho). Su
 respuesta queda retenida: nada se enseña ni se hace hasta que el mensaje se envía y dice lo mismo; si no, se tira. La

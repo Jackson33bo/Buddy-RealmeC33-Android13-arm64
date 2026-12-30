@@ -393,6 +393,13 @@ final class Direct {
         };
     }
 
+    /** A tool's answer in words. */
+    static String words(JSONObject r) {
+        DirectCore.Result out = new DirectCore.Result();
+        read(r, out);
+        return out.text;
+    }
+
     private static void read(JSONObject r, DirectCore.Result out) {
         out.failed = Tools.notDone(r);
         StringBuilder b = new StringBuilder();

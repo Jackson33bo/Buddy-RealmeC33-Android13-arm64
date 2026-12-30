@@ -735,6 +735,17 @@ final class ChatHub {
         return true;
     }
 
+    /** Orders carried out as they were said (see VoiceControl): in the chat, and told to its agent with the next message. */
+    void did(Sessions.Session ses, String said, String did) {
+        String was = doneHere.get(ses.id);
+        String line = "\n- \"" + Untrusted.line(said) + "\": " + Untrusted.line(did);
+        doneHere.put(ses.id, was == null || was.length() > 1500 ? line : was + line);
+        ses.archived = false;
+        add(ses, Bubble.Kind.USER, said);
+        add(ses, Bubble.Kind.BUDDY, did);
+        changed();
+    }
+
     /** Opens the app the message starts by asking for (see QuickOpen). The note for the model, or "". */
     private String openAtOnce(Sessions.Session ses, String text) {
         try {

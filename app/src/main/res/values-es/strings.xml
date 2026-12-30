@@ -722,6 +722,12 @@
     <string name="setup_voice_spelling_info">Pone bien las tildes, las mayúsculas, los signos y nombres como WhatsApp en lo que dices, en el propio móvil y al momento, en español y en inglés. No quita palabras y deja como está lo que no tiene claro. Para recuperar lo que dijiste, toca Pausa y luego Deshacer antes de enviar.</string>
     <string name="setup_voice_ahead">Preparar la respuesta mientras hablo</string>
     <string name="setup_voice_ahead_info">En cada pausa corta Buddy manda al modelo lo que llevas dicho, y así la respuesta ya viene de camino cuando terminas. Hasta entonces no enseña ni hace nada. Hasta %1$d intentos por mensaje, y los que se tiran también cuentan en tu clave; tus palabras pueden llegar al modelo aunque luego canceles. Solo sin Linux, con la clave de un servicio.</string>
+    <string name="setup_voice_control">Hacer cada orden según la digo</string>
+    <string name="setup_voice_control_info">Al hablarle a la burbuja, Buddy sigue escuchando y hace cada cosa al momento, sin modelo: \"abre WhatsApp… entra en Ana… escribe ya voy… baja… atrás\". Para lo demás, o lo que no encuentra en la pantalla, le pregunta al modelo. Di \"ya está\", toca la burbuja o calla 8 segundos para terminar. Los permisos y las aprobaciones funcionan igual.</string>
+    <string name="voice_control_listening">Ve diciéndome qué hago</string>
+    <string name="voice_control_refused">No se ha hecho: ese paso está bloqueado o se rechazó.</string>
+    <string name="local_tapped">He tocado %1$s.</string>
+    <string name="local_typed">He escrito: %1$s</string>
     <string name="setup_voice_early">Actuar mientras hablo</string>
     <string name="setup_voice_early_info">Cuando le hablas a la burbuja o en voz en vivo, Buddy abre la app que nombras antes de que acabes la frase y, con la pausa en Auto, envía antes las órdenes cortas como \"sube el volumen\". Enviar, comprar y borrar te lo sigue preguntando. Necesita un motor de voz que muestre las palabras mientras hablas (Parakeet no).</string>
     <string name="setup_voice_max">Grabación más larga</string>

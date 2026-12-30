@@ -1879,6 +1879,10 @@ final class Bubble implements ChatHub.Listener {
             collapse();
             openUnlocked = true;
         }
+        if (VoiceControl.can(svc, sessions.current)) {
+            control(assist);
+            return;
+        }
         final Ahead ahead = new Ahead(svc, sessions.current);
         final EarlyVoice early = new EarlyVoice(svc, sessions.current, text -> {
             ahead.end(true);
@@ -1936,6 +1940,53 @@ final class Bubble implements ChatHub.Listener {
         showWaves(true);
     }
 
+    /** Orders done as they're said, one after another (see VoiceControl), till the user stops. */
+    private VoiceControl voiceControl;
+
+    private void control(final boolean assist) {
+        if (sessions.current == null) hub.select(hub.create(Prefs.backend(svc)));
+        final VoiceControl vc = new VoiceControl(svc, sessions.current, new VoiceControl.Host() {
+            @Override
+            public void status(String text) {
+                noteStatus(text);
+            }
+
+            @Override
+            public void send(String text) {
+                sendTalk(text, assist);
+            }
+
+            @Override
+            public void level(float level) {
+                if (waves != null) waves.level(level);
+            }
+
+            @Override
+            public void live(boolean on) {
+                if (waves != null) waves.setLive(on);
+            }
+
+            @Override
+            public void ended(String message) {
+                voiceControl = null;
+                talkDone();
+                if (message != null) toast(message);
+            }
+        });
+        String err = vc.start();
+        if (err != null) {
+            toast(err);
+            return;
+        }
+        voiceControl = vc;
+        talkListening = true;
+        talkLocked = false;
+        noteListening = true;
+        applyEnabled();
+        noteStatus(svc.getString(R.string.voice_control_listening));
+        showWaves(true);
+    }
+
     /** Talk's words go to the current chat (a new one if there is none). */
     private void sendTalk(String heard, boolean assist) {
         String text = Voice.spelled(svc, heard, "", true);
@@ -1968,6 +2019,7 @@ final class Bubble implements ChatHub.Listener {
 
     /** Talk mode ends now: the bubble went away (hidden, dragged onto ✕, the screen locked) while it listened. */
     private void stopTalk() {
+        if (voiceControl != null) voiceControl.stop();
         if (talkListening) Voice.stopListening(); // (its listener's onEnd ends talk mode)
         if (talkListening || waves != null) talkDone();
     }
@@ -4618,7 +4670,8 @@ final class Bubble implements ChatHub.Listener {
                         return true;
                     }
                     if ((noteListening || talkListening) && !dragging) { // dictating: a tap ends it
-                        Voice.finishListening();
+                        if (voiceControl != null) voiceControl.finish();
+                        else Voice.finishListening();
                         return true;
                     }
                     if (dragging) {

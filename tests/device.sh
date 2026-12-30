@@ -265,6 +265,15 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -q "an answer begun ahead wasn't used" && ! logs | grep -q "direct step"
   check $? "an answer that isn't used does nothing"
   logs | grep -E "BuddyPerf.*direct|BuddyEye.*(chat|talk)" | cut -c1-200 | sed "s/^/RESULT info unused: /"
+  # orders done as they're said, one after another, with no model
+  adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap network and internet|go back|scroll down|open the settings app|that is all folks|'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "voice order OPEN done" && logs | grep -q "voice order TAP done" && logs | grep -q "voice order LOCAL done" && logs | grep -q "voice order SCROLL done"
+  check $? "orders are done one after another as they are said"
+  logs | grep -q "voice control sends: that is all folks"
+  check $? "what isn't one of those orders goes to the model"
+  logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info control: /"
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one

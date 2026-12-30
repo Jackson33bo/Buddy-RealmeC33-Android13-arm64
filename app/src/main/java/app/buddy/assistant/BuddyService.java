@@ -892,6 +892,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         return tools.call(name, args);
     }
 
+    /** See Tools.tapHeard. */
+    String tapHeard(java.util.List<String> names) throws Exception {
+        return tools.tapHeard(names);
+    }
+
     @Override
     public java.io.File attachment(String id) {
         return Attachments.file(this, id);

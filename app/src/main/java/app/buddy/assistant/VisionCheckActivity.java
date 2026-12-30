@@ -85,7 +85,24 @@ public class VisionCheckActivity extends Activity {
                 Log.i("BuddyEye", "linux installed: " + Linux.installed(this));
             }
             String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
-            if (talk != null) {
+            if (talk != null && getIntent().getBooleanExtra("control", false)) { // orders done as they are said
+                VoiceControl[] vc = {null};
+                vc[0] = new VoiceControl(svc, chat, new VoiceControl.Host() {
+                    @Override public void status(String text) { Log.i("BuddyEye", "voice control: " + text); }
+                    @Override public void send(String text) { Log.i("BuddyEye", "voice control sends: " + text + " " + hub.send(chat, text)); }
+                    @Override public void level(float level) { }
+                    @Override public void live(boolean on) { }
+                    @Override public void ended(String message) { Log.i("BuddyEye", "voice control ended " + message); }
+                });
+                vc[0].feed(null);
+                vc[0].start();
+                String[] parts = talk.split("\\|");
+                android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                for (int i = 0; i < parts.length; i++) {
+                    String so = String.join(" ", java.util.Arrays.copyOf(parts, i + 1));
+                    h.postDelayed(() -> vc[0].feed(so), 1000 + i * 1500L);
+                }
+            } else if (talk != null) {
                 Ahead ahead = new Ahead(this, chat);
                 String[] parts = talk.split("\\|");
                 android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -104,7 +121,7 @@ public class VisionCheckActivity extends Activity {
                 hub.delete(chat);
                 if (service != null) Providers.remove(this, service.id);
                 Log.i("BuddyEye", "check done");
-            }, service == null ? 5000 : talk != null ? 8000 : 25_000);
+            }, service == null ? 5000 : talk != null && !getIntent().getBooleanExtra("control", false) ? 8000 : 25_000);
             return;
         }
         String open = getIntent().getStringExtra("open");

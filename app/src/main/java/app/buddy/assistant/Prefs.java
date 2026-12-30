@@ -676,6 +676,15 @@ final class Prefs {
         sp(c).edit().putBoolean("voice_ahead", on).apply();
     }
 
+    /** The bubble's talk goes on listening and does each order as it is said (see VoiceControl). On unless switched off. */
+    static boolean voiceControl(Context c) {
+        return sp(c).getBoolean("voice_control", true);
+    }
+
+    static void setVoiceControl(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_control", on).apply();
+    }
+
     /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
     static boolean voiceEarly(Context c) {
         return sp(c).getBoolean("voice_early", true);
