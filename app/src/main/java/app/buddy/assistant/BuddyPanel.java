@@ -88,7 +88,20 @@ final class BuddyPanel {
     }
 
     /** Out of the way of a screenshot or a gesture: unseen and untouchable for a moment. */
+    /** Would the finger's path hit the panel? */
+    boolean blocks(java.util.List<float[]> stroke) {
+        if (root == null || !root.isAttachedToWindow() || root.getWidth() <= 0) return root != null;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        int m = dp(12);
+        return StrokeHit.crosses(stroke, at[0] - m, at[1] - m, at[0] + root.getWidth() + m, at[1] + root.getHeight() + m);
+    }
+
+    private boolean aside;
+
     void setAside(boolean on) {
+        if (!on && !aside) return;
+        aside = on;
         if (on) hideBoxes();
         if (root == null) return;
         root.setAlpha(on ? 0f : 1f);

@@ -5,6 +5,8 @@
 - **Mismos permisos:** aprobaciones, permisos por app, herramientas apagadas, pausa y Detener funcionan igual. Si un paso cambia la pantalla, no toca con números de la pantalla anterior.
 - **Elegirlo:** Ajustes → Agentes y modelos → Sin Linux → Usarlo en los chats nuevos. Al empezar de cero, elige "Sin Linux" y no se descarga nada.
 - **Sigue usando Linux:** programar, los equipos, y Claude Code, Codex y los demás agentes con suscripción. La clave del servicio va aparte de esas suscripciones.
+- **Menos espera por movimiento** (con cualquier agente): la burbuja y el panel solo se apartan si estorban al dedo, y Buddy espera menos a que la pantalla se quede quieta.
+- **Dónde se va el tiempo:** al acabar una tarea, el motor directo escribe en el chat cuánto tardó el modelo y cuánto el móvil.
 - Probado con un servicio simulado; sin probar en un C33 ni medir con un modelo real.
 
 # Buddy: órdenes sencillas al momento, sin IA (30-12-2026)

@@ -4000,6 +4000,7 @@
     <string name="wake_greeting"></string>
     <string name="direct_no_key">No key is saved for %1$s. Add it in Settings, under Agents and models.</string>
     <string name="direct_no_connection">%1$s can\'t be reached. Check the internet connection.</string>
+    <string name="direct_time">%1$d actions in %2$s s: the model %3$s s, the phone %4$s s</string>
     <string name="direct_section">Without Linux</string>
     <string name="direct_title">Direct engine</string>
     <string name="direct_info">Chats on a service with your own key work straight from Buddy: Linux isn\'t started, so they answer much sooner. Same approvals and permissions. Chats with Linux tools on, teams and agents with a subscription still use Linux.</string>

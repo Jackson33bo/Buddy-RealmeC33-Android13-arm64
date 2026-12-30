@@ -138,6 +138,11 @@ final class Direct {
                 RUNS.remove(chat, run);
                 if (run.end()) {
                     try {
+                        if (core.actions > 0) { // where the time went, told in the chat
+                            long all = SystemClock.elapsedRealtime() - began - core.askedMs;
+                            run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_time,
+                                    core.actions, seconds(all), seconds(Math.max(0, all - core.phoneMs)), seconds(core.phoneMs))));
+                        }
                         run.event(new JSONObject().put("type", "result").put("subtype", error == null ? "success" : "error")
                                 .put("is_error", error != null).put("result", error == null ? "" : error));
                         run.event(new JSONObject().put("type", "buddy_done"));
@@ -150,6 +155,10 @@ final class Direct {
                 if (gone != null) gone.accept(0);
             }
         }, "direct-" + chat).start();
+    }
+
+    private static String seconds(long ms) {
+        return String.format(java.util.Locale.getDefault(), "%.1f", ms / 1000.0);
     }
 
     /** Stop: the run ends now, whatever it waits for. False: no such run here. */

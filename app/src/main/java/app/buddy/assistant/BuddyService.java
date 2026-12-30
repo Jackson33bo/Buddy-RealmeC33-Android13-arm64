@@ -1302,11 +1302,13 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.post(() -> {
             dimmed[0] = bubble.dimming();
             if (stroke != null) inWay[0] = bubble.blocks(stroke);
-            if (stroke != null && panel != null) {
+            // (only what the finger would hit steps aside: moving windows twice for every touch, and waiting for it,
+            // was a good part of each step on a slow phone)
+            if (stroke != null && panel != null && panel.blocks(stroke)) {
                 panel.setAside(on);
                 inWay[0] = true;
             }
-            bubble.setPassThrough(on);
+            if (!on || stroke == null || inWay[0]) bubble.setPassThrough(on);
             if (island != null && island.setAside(on, stroke)) inWay[0] = true;
             marks.setPassThrough(on);
             done.countDown();

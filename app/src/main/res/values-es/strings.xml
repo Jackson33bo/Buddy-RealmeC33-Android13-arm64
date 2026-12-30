@@ -3642,6 +3642,7 @@
     <string name="wake_greeting">¿Sí? Dime.</string>
     <string name="direct_no_key">No hay ninguna clave guardada para %1$s. Añádela en Ajustes, en Agentes y modelos.</string>
     <string name="direct_no_connection">No se puede conectar con %1$s. Comprueba la conexión a internet.</string>
+    <string name="direct_time">%1$d acciones en %2$s s: el modelo %3$s s, el móvil %4$s s</string>
     <string name="direct_section">Sin Linux</string>
     <string name="direct_title">Motor directo</string>
     <string name="direct_info">Los chats que usan un servicio con tu propia clave trabajan directamente desde Buddy: no se arranca Linux y responden mucho antes. Mismas aprobaciones y permisos. Los chats con herramientas de Linux, los equipos y los agentes con suscripción siguen usando Linux.</string>

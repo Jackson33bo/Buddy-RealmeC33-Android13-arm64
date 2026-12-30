@@ -87,6 +87,9 @@ final class DirectCore {
     /** For the log: requests made, and from a request to its first action or words (ms, the first request's). */
     int turns;
     long firstMs = -1;
+    /** Actions carried out, and how long the phone took for them all (ms): the rest of a run is the model's. */
+    int actions;
+    long phoneMs, askedMs;
 
     DirectCore(String base, String key, String model, String effort, Phone phone) {
         this.base = base.replaceAll("/+$", "");
@@ -207,7 +210,12 @@ final class DirectCore {
                 over = true;
                 return;
             }
+            long began = System.nanoTime();
             Result r = phone.call(c.name, args);
+            if (!ASKS.contains(c.name)) { // (not the user's own time)
+                actions++;
+                phoneMs += (System.nanoTime() - began) / 1_000_000;
+            } else askedMs += (System.nanoTime() - began) / 1_000_000;
             c.result = r.text.isEmpty() ? "(no words)" : r.text;
             c.picture = r.picture;
             if (r.failed || ASKS.contains(c.name)) over = true;

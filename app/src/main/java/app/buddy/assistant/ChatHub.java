@@ -2451,7 +2451,8 @@ final class ChatHub {
                 break;
             case "buddy_step": // a line from the helper under the steps (Antigravity: a refused step)
                 foldThought(ses);
-                add(ses, Bubble.Kind.STEP, ev.optString("text"));
+                // (note: said after the answer, and no step: a step there would make the answer pass for words before it)
+                add(ses, ev.optBoolean("note") ? Bubble.Kind.NOTE : Bubble.Kind.STEP, ev.optString("text"));
                 break;
             case "buddy_done":
                 foldThought(ses);

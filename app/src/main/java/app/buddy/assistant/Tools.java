@@ -2884,10 +2884,10 @@ final class Tools {
     private final ThreadLocal<Long> actionMark = ThreadLocal.withInitial(() -> 0L);
 
     /** The screen counts as settled after this long without an event (Android sends content changes every 100 ms). */
-    private static final long QUIET_MS = 200;
+    private static final long QUIET_MS = 120;
 
     private String afterAction(String before, long waitMs) {
-        return afterAction(before, waitMs, 600);
+        return afterAction(before, waitMs, 400);
     }
 
     /**
@@ -2902,6 +2902,8 @@ final class Tools {
             if (before == null) {
                 svc.ui.awaitSettled(actionMark.get(), 400, QUIET_MS, settleMs);
             } else {
+                // (its first sign, before walking the whole screen: on a slow phone that walk is most of the wait)
+                svc.ui.awaitAfter(actionMark.get(), 100);
                 while (svc.peekToast() == null) {
                     long mark = svc.ui.mark();
                     if (!before.equals(screenPrint())) {
@@ -3778,7 +3780,7 @@ final class Tools {
             } catch (Exception e) {
                 return "Could not press back: " + e.getMessage();
             }
-            return "Pressed back." + afterAction(before, 1000, 800);
+            return "Pressed back." + afterAction(before, 1000, 600);
         }
         int action;
         switch (button) {
@@ -3792,7 +3794,7 @@ final class Tools {
         String before = "back".equals(button) ? beforeAction() : null;
         actionMark.set(svc.ui.mark());
         boolean ok = svc.performGlobalAction(action);
-        return ok ? "Pressed " + button + "." + afterAction(before, 1000, 800) : "Could not press " + button + ".";
+        return ok ? "Pressed " + button + "." + afterAction(before, 1000, 600) : "Could not press " + button + ".";
     }
 
     private List<ResolveInfo> launchables() {
@@ -4015,7 +4017,7 @@ final class Tools {
 
     /**
      * Waits for the app just started to be in front, drawn and quiet: a fraction of a second for one already running,
-     * up to 4 s for a cold start on a slow phone. The floor of 400 ms keeps a splash screen from passing for the app.
+     * up to 4 s for a cold start on a slow phone. A splash screen has nothing to read: it doesn't pass for the app.
      */
     private void awaitOpened(String pkg) throws InterruptedException {
         long start = android.os.SystemClock.elapsedRealtime();
@@ -4024,8 +4026,15 @@ final class Tools {
             if (pkg.equals(svc.foregroundPkg())) break;
             svc.ui.awaitAfter(mark, 150);
         }
-        Thread.sleep(Math.max(0, 400 - (android.os.SystemClock.elapsedRealtime() - start)));
-        svc.ui.awaitQuiet(250, 1000); // (content events come every 100 ms while a screen is still drawing)
+        Thread.sleep(Math.max(0, 200 - (android.os.SystemClock.elapsedRealtime() - start)));
+        svc.ui.awaitQuiet(QUIET_MS, 600); // (content events come every 100 ms while a screen is still drawing)
+        long shown = android.os.SystemClock.elapsedRealtime();
+        boolean empty = false;
+        while (drawnScreen() && android.os.SystemClock.elapsedRealtime() - shown < 1500) { // (a game never has any: not for long)
+            empty = true;
+            svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        if (empty) svc.ui.awaitQuiet(QUIET_MS, 600);
     }
 
     private long installedVersion(String pkg) {
