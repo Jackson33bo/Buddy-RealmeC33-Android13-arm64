@@ -253,3 +253,6 @@ Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 12
   palabras («busca X en YouTube»). No aprende preguntas, lo que cambia («el último», «hoy»), ni lo que envía, compra o borra. Un
   interruptor solo se toca si está como la otra vez. Si la pantalla no encaja, sigue el modelo desde ahí. «No, mal» o Parar lo olvidan.
 - **Menos espera** (`Tools.shown`): entre pasos ya conocidos sigue en cuanto el siguiente botón está quieto en la pantalla.
+- **Petición de respaldo** (`DirectCore.second`, con el Modo Rayo): si el servicio no da señales en mucho más de lo que suele tardar ese
+  modelo (4 s sin datos; luego, entre 1,5 y 8 s según su ritmo), se le pregunta otra vez y vale la primera respuesta que llegue. Como mucho
+  una por cada cuatro pasos. No se usa con un modelo del propio móvil.

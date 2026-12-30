@@ -275,6 +275,7 @@ final class Direct {
             // (a level the user picked for the chat is kept; a rule's run acts on someone else's words: it thinks)
             if (!rule && Prefs.fastModel(app) && (ses == null || ses.effort.isEmpty())) {
                 core.fast = true;
+                core.second = !p.local();
                 core.hard = !DirectCore.acts(said); // (a question is thought about; a tap isn't)
                 core.level = core.levelKnown = Math.min(DirectCore.LEAST.length - 1, Math.max(0, Prefs.leastThinking(app, ref)));
             }
@@ -317,6 +318,7 @@ final class Direct {
                 }
                 long began = run.began;
                 if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + (byWay ? "by a learned way, " : "") + (learned ? "learned, " : "")
+                        + (core.seconds > 0 ? "asked again " + core.seconds + ", first " + core.secondsFirst + ", " : "")
                         + core.quickSteps + " without thinking, " + core.turns + " turns, " + core.guessed + " thought ahead, "
                         + core.guessedRight + " right, first answer " + core.firstMs + " ms, all "
                         + (SystemClock.elapsedRealtime() - began) + " ms");

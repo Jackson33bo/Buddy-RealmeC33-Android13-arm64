@@ -112,6 +112,22 @@ final class DirectCore {
     static final String[] LEAST = {"none", "minimal", "low", ""};
     int level;
     private int troubles;
+    /**
+     * A second request goes out when the first has said nothing for much longer than this model usually takes, and the
+     * first of both that is there is the answer: a service that gets stuck now and then isn't sat out. Only for steps
+     * without thinking (thinking takes what it takes), and never for a model on this phone, which it would slow down.
+     */
+    boolean second;
+    /** For the tests: ask again after so long (ms); 0: as the model's own pace says. */
+    long patience;
+    int seconds, secondsFirst;
+    /** Service and model → how long its last answers took to begin (ms). */
+    private static final Map<String, java.util.ArrayDeque<Long>> PACE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ScheduledExecutorService CLOCK = java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        Thread t = new Thread(r, "direct-clock");
+        t.setDaemon(true);
+        return t;
+    });
     /** Steps the model took without thinking first, for the log. */
     int quickSteps;
     private final JSONArray messages = new JSONArray();
@@ -251,9 +267,12 @@ final class DirectCore {
         private volatile HttpURLConnection con;
         private String screen;
         private boolean thought, dropped, usual, won;
+        /** Not a guess: the very same question asked again, whose answer is as good (see {@link #second}). */
+        private final boolean again;
 
-        Guess(byte[] body, int calls) {
-            super("direct-guess");
+        Guess(byte[] body, int calls, boolean again) {
+            super(again ? "direct-again" : "direct-guess");
+            this.again = again;
             this.body = body;
             this.calls = calls;
             turn.held = true;
@@ -293,7 +312,7 @@ final class DirectCore {
             HttpURLConnection other = null;
             synchronized (this) {
                 thought = true;
-                if (screen != null && judge()) other = open;
+                if ((again || screen != null) && judge()) other = open;
             }
             if (other != null) other.disconnect();
         }
@@ -305,6 +324,7 @@ final class DirectCore {
         }
 
         private boolean judge() {
+            if (again) return won = !dropped && !usual && !won && (!turn.calls.isEmpty() || turn.text.toString().trim().length() > 0);
             if (dropped || usual || won || turn.calls.isEmpty()) return false;
             Call c = turn.calls.get(0);
             JSONObject args;
@@ -360,7 +380,7 @@ final class DirectCore {
                 m.put(new JSONObject().put("role", "tool").put("tool_call_id", d.id).put("content", d == c ? SUPPOSE : d.result));
                 if (d == c) break;
             }
-            Guess g = new Guess(body(m, tools), t.calls.indexOf(c) + 1);
+            Guess g = new Guess(body(m, tools), t.calls.indexOf(c) + 1, false);
             guessed++;
             guess = g;
             g.start();
@@ -377,8 +397,15 @@ final class DirectCore {
 
     /** The guess was right: it is the model's answer now, up to its first call. */
     private Turn take(Guess g) throws Exception {
-        guessedRight++;
         Turn t = g.turn;
+        if (g.again) {
+            secondsFirst++;
+            t.held = false;
+            t.work(true);
+            for (int i = t.calls.size() - 1; i >= 0; i--) if (t.calls.get(i).result == null) t.calls.remove(i); // (Stop)
+            return t;
+        }
+        guessedRight++;
         while (t.calls.size() > 1) t.calls.remove(1);
         t.text.setLength(0); // (said of a screen it hadn't seen)
         t.held = false;
@@ -465,10 +492,26 @@ final class DirectCore {
         final List<Call> calls = new ArrayList<>();
         String finish = "";
         boolean said, moved, over;
+        /** How long it took to begin (ms). */
+        long begins;
         /** A guess: only read, nothing of it is done yet. */
         boolean held;
         /** The guess this answer races with, until one of them acts. */
-        Guess rival;
+        volatile Guess rival;
+        /** Something of it has come; it has begun to act or speak, or is over: it races with nobody any more. */
+        volatile boolean heard;
+        private boolean begun;
+
+        /** Another one to race with. False: too late. */
+        synchronized boolean race(Guess g) {
+            if (begun || heard || rival != null) return false;
+            rival = g;
+            return true;
+        }
+
+        synchronized void over() {
+            begun = true;
+        }
 
         JSONObject message() throws JSONException {
             return message(calls.size());
@@ -507,10 +550,14 @@ final class DirectCore {
 
         /** It acts or speaks now, unless the guess was quicker. */
         void first() throws IOException {
-            if (rival == null) return;
-            if (!rival.usual()) throw new IOException("the guess was first");
-            new Thread(rival::end, "direct-guess-end").start();
-            rival = null;
+            Guess g;
+            synchronized (this) {
+                g = rival;
+                if (g != null && !g.usual()) throw new IOException("the guess was first");
+                begun = true;
+                rival = null;
+            }
+            if (g != null) new Thread(g::end, "direct-guess-end").start();
         }
 
         private void carryOut(Call c) throws Exception {
@@ -636,17 +683,26 @@ final class DirectCore {
             HttpURLConnection con = connect(120_000);
             open = con;
             boolean reading = false, whole = false;
+            java.util.concurrent.ScheduledFuture<?> late = null;
             try {
-                byte[] b = body(messages, tools);
+                final byte[] b = body(messages, tools);
                 boolean quick = fast && (deepseek() ? level == 0 : !hard && !LEAST[level].isEmpty());
                 if (g != null && g.won()) return take(g);
                 try (OutputStream o = con.getOutputStream()) {
                     o.write(b);
                 }
+                if (quick && second && g == null && seconds <= turns / 4 && now() >= restTill) late = CLOCK.schedule(() -> {
+                    if (phone.stopped()) return;
+                    Guess a = new Guess(b, 0, true);
+                    if (!t.race(a)) return;
+                    seconds++;
+                    a.start();
+                }, patience > 0 ? patience : patience(pace()), java.util.concurrent.TimeUnit.MILLISECONDS);
                 int code = con.getResponseCode();
                 phone.answered(code, con.getHeaderFields());
                 if (g != null && g.won()) return take(g);
                 if (code != 200) {
+                    if (late != null) late.cancel(false);
                     String said = all(con.getErrorStream());
                     whole = true;
                     boolean bad = code == 400 || code == 422;
@@ -678,10 +734,12 @@ final class DirectCore {
                 if (fast && level != levelKnown) phone.levelFound(levelKnown = level);
                 read(con, t, start, () -> phone.stopped() || t.rival != null && t.rival.won());
                 if (!phone.stopped()) t.first();
+                if (quick && t.begins > 0) noted(pace(), t.begins);
                 whole = true;
             } catch (IOException e) {
                 if (phone.stopped()) return t;
-                if (t.rival != null && t.rival.won()) return take(g);
+                Guess first = t.rival;
+                if (first != null && first.won()) return take(first);
                 boolean acted = false;
                 for (Call c : t.calls) acted |= c.ran;
                 if (acted) { // cut off after it had begun to act: what was done counts, the half-written rest doesn't
@@ -691,6 +749,10 @@ final class DirectCore {
                     continue;
                 } else throw e;
             } finally {
+                if (late != null) late.cancel(false);
+                t.over();
+                Guess left = t.rival; // (asked again, and this try ends some other way: it mustn't come in later)
+                if (left != null && left.again && left.usual()) new Thread(left::end, "direct-guess-end").start();
                 if (!whole) con.disconnect();
                 open = null;
             }
@@ -702,6 +764,27 @@ final class DirectCore {
             }
             return t;
         }
+    }
+
+    private java.util.ArrayDeque<Long> pace() {
+        return PACE.computeIfAbsent(base + " " + model, k -> new java.util.ArrayDeque<>());
+    }
+
+    private static void noted(java.util.ArrayDeque<Long> pace, long ms) {
+        synchronized (pace) {
+            pace.addLast(ms);
+            while (pace.size() > 12) pace.removeFirst();
+        }
+    }
+
+    /** How long to wait for a first word before asking again: well past what nearly all of its last answers took. */
+    static long patience(java.util.Collection<Long> pace) {
+        long[] a;
+        synchronized (pace) {
+            a = pace.stream().mapToLong(Long::longValue).sorted().toArray();
+        }
+        if (a.length < 3) return 4000;
+        return Math.max(1500, Math.min(8000, a[(int) (a.length * 0.9) - (a.length < 10 ? 0 : 1)] * 3 / 2 + 300));
     }
 
     private static final java.util.regex.Pattern ABOUT_THINKING = java.util.regex.Pattern.compile("(?i)reason|think|effort");
@@ -729,6 +812,11 @@ final class DirectCore {
         JSONObject d = c.optJSONObject("delta");
         if (d == null) d = c.optJSONObject("message");
         if (d == null) return;
+        if (!t.heard && (d.optString("content").length() > 0 && !d.isNull("content") || d.optJSONArray("tool_calls") != null
+                || !d.isNull("reasoning_content") && d.optString("reasoning_content").length() > 0)) {
+            t.heard = true;
+            t.begins = Math.max(1, (System.nanoTime() - start) / 1_000_000);
+        }
         if (!d.isNull("content")) t.text.append(d.optString("content"));
         if (!d.isNull("reasoning_content")) t.reasoning.append(d.optString("reasoning_content"));
         JSONArray calls = d.optJSONArray("tool_calls");

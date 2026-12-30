@@ -437,6 +437,51 @@ public final class DirectHarness {
         for (JSONObject a : asked) levels.append(a.optString("reasoning_effort", "-")).append(' ');
         check(levels.toString().equals("none - - - - "), "a task that keeps failing is thought through to its end: " + levels);
 
+        // a service that gets stuck is asked again, and only one of both answers counts
+        Answer stuck = (x, o, a) -> Thread.sleep(4000);
+        for (int turn = 0; turn < 3; turn++) {
+            asked.clear();
+            script.clear();
+            final int late = turn;
+            Answer tap = stream(call(0, "a", "tap", "{\"element\":1}"));
+            Answer slow = (x, o, a) -> {
+                Thread.sleep(700);
+                tap.to(x, o, a);
+            };
+            Collections.addAll(script, late == 0 ? stuck : slow, late == 0 ? tap : late == 1 ? stuck : slow, stream("{\"content\":\"Listo\"}"));
+            q = new Fake();
+            DirectCore c2 = new DirectCore(base, "k", "m", "", q);
+            c2.fast = c2.second = true;
+            c2.patience = late == 2 ? 640 : 300;
+            t0 = System.nanoTime();
+            c2.run("sys", "pulsa eso");
+            long took = (System.nanoTime() - t0) / 1_000_000;
+            check(q.did.size() == 1 && q.said.equals(List.of("Listo")) && c2.seconds == 1 && took < 2500 && (late != 0 || c2.secondsFirst == 1) && (late != 1 || c2.secondsFirst == 0),
+                    (late == 0 ? "stuck: the second answer is used" : late == 1 ? "only slow: the first is" : "both at once: one of them") + ", once, in " + took + " ms " + q.did + q.said);
+        }
+        asked.clear();
+        script.clear();
+        Collections.addAll(script, stuck, stream("{\"content\":\"Hola\"}"));
+        q = new Fake();
+        DirectCore c3 = new DirectCore(base, "k", "m", "", q);
+        c3.fast = c3.second = true;
+        c3.patience = 200;
+        c3.run("sys", "pulsa eso");
+        check(q.said.equals(List.of("Hola")) && q.did.isEmpty(), "words of the second answer, said once: " + q.said);
+        q = new Fake();
+        asked.clear();
+        script.clear();
+        Collections.addAll(script, (x, o, a) -> {
+            Thread.sleep(600);
+            stream("{\"content\":\"Hola\"}").to(x, o, a);
+        }, status(500, "{}"));
+        c3 = new DirectCore(base, "k", "m", "", q);
+        c3.fast = c3.second = true;
+        c3.patience = 200;
+        c3.run("sys", "pulsa eso");
+        check(q.said.equals(List.of("Hola")), "a second request that is refused does no harm");
+        check(DirectCore.patience(List.of()) == 4000 && DirectCore.patience(List.of(300L, 400L, 500L)) == 1500 && DirectCore.patience(List.of(3000L, 3000L, 9000L, 9000L)) == 8000, "how long is too long");
+
         JSONArray long0 = new JSONArray();
         for (int i = 0; i < 20; i++) long0.put(new JSONObject().put("role", "tool").put("content", "Tapped" + "y".repeat(5000)));
         DirectCore.trim(long0);
