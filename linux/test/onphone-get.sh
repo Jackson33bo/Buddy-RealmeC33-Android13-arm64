@@ -5,7 +5,8 @@ set -u
 cd "$(dirname "$0")" || exit 2
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/bin" "$T/src/jniLibs/arm64-v8a"
+case $(uname -m) in x86_64|amd64) ABI=x86_64 OTHER=arm64-v8a ;; *) ABI=arm64-v8a OTHER=x86_64 ;; esac
+mkdir -p "$T/bin" "$T/src/jniLibs/$ABI" "$T/src/jniLibs/$OTHER"
 # (the interpreter's own path in its first line: Termux has no /usr/bin/env)
 { echo "#!$(command -v bash)"; cat <<'EOF'
 out= url= resume=
@@ -33,9 +34,10 @@ export CURL_LOG=$T/curl.log
 sum() { sha256sum "$1" | cut -d' ' -f1; }
 
 # a small stand-in for sherpa-onnx's Android archive: the two libraries Buddy takes, and others it leaves
-printf 'c api' > "$T/src/jniLibs/arm64-v8a/libsherpa-onnx-c-api.so"
-printf 'onnx runtime' > "$T/src/jniLibs/arm64-v8a/libonnxruntime.so"
-printf 'jni' > "$T/src/jniLibs/arm64-v8a/libsherpa-onnx-jni.so"
+printf 'c api' > "$T/src/jniLibs/$ABI/libsherpa-onnx-c-api.so"
+printf 'onnx runtime' > "$T/src/jniLibs/$ABI/libonnxruntime.so"
+for f in libsherpa-onnx-c-api.so libonnxruntime.so; do printf 'another processor' > "$T/src/jniLibs/$OTHER/$f"; done
+printf 'jni' > "$T/src/jniLibs/$ABI/libsherpa-onnx-jni.so"
 (cd "$T/src" && tar cjf "$T/sherpa.tar.bz2" ./jniLibs)
 head -c 300000 /dev/urandom > "$T/encoder.int8.onnx"
 LIB_SHA=$(sum "$T/sherpa.tar.bz2") ENC_SHA=$(sum "$T/encoder.int8.onnx")

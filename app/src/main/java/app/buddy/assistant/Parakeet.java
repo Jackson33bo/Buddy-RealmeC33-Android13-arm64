@@ -39,8 +39,10 @@ final class Parakeet {
             + "/sherpa-onnx-v" + SHERPA + "-android.tar.bz2";
     private static final String LIB_SHA = "39003753ec293425ed56723ea9b972b98841a490af3311670c3060548d654330";
     private static final long LIB_SIZE = 45300379L;
-    /** The two libraries the helper loads, from that archive: name, SHA-256. */
-    private static final String[][] LIBS = {
+    /** The two libraries the helper loads, from that archive, for this APK's processor: name, SHA-256. */
+    private static final String[][] LIBS = Arch.X86_64 ? new String[][]{
+            {"libsherpa-onnx-c-api.so", "8285ecf2e6275374d4c8c5b46020cbb1de82db9bd6b6baad011fdc480cf10ba2"},
+            {"libonnxruntime.so", "087e84297cad64acb823c3d901d6e0cc934e91add7cdb20da802cd1c0bea5c3e"}} : new String[][]{
             {"libsherpa-onnx-c-api.so", "0eadae93c4d595a26584d7eebde7b397b9a36d01eee3ebc7262e0d34df2fce10"},
             {"libonnxruntime.so", "33847ad43bffe204699fd4a27f7f3603452a8cdaf2f9a44983a0bc31ffcf2da1"}};
     private static final String REPO = "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
@@ -85,7 +87,7 @@ final class Parakeet {
 
     /** The libraries, out of Linux's reach (and out of Android's backups). */
     private static File libDir(Context c) {
-        return new File(c.getNoBackupFilesDir(), "parakeet/lib");
+        return new File(c.getNoBackupFilesDir(), Arch.X86_64 ? "parakeet/lib-x86_64" : "parakeet/lib") /* (a PC had the phone's before: fetched again) */;
     }
 
     private static boolean libsReady(Context c) {
