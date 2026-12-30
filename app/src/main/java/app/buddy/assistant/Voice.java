@@ -170,6 +170,7 @@ final class Voice {
         // Parakeet on this phone, for the languages it has (its pause is the microphone's loudness: it shows no words
         // while the user talks, so endpoint()'s words rule never ends it)
         if ("parakeet".equals(Prefs.voiceEngine(c)) && Parakeet.supports(lang)) return unwatchOnError(e, Parakeet.listen(c, l));
+        FAILED_RECOGNIZERS.clear();
         if (!SpeechRecognizer.isRecognitionAvailable(c)) return unwatchOnError(e, c.getString(R.string.voice_no_recognizer));
         current = l;
         // Buddy's own recording for the mic by hand; hands-free listening (cards, talk, notes) as before, on the
@@ -231,7 +232,9 @@ final class Voice {
         }
         phonePartial = "";
         l.onStatus(phoneCap != null ? null : c.getString(R.string.voice_starting));
-        recognizer = SpeechRecognizer.createSpeechRecognizer(c.getApplicationContext());
+        final android.content.ComponentName service = recognizerService(c);
+        recognizer = service == null ? SpeechRecognizer.createSpeechRecognizer(c.getApplicationContext())
+                : SpeechRecognizer.createSpeechRecognizer(c.getApplicationContext(), service);
         recognizer.setRecognitionListener(new RecognitionListener() {
             @Override
             public void onPartialResults(Bundle b) {
@@ -258,6 +261,18 @@ final class Voice {
             public void onError(int error) {
                 if (phoneRun != run) return; // (abandoned: started again on its own microphone)
                 String said = phonePartial;
+                boolean never = phoneReadyAt == 0 && current == l; // (it didn't even begin)
+                android.util.Log.i("BuddyVoice", "recognizer " + service + " error " + error + (never ? " at once" : ""));
+                if (never && error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                    FAILED_RECOGNIZERS.add(service == null ? defaultRecognizer(c) : service.flattenToString());
+                    android.content.ComponentName other = recognizerService(c);
+                    if (other != null && !FAILED_RECOGNIZERS.contains(other.flattenToString())) { // another one may work
+                        finish();
+                        current = l;
+                        startPhone(c, l, lang, false);
+                        return;
+                    }
+                }
                 finish();
                 if (keepHeard && !said.trim().isEmpty()
                         && (error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT)) {
@@ -265,7 +280,7 @@ final class Voice {
                     return;
                 }
                 l.onEnd(error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                        ? c.getString(R.string.voice_didnt_catch) : error == SpeechRecognizer.ERROR_CLIENT ? null
+                        ? c.getString(R.string.voice_didnt_catch) : error == SpeechRecognizer.ERROR_CLIENT && !never ? null
                         : c.getString(R.string.voice_error, error));
             }
 
@@ -319,6 +334,64 @@ final class Voice {
     }
 
     private static long phoneReadyAt;
+
+    /** Those that failed at once in this listening: another is tried. */
+    private static final java.util.Set<String> FAILED_RECOGNIZERS = new java.util.HashSet<>();
+    private static final String GOOGLE_VOICE = "com.google.android.tts";
+
+    /** The recognizer chosen in Android's settings, or "". */
+    private static String defaultRecognizer(Context c) {
+        String s = android.provider.Settings.Secure.getString(c.getContentResolver(), "voice_recognition_service");
+        android.content.ComponentName n = s == null ? null : android.content.ComponentName.unflattenFromString(s);
+        return n == null ? "" : n.flattenToString();
+    }
+
+    private static java.util.List<android.content.ComponentName> recognizerServices(Context c) {
+        java.util.List<android.content.ComponentName> out = new java.util.ArrayList<>();
+        try {
+            for (android.content.pm.ResolveInfo r : c.getPackageManager().queryIntentServices(
+                    new Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)) {
+                if (r.serviceInfo == null) continue;
+                android.content.ComponentName n = new android.content.ComponentName(r.serviceInfo.packageName, r.serviceInfo.name);
+                if (GOOGLE_VOICE.equals(n.getPackageName())) out.add(0, n);
+                else out.add(n);
+            }
+        } catch (RuntimeException e) {
+            android.util.Log.w("BuddyVoice", "recognizers", e);
+        }
+        return out;
+    }
+
+    /**
+     * Null: Android's own choice. Otherwise one that is installed, as Android has none chosen (on a PC, say, where
+     * Google's was installed by hand), its choice is gone, or it failed: with none chosen Android only answers an error.
+     */
+    private static android.content.ComponentName recognizerService(Context c) {
+        java.util.List<android.content.ComponentName> all = recognizerServices(c);
+        String chosen = defaultRecognizer(c);
+        if (!FAILED_RECOGNIZERS.contains(chosen)) for (android.content.ComponentName n : all) if (n.flattenToString().equals(chosen)) return null;
+        for (android.content.ComponentName n : all) if (!FAILED_RECOGNIZERS.contains(n.flattenToString())) return n;
+        return null;
+    }
+
+    /** For VoiceCheck: the apps that can hear, and the one Buddy uses. */
+    static java.util.List<String> recognizers(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (android.content.ComponentName n : recognizerServices(c)) out.add(engineLabel(c, n.getPackageName()));
+        return out;
+    }
+
+    static String chosenRecognizer(Context c) {
+        FAILED_RECOGNIZERS.clear();
+        android.content.ComponentName n = recognizerService(c);
+        if (n == null) n = android.content.ComponentName.unflattenFromString(defaultRecognizer(c));
+        return n == null ? "–" : engineLabel(c, n.getPackageName());
+    }
+
+    /** The phone's voice has started (whether its sound comes out is for the user to hear). */
+    static boolean phoneVoiceReady() {
+        return tts != null && ttsReady;
+    }
 
     /**
      * Does the recognizer read Buddy's audio? Its pipe is tiny, so if nobody reads, Buddy's write
@@ -747,6 +820,15 @@ final class Voice {
         }
         String text = pending;
         pending = null;
+        if (!pinned && boundEngine != null && FAILED_VOICES.add(boundEngine)) {
+            String other = wantedEngine(app);
+            if (other != null && !FAILED_VOICES.contains(other)) { // another one may work
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (gen == ttsGen && text != null) phoneSpeak(app, text); // (it sees the engine is another now)
+                });
+                return;
+            }
+        }
         if (!pinned) { // (the phone's own default failed too: nothing more to try, but say why it's silent)
             android.widget.Toast.makeText(app, R.string.tts_missing, android.widget.Toast.LENGTH_LONG).show();
             return;
@@ -774,8 +856,20 @@ final class Voice {
             if (engineInstalled(c, pinned)) return pinned;
             Prefs.setTtsEngine(c, ""); // (uninstalled since it was pinned)
         }
-        return systemEngine(c);
+        String system = systemEngine(c);
+        if (system != null && engineInstalled(c, system) && !FAILED_VOICES.contains(system)) return system;
+        // none chosen, or it doesn't work: Android itself falls back only on one that came with the phone, so one the
+        // user installed (Google's on a PC) stayed silent
+        String other = null;
+        for (String[] e : engines(c)) {
+            if (FAILED_VOICES.contains(e[0])) continue;
+            if (other == null || GOOGLE_VOICE.equals(e[0])) other = e[0];
+        }
+        return other != null ? other : system;
     }
+
+    /** Engines that couldn't start since Buddy did. */
+    private static final java.util.Set<String> FAILED_VOICES = new java.util.HashSet<>();
 
     private static boolean engineInstalled(Context c, String pkg) {
         try {

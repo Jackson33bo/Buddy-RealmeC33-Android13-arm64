@@ -1571,6 +1571,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             });
             vc.addView(voices, topGap(8));
         }
+        TextView check = text(this, getString(R.string.voice_check), 15, ACCENT_TEXT);
+        check.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
+        check.setBackgroundResource(ripple(this, false));
+        check.setOnClickListener(v -> VoiceCheck.run(this));
+        vc.addView(check, topGap(8));
         vc.addView(fieldLabel(getString(R.string.setup_languages), Voice.languageName(Prefs.voiceLang(this))), topGap(16));
         TextView lh = text(this, getString(R.string.setup_languages_hint), 13, MUTED);
         vc.addView(lh, topGap(4));
