@@ -27,7 +27,7 @@ adb shell cmd locale set-app-locales $P --locales es-ES
 adb shell am start -W -n $P/.MainActivity
 sleep 10
 adb exec-out screencap -p > shots/1-chats.png
-adb shell input tap 450 700
+adb shell input tap 540 970
 sleep 6
 adb exec-out screencap -p > shots/2-chat.png
 adb logcat -d -b crash > shots/crash.txt
