@@ -383,11 +383,6 @@ final class Direct {
             }
 
             @Override
-            public boolean risky(String label) {
-                return Guard.riskyText(label) != null;
-            }
-
-            @Override
             public boolean stopped() {
                 return run.stopped;
             }

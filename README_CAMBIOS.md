@@ -159,9 +159,10 @@ Ajustes → Agentes y modelos → Sin Linux → "Pensar el siguiente movimiento"
 
 - Mientras el móvil hace un movimiento, el modelo ya piensa el siguiente (`DirectCore.Guess`). Si llega la pantalla antes que la
   respuesta, sale también la petición normal y vale la primera de las dos que pueda actuar.
-- Lo pensado solo se hace si la pantalla real lo tiene (`DirectCore.fits`): abrir una app, volver, inicio, bajar hacia algo y tocar
-  un texto que sale una sola vez. Escribir, interruptores, botones que deciden algo, enviar, comprar y borrar esperan siempre a la
-  pantalla real. Las aprobaciones no cambian.
+- Se adelanta con todo: tocar, escribir, interruptores, enviar, comprar, borrar. Lo único que se mira es que lo que nombra esté
+  en la pantalla real, una sola vez (`DirectCore.fits`). Las aprobaciones de Buddy siguen preguntando igual.
+- **Riesgo**, escrito también debajo del interruptor: actúa sin que el modelo haya visto la pantalla, así que puede pulsar lo que
+  no era, apagar algo ya encendido o enviar, comprar o borrar por error. Con las aprobaciones quitadas nada lo frena.
 - No se rinde aunque falle. Solo para si el servicio dice que está al límite (el tiempo que pida) o si no admite esas preguntas.
 - Gasta hasta el doble de peticiones. Al acabar, el chat dice cuántas veces pensó por delante y cuántas acertó.
 - Solo en el motor directo. Las reglas de notificaciones no lo usan.

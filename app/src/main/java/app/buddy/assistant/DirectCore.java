@@ -50,11 +50,6 @@ final class DirectCore {
             return false;
         }
 
-        /** Would a button with these words send, pay, delete…? Then it is never pressed from a guess. */
-        default boolean risky(String label) {
-            return false;
-        }
-
         /** The service answered with this status (429: at its limit…). */
         void answered(int code, Map<String, List<String>> headers);
     }
@@ -196,11 +191,11 @@ final class DirectCore {
             "open_url", "do_steps", "wait", "wait_for");
 
     private static final String SUPPOSE = "(From Buddy: this is being done right now, and its screen isn't here yet. Suppose it works, and "
-            + "write the next step of the task already: Buddy does it only if the screen that comes really has it. No ids, numbers "
-            + "or coordinates. To tap something: " + PREFIX + "do_steps with one tap step, \"text\" being the exact words you expect "
-            + "on that screen, in the language the phone is in. If it may be further down: a scroll step, then that tap. Or "
-            + PREFIX + "open_app, or " + PREFIX + "press. If the task would be finished, if what comes depends on what the "
-            + "screen says, or if you can't tell, answer only: ?)";
+            + "write what comes next in the task already, whatever it is: Buddy does it if the screen that comes has what it names. No "
+            + "ids, numbers or coordinates. To tap, long-press or type: " + PREFIX + "do_steps, one step or several, each \"text\" "
+            + "(for typing, \"target\") being the exact words you expect on that screen, in the language the phone is in. If it may be "
+            + "further down: a scroll step, then that tap. Any other tool that needs no ids will do too. If the task would be "
+            + "finished, if you need to read the screen to know what to do, or if you can't tell, answer only: ?)";
 
     /**
      * The model's next step, asked for while the phone still does this one, on the supposition that it works. Nothing
@@ -276,7 +271,7 @@ final class DirectCore {
             } catch (JSONException e) {
                 return false;
             }
-            c.instead = fits(c.name, args, screen, phone::risky);
+            c.instead = fits(c.name, args, screen);
             return won = c.instead != null;
         }
 
@@ -353,89 +348,67 @@ final class DirectCore {
     private static final java.util.regex.Pattern LINE = java.util.regex.Pattern.compile("( *)\\[(\\d+)] (\\S+)(.*)");
     /** A row's or a button's marks: "{click checked}". */
     private static final java.util.regex.Pattern FLAGS = java.util.regex.Pattern.compile("\\{([a-z ]+)\\}(?: \\(covered by .*\\))?$");
-    /** Buttons that only lead somewhere. Any other is pressed when the model has seen it, never from a guess. */
-    private static final java.util.regex.Pattern LEADS = java.util.regex.Pattern.compile("(?iu)(search|buscar|menu|men[uú]|settings|ajustes|"
-            + "configuraci[oó]n|more( options)?|m[aá]s( opciones)?|back|atr[aá]s|volver|navigate up|desplazar(se)? hacia arriba)");
-    /** Words that settle something, on whatever they stand. */
-    private static final java.util.regex.Pattern SETTLES = java.util.regex.Pattern.compile("(?iu)^(ok|yes|s[ií]|accept|agree|allow|install|"
-            + "save|turn (on|off)|enable|disable|start|join|follow|like|done|apply|update|clear|stop|aceptar|acepto|permitir|instalar|guardar|"
-            + "activar|encender|apagar|empezar|iniciar|unirse|seguir|me gusta|listo|hecho|aplicar|actualizar|vaciar|limpiar|detener|"
-            + "forzar|force)(?![\\p{L}])");
-
-    interface Risky {
-        boolean is(String label);
-    }
+    /** Never from a guess: what the user is asked must be what is really there, and looking is what the usual request does. */
+    private static final Set<String> SEEN_FIRST = set("confirm", "ask", "read_screen", "screenshot", "describe_screen", "vision_scan", "wait",
+            "wait_for", MORE);
 
     /**
      * What to do of a step thought out before its screen was there: {name, arguments}, or null when it has to be thought
-     * again. Only what leads somewhere: opening an app, back and home, scrolling towards something, and tapping what
-     * the screen has exactly once, which is no switch, field or button that settles something.
+     * again. Anything the user's switch lets it do, typing and buttons too: only what it points at must be on the screen,
+     * once. The approvals are the tools' own (Guard) and hold as always.
      */
-    static Object[] fits(String name, JSONObject args, String result, Risky risky) {
+    static Object[] fits(String name, JSONObject args, String result) {
         int at = result == null ? -1 : result.indexOf("\nThe screen now");
-        if (at < 0 || result.substring(0, at).contains("NOTHING CHANGED") || named(args)) return null;
-        JSONArray steps = args.optJSONArray("steps");
-        JSONObject first = "do_steps".equals(name) ? steps == null ? null : steps.optJSONObject(0) : args;
-        if (first == null) return null;
-        String action = "do_steps".equals(name) ? first.optString("action") : name;
+        if (at < 0 || result.substring(0, at).contains("NOTHING CHANGED") || named(args) || SEEN_FIRST.contains(name)) return null;
+        String screen = result.substring(at);
+        for (java.util.Iterator<String> it = args.keys(); it.hasNext(); ) if (it.next().endsWith("element")) return null;
         try {
-            if ("open_app".equals(action)) return first.optString("app").isEmpty() ? null
-                    : new Object[]{"open_app", new JSONObject().put("app", first.getString("app"))};
-            if ("press".equals(action)) return !first.optString("button").matches("back|home") ? null
-                    : new Object[]{"press", new JSONObject().put("button", first.getString("button"))};
-            if (!"do_steps".equals(name)) return null;
-            String screen = result.substring(at);
-            JSONObject tap = first;
-            for (int i = 1; tap != null && "scroll".equals(tap.optString("action")); i++) tap = steps.optJSONObject(i);
-            if (tap == null || !"tap".equals(tap.optString("action")) || tap.optString("text").trim().isEmpty()) return null;
-            String label = tap.optString("text").trim();
-            int[] n = {0};
-            int id = row(screen, label, risky, n);
-            if (id >= 0) return new Object[]{"tap", new JSONObject().put("element", id)}; // (no scrolling needed after all)
-            if (n[0] == 0 && tap != first && screen.matches("(?s).*\\{[a-z ]*\\bscroll\\b[a-z ]*\\}.*")
-                    && first.optString("direction", "down").matches("up|down|left|right"))
-                return new Object[]{"scroll", new JSONObject().put("direction", first.optString("direction", "down"))};
-        } catch (JSONException ignored) {
+            if ("tap".equals(name) || "long_press".equals(name) || "swipe".equals(name)) return null; // (they point by ids or places only)
+            if ("scroll".equals(name)) return scrolls(screen) ? new Object[]{name, args} : null;
+            if ("type_text".equals(name)) return screen.matches("(?s).*\\{[a-z ]*\\bedit\\b[a-z ]*\\bfocused\\b[a-z ]*\\}.*") ? new Object[]{name, args} : null;
+            if (!"do_steps".equals(name)) return new Object[]{name, args};
+            JSONArray steps = args.optJSONArray("steps");
+            JSONObject first = steps == null ? null : steps.optJSONObject(0);
+            if (first == null) return null;
+            int i = 0;
+            while (i < steps.length() - 1 && "scroll".equals(steps.getJSONObject(i).optString("action"))) i++;
+            JSONObject to = steps.getJSONObject(i);
+            String what = to.optString("type".equals(to.optString("action")) ? "target" : "text").trim();
+            boolean points = to.optString("action").matches("tap|long_press|type") && !what.isEmpty();
+            if (points) {
+                int n = count(screen, what);
+                if (n == 1) { // (no scrolling needed after all)
+                    JSONArray rest = new JSONArray();
+                    for (int k = i; k < steps.length(); k++) rest.put(steps.get(k));
+                    return new Object[]{name, new JSONObject().put("steps", rest)};
+                }
+                if (n > 1 || i == 0) return null;
+            }
+            if ("tap".equals(first.optString("action")) || "long_press".equals(first.optString("action"))) return null; // (at nothing)
+            if ("type".equals(first.optString("action"))) return screen.contains(" edit") ? new Object[]{name, args} : null;
+            if (!"scroll".equals(first.optString("action"))) return new Object[]{name, args};
+            return scrolls(screen) ? new Object[]{"scroll", new JSONObject().put("direction", first.optString("direction", "down"))} : null;
+        } catch (JSONException e) {
+            return null;
         }
-        return null;
     }
 
-    /** The id of the one thing on the screen with these words, when a guess may tap it; -1. n: how many have them. */
-    private static int row(String screen, String label, Risky risky, int[] n) {
-        String[] lines = screen.split("\n");
-        String low = label.toLowerCase(java.util.Locale.ROOT), text = " \"" + low + "\"", desc = " desc=\"" + low + "\"";
-        int at = -1;
-        for (int i = 0; i < lines.length; i++) {
-            java.util.regex.Matcher m = LINE.matcher(lines[i]);
+    private static boolean scrolls(String screen) {
+        return screen.matches("(?s).*\\{[a-z ]*\\bscroll\\b[a-z ]*\\}.*");
+    }
+
+    /** How many things on the screen have these words, as their text, their description or a field's hint. One that can't be touched: many. */
+    private static int count(String screen, String label) {
+        String low = "\"" + label.toLowerCase(java.util.Locale.ROOT) + "\"";
+        int n = 0;
+        for (String l : screen.split("\n")) {
+            java.util.regex.Matcher m = LINE.matcher(l);
             if (!m.matches()) continue;
             String rest = m.group(4).toLowerCase(java.util.Locale.ROOT);
-            if (!rest.startsWith(text) && !rest.contains(desc)) continue;
-            n[0]++;
-            at = i;
+            if (!rest.startsWith(" " + low) && !rest.contains(" desc=" + low) && !rest.contains(" hint=" + low)) continue;
+            n += l.contains(" (covered by ") || flag(l, "disabled") ? 100 : 1;
         }
-        if (n[0] != 1 || risky.is(label) || SETTLES.matcher(label).find() || lines[at].contains(" (covered by ")) return -1;
-        // the row it stands in: what is tapped is all of it, with the switch it may have at its end
-        int top = at;
-        for (int i = at, in = indent(lines[at]); i >= 0; i--) {
-            if (!LINE.matcher(lines[i]).matches() || i != at && indent(lines[i]) >= in) continue;
-            in = indent(lines[i]);
-            top = i;
-            if (flag(lines[i], "click")) break;
-        }
-        if (!flag(lines[top], "click")) return -1;
-        for (int i = top; i < lines.length && (i == top || indent(lines[i]) > indent(lines[top])); i++) {
-            java.util.regex.Matcher m = LINE.matcher(lines[i]);
-            if (!m.matches()) continue;
-            if (flag(lines[i], "checked|unchecked|edit|password|disabled")) return -1;
-            if (m.group(3).contains("Button") && !LEADS.matcher(label).matches()) return -1;
-        }
-        return Integer.parseInt(LINE.matcher(lines[at]).replaceFirst("$2"));
-    }
-
-    private static int indent(String line) {
-        int i = 0;
-        while (i < line.length() && line.charAt(i) == ' ') i++;
-        return i;
+        return n;
     }
 
     private static boolean flag(String line, String which) {
@@ -532,7 +505,7 @@ final class DirectCore {
             c.picture = r.picture;
             c.news = r.news;
             c.failed = r.failed;
-            if (c.instead != null && args.optJSONArray("steps") != null && args.optJSONArray("steps").length() > 1)
+            if (c.instead != null && "scroll".equals(c.instead[0]) && "do_steps".equals(c.name))
                 c.result = "(Of these steps only this was done.) " + c.result;
             if (r.failed || ASKS.contains(c.name)) over = true;
             if (MOVES.contains(c.name)) moved = true;

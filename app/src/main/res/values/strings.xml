@@ -4035,7 +4035,8 @@
     <string name="direct_title">Direct engine</string>
     <string name="direct_info">Chats on a service with your own key work straight from Buddy: Linux isn\'t started, so they answer much sooner. Same approvals and permissions. Chats with Linux tools on, teams and agents with a subscription still use Linux.</string>
     <string name="direct_think_ahead">Think ahead while acting</string>
-    <string name="direct_think_ahead_info">While Buddy makes one move, the model is already thinking of the next one. If the screen that comes is the one it expected, Buddy goes on at once; if not, it thinks again. Typing, switches, sending, buying and deleting always wait for the real screen, and your approvals stay the same. It can use up to twice as many requests on your key.</string>
+    <string name="direct_think_ahead_info">While Buddy makes one move, the model is already thinking of the next one, whatever it is. If what it needs is on the screen that comes, Buddy does it at once; if not, it thinks again.</string>
+    <string name="direct_think_ahead_risk">Risk: with this on, Buddy acts before the model has seen the screen. It can press the wrong button, turn off something that was already on, or type, send, buy or delete something you didn\'t want, and some of that can\'t be undone. Your approvals still ask; if you have them off, nothing stops it. It can also use up to twice as many requests on your key.</string>
     <string name="direct_guessed">Thought ahead %1$d times, right %2$d.</string>
     <string name="direct_new_chats">Use it in new chats</string>
     <string name="direct_choose">Choose</string>

@@ -44,10 +44,6 @@ public final class DirectHarness {
         public boolean ahead() {
             return ahead;
         }
-
-        public boolean risky(String label) {
-            return label.toLowerCase().startsWith("enviar");
-        }
         /** Held as an answer prepared ahead is, until go counts down. */
         java.util.concurrent.CountDownLatch go;
         final List<String> first = new ArrayList<>();
@@ -154,7 +150,7 @@ public final class DirectHarness {
     }
 
     private static String fits(String name, String args) {
-        Object[] o = DirectCore.fits(name, new JSONObject(args), "Opened\nThe screen now (x):\n" + LIST, new Fake()::risky);
+        Object[] o = DirectCore.fits(name, new JSONObject(args), "Opened\nThe screen now (x):\n" + LIST);
         return o == null ? "no" : o[0] + "" + o[1];
     }
 
@@ -340,15 +336,21 @@ public final class DirectHarness {
         }
 
         // the next step, thought out while the phone does this one
-        check("tap{\"element\":2}".equals(fits("do_steps", steps(step("tap", "text", "pantalla")))), "a guess taps what is there, by its id");
-        check("tap{\"element\":2}".equals(fits("do_steps", steps(step("scroll", "direction", "down"), step("tap", "text", "Pantalla")))), "no scrolling past it");
+        for (String t : new String[]{"pantalla", "Modo oscuro", "Enviar", "Buscar"}) {
+            String one = steps(step("tap", "text", t));
+            check(("do_steps" + new JSONObject(one)).equals(fits("do_steps", one)), "a guess taps what is there: " + t);
+        }
+        check(("do_steps" + new JSONObject(steps(step("tap", "text", "Pantalla")))).equals(fits("do_steps", steps(step("scroll", "direction", "down"),
+                step("tap", "text", "Pantalla")))), "no scrolling past it");
         check("scroll{\"direction\":\"down\"}".equals(fits("do_steps", steps(step("scroll", "direction", "down"), step("tap", "text", "Sistema")))), "scrolls towards what isn't there yet");
-        check("tap{\"element\":8}".equals(fits("do_steps", steps(step("tap", "text", "Buscar")))), "a button that only leads somewhere");
-        check("press{\"button\":\"back\"}".equals(fits("press", "{\"button\":\"back\"}")), "goes back");
-        for (String no1 : new String[]{"Modo oscuro", "Enviar", "Vale", "Doble", "Tapado", "Sistema"})
-            check("no".equals(fits("do_steps", steps(step("tap", "text", no1)))), "not from a guess: " + no1);
-        check("no".equals(fits("do_steps", steps(step("type", "text", "hola")))) && "no".equals(fits("type_text", "{\"text\":\"hola\"}"))
-                && "no".equals(fits("tap", "{\"element\":2}")) && "no".equals(fits("confirm", "{\"text\":\"Pantalla\"}")), "nor typing, ids or approvals");
+        check("press{\"button\":\"back\"}".equals(fits("press", "{\"button\":\"back\"}")) && !"no".equals(fits("open_app", "{\"app\":\"X\"}")), "goes back, opens an app");
+        for (String t : new String[]{"Doble", "Tapado", "Sistema"})
+            check("no".equals(fits("do_steps", steps(step("tap", "text", t)))), "can't be told or isn't there: " + t);
+        String field = "{\"steps\":[{\"action\":\"type\",\"target\":\"Mensaje\",\"text\":\"hola\",\"submit\":true}]}";
+        check("no".equals(fits("do_steps", field)) && "no".equals(fits("type_text", "{\"text\":\"hola\"}")), "no typing where there is no field");
+        String chat = "Tapped\nThe screen now (x):\n[0] EditText (hint) hint=\"Mensaje\" @1,1 {click edit focused}\n";
+        check(DirectCore.fits("do_steps", new JSONObject(field), chat) != null && DirectCore.fits("type_text", new JSONObject("{\"text\":\"hola\"}"), chat) != null, "types and sends ahead where there is one");
+        check("no".equals(fits("tap", "{\"element\":2}")) && "no".equals(fits("confirm", "{\"text\":\"Pantalla\"}")), "nor ids of a screen that wasn't there, nor questions to the user");
 
         String right = call(0, "g", "do_steps", steps(step("tap", "text", "Pantalla"), step("tap", "text", "Brillo")));
         List<Integer> kinds = Collections.synchronizedList(new ArrayList<>());
@@ -360,8 +362,8 @@ public final class DirectHarness {
         t0 = System.nanoTime();
         f = ahead(true, right, 600, 500, LIST, kinds);
         long quick = (System.nanoTime() - t0) / 1_000_000;
-        check(f.did.equals(List.of("open_app{\"app\":\"Ajustes\"}", "tap{\"element\":2}")) && f.said.equals(List.of("Listo")), "a right guess is done, once: " + f.did);
-        check(last(1).toString().contains("Brillo") && last(0).getString("content").startsWith("(Of these steps only this was done.) did tap"), "and told as it was");
+        check(f.did.equals(List.of("open_app{\"app\":\"Ajustes\"}", "do_steps" + new JSONObject(steps(step("tap", "text", "Pantalla"), step("tap", "text", "Brillo"))))) && f.said.equals(List.of("Listo")), "a right guess is done, once: " + f.did);
+        check(last(1).toString().contains("Brillo") && last(0).getString("content").startsWith("did do_steps"), "and told as it was");
         check(quick < usual - 300, "quicker: " + usual + " ms, thinking ahead " + quick + " ms");
         kinds.clear();
         t0 = System.nanoTime();
@@ -374,7 +376,7 @@ public final class DirectHarness {
         check(f.did.size() == 2 && !kinds.contains(1), "a guess that is ready in time spares the usual request " + kinds);
         for (String talk : new String[]{"{\"content\":\"Listo, ya está\"}", call(0, "g", "type_text", "{\"text\":\"x\"}")}) {
             f = ahead(true, talk, 100, 200, LIST, kinds);
-            check(f.said.equals(List.of("Listo")) && f.did.size() == 2 && f.did.get(1).startsWith("tap"), "neither words nor typing come from a guess");
+            check(f.said.equals(List.of("Listo")) && f.did.size() == 2 && f.did.get(1).startsWith("tap"), "neither words nor typing without a field come from a guess");
         }
 
         JSONArray long0 = new JSONArray();
