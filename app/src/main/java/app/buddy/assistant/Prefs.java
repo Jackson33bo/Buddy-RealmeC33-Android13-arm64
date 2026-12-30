@@ -725,6 +725,8 @@ final class Prefs {
 
     /** Surface style: "warm", "neutral" or "black" (black applies in dark mode only). */
     static String surface(Context c) {
+        // the new look comes with Crystal: move there once, and whatever is picked afterwards stays
+        if (!sp(c).getBoolean("hud_look", false)) sp(c).edit().putString("surface", "crystal").putBoolean("hud_look", true).apply();
         return sp(c).getString("surface", "crystal");
     }
 
