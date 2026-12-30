@@ -631,6 +631,15 @@ final class Prefs {
         sp(c).edit().putLong("voice_pause_ms", ms).apply();
     }
 
+    /** Simple orders are done by Buddy itself, without an agent (see LocalOrder). On unless switched off. */
+    static boolean localOrders(Context c) {
+        return sp(c).getBoolean("local_orders", true);
+    }
+
+    static void setLocalOrders(Context c, boolean on) {
+        sp(c).edit().putBoolean("local_orders", on).apply();
+    }
+
     /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
     static boolean voiceEarly(Context c) {
         return sp(c).getBoolean("voice_early", true);

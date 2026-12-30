@@ -696,7 +696,7 @@ final class CodexLive {
         lastActivity = SystemClock.elapsedRealtime();
         status();
         final Sessions.Session s = ses;
-        final EarlyVoice early = new EarlyVoice(app, s);
+        final EarlyVoice early = new EarlyVoice(app, s, null);
         String err = Voice.listen(app, new Voice.Listener() {
             @Override public void onPartial(String text) {
                 if (ses == null || !localMode) return;

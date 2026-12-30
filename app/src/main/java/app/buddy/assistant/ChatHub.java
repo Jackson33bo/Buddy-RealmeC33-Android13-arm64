@@ -689,6 +689,50 @@ final class ChatHub {
         return false;
     }
 
+    /** What Buddy did itself in a chat since its agent's last turn (chat id → lines), told to the agent with the next message. */
+    private final java.util.Map<String, String> doneHere = new java.util.HashMap<>();
+
+    /**
+     * The whole message is an order Buddy carries out itself (LocalOrder, or only "open X"): done at once, with the
+     * message and what was done in the chat. False: it goes to the agent, as any other.
+     */
+    private boolean doneHere(Sessions.Session ses, String text) {
+        // (a live call waits for the agent's turn; a chat that is handed over, forked or has a team needs its agent)
+        if (!Prefs.localOrders(app) || CodexLive.on() || ses.handover != null || ses.reseed || ses.team != null || !ses.parent.isEmpty()) return false;
+        BuddyService svc = BuddyService.get();
+        if (svc == null || Triggers.locked(svc) || Background.on(app, ses.id)) return false;
+        long start = SystemClock.elapsedRealtime();
+        String did = null;
+        LocalOrder o = LocalOrder.of(text);
+        if (o != null) did = LocalActions.run(svc, o, ses);
+        else if (QuickOpen.asks(text) && ToolSwitch.on(app, "open_app", ses)) {
+            try {
+                List<String> names = new ArrayList<>(), packages = new ArrayList<>();
+                EarlyVoice.list(app, names, packages);
+                int i = QuickOpen.only(text, names);
+                android.content.Intent launch = i < 0 ? null : app.getPackageManager().getLaunchIntentForPackage(packages.get(i));
+                if (launch != null) {
+                    if (!EarlyVoice.takeOpened(packages.get(i))) svc.startActivity(launch.addFlags(
+                            android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                    android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
+                    did = app.getString(R.string.local_opened, names.get(i));
+                }
+            } catch (RuntimeException e) {
+                android.util.Log.w("BuddyLocal", e);
+            }
+        }
+        if (did == null) return false;
+        android.util.Log.i("BuddyPerf", "done here in " + (SystemClock.elapsedRealtime() - start) + " ms");
+        String was = doneHere.get(ses.id);
+        String line = "\n- \"" + Untrusted.line(text) + "\": " + Untrusted.line(did);
+        doneHere.put(ses.id, was == null || was.length() > 1500 ? line : was + line);
+        ses.archived = false;
+        add(ses, Bubble.Kind.USER, text);
+        add(ses, Bubble.Kind.BUDDY, did);
+        changed();
+        return true;
+    }
+
     /** Opens the app the message starts by asking for (see QuickOpen). The note for the model, or "". */
     private String openAtOnce(Sessions.Session ses, String text) {
         try {
@@ -742,6 +786,9 @@ final class ChatHub {
             return app.getString(SetupState.accessibilityEnabled(app) ? R.string.hub_accessibility_dead
                     : R.string.hub_accessibility_off);
         }
+        // "sube el volumen", "abre YouTube": done here at once, no agent is started
+        if (userSend && prompt == null && !scheduled && !rule && !sendingOwn && !resuming && !hasFiles && sendingLinux == null
+                && doneHere(ses, text)) return null;
         // a chat set to Auto (issue #32): the user's message goes to the first free route not at its limit
         final boolean auto = userSend && !scheduled && !rule && !sendingOwn && Auto.applies(app, ses);
         final Object[] before = autoSnapshot(ses); // (Auto's move is undone when the message is refused after it)
@@ -790,7 +837,11 @@ final class ChatHub {
         // what the user asked to remember, and how this was done before (see MemoryLog.forAgent)
         if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += MemoryLog.forAgent(app, ses, text);
         // "abre YouTube": opened at once; the model is told, and thinks about the rest afterwards
-        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += openAtOnce(ses, text);
+        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) {
+            forAgent += openAtOnce(ses, text);
+            String did = doneHere.remove(ses.id);
+            if (did != null) forAgent += "\n\n[Since your last turn the user asked for these and Buddy did them itself:" + did + "]";
+        }
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
             ses.autoTried.clear();

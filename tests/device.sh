@@ -219,6 +219,18 @@ if [[ -n ${TEST_EYE:-} ]]; then
   check $? "a message asking to open an app opens it at once"
   await "BuddyEye.*check done" 30
   logs | grep -E "BuddyEye|BuddyQuickOpen" | cut -c1-300
+  # simple orders are done by Buddy itself: no agent, and how long that takes
+  adb shell cmd media_session volume --stream 3 --set 3 >/dev/null 2>&1
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es say "'sube el volumen al 100'" >/dev/null
+  await "BuddyPerf.*done here in" 30
+  check $? "a simple order is done without an agent"
+  await "BuddyEye.*check done" 30
+  logs | grep "done here in" | sed "s/^/RESULT info volume order: /"
+  VOL=$(adb shell cmd media_session volume --stream 3 --get 2>/dev/null | tr -d '\r')
+  echo "RESULT info volume now: $VOL"
+  echo "$VOL" | grep -qE "volume is 15 in range"
+  check $? "the volume order really changed the volume"
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one
   for n in 1 2 3; do
     adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c

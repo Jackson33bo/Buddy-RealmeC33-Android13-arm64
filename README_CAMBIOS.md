@@ -1,3 +1,10 @@
+# Buddy: órdenes sencillas al momento, sin IA (30-12-2026)
+
+- Volumen, música, linterna, temporizador, inicio, atrás, recientes, notificaciones, captura de pantalla y "abre X" los hace Buddy por sí mismo: no arranca ningún agente y no gasta plan.
+- Solo si la frase entera es esa orden; "sube el volumen y manda un mensaje" va al agente. No escribe, envía, compra ni borra nada.
+- El agente se entera de lo hecho con tu siguiente mensaje. No se usa con el móvil bloqueado, en segundo plano, en equipos ni en voz en vivo.
+- Interruptor: Ajustes → Voz → Órdenes sencillas sin la IA. Sin probar en un C33.
+
 # Buddy: actúa mientras hablas (30-12-2026)
 
 - **Abre la app antes de que acabes la frase:** con "abre YouTube y busca…", YouTube se abre en cuanto se reconoce el nombre. Si otra app empieza igual ("YouTube Music"), espera a la frase completa.

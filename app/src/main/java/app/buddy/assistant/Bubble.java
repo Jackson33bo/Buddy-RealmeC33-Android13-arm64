@@ -1879,7 +1879,7 @@ final class Bubble implements ChatHub.Listener {
             collapse();
             openUnlocked = true;
         }
-        final EarlyVoice early = new EarlyVoice(svc, sessions.current);
+        final EarlyVoice early = new EarlyVoice(svc, sessions.current, text -> sendTalk(text, assist));
         String err = Voice.listen(svc, new Voice.Listener() {
             @Override
             public void onPartial(String text) {
@@ -1895,15 +1895,7 @@ final class Bubble implements ChatHub.Listener {
                     keepInBox(text);
                     return;
                 }
-                Sessions.Session ses = sessions.current;
-                if (ses == null) {
-                    ses = hub.create(Prefs.backend(svc));
-                    hub.select(ses);
-                }
-                sentAt = SystemClock.uptimeMillis();
-                String e = hub.send(ses, text);
-                if (e != null) toast(e);
-                else if (assist) watchAssistReply(ses);
+                sendTalk(text, assist);
             }
 
             @Override
@@ -1934,6 +1926,19 @@ final class Bubble implements ChatHub.Listener {
         applyEnabled(); // (kept out of Buddy's own screens until now: it's up while it listens)
         noteStatus(svc.getString(R.string.bubble_listening));
         showWaves(true);
+    }
+
+    /** Talk's words go to the current chat (a new one if there is none). */
+    private void sendTalk(String text, boolean assist) {
+        Sessions.Session ses = sessions.current;
+        if (ses == null) {
+            ses = hub.create(Prefs.backend(svc));
+            hub.select(ses);
+        }
+        sentAt = SystemClock.uptimeMillis();
+        String e = hub.send(ses, text);
+        if (e != null) toast(e);
+        else if (assist && ses.running) watchAssistReply(ses);
     }
 
     /** Words heard hands-free when the listening was cut off (the chat left, the length limit): a draft, after the box's. */

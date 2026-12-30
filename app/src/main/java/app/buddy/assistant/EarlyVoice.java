@@ -22,6 +22,8 @@ final class EarlyVoice {
     private static final long OPEN_MS = 600;
     /** A whole short order is sent after this pause (Auto only: a pause the user chose stays as chosen). */
     private static final long SEND_MS = 800;
+    /** The same for an order Buddy does itself (LocalOrder): it is whole word for word. */
+    private static final long LOCAL_MS = 500;
     /** An app opened early is this message's only if it is sent within this time. */
     private static final long MINE_MS = 120_000;
 
@@ -37,9 +39,12 @@ final class EarlyVoice {
     private String words = "";
     private boolean over, acted;
     private final Runnable settled = () -> open(true), whole = this::send;
+    /** Takes the words of a whole local order at once, the listening dropped; null: they come as any others. */
+    private final java.util.function.Consumer<String> now;
 
     /** A listening starts, whose words go to this chat (null: a new one). */
-    EarlyVoice(Context c, Sessions.Session chat) {
+    EarlyVoice(Context c, Sessions.Session chat, java.util.function.Consumer<String> now) {
+        this.now = now;
         app = c.getApplicationContext();
         this.chat = chat;
         opened = null;
@@ -80,7 +85,9 @@ final class EarlyVoice {
             open(false);
             if (!acted) main.postDelayed(settled, OPEN_MS);
         }
-        if (Prefs.voicePauseMs(app) <= 0 && QuickOpen.whole(t)) main.postDelayed(whole, SEND_MS);
+        if (Prefs.voicePauseMs(app) > 0) return;
+        if (local(t)) main.postDelayed(whole, LOCAL_MS);
+        else if (QuickOpen.whole(t)) main.postDelayed(whole, SEND_MS);
     }
 
     /** The listening ended; heard: its words are about to be sent. */
@@ -91,8 +98,18 @@ final class EarlyVoice {
         if (!heard && acted) opened = null;
     }
 
+    private boolean local(String t) {
+        return now != null && Prefs.localOrders(app) && LocalOrder.of(t) != null;
+    }
+
     private void send() {
         if (over || !Voice.engineListening()) return;
+        if (local(words)) { // (no wait for the engine to write its final words: these are the whole order)
+            String said = words;
+            Voice.stopListening(); // (its listener's onEnd ends the listening on screen)
+            now.accept(said);
+            return;
+        }
         android.util.Log.i("BuddyEarlyVoice", "whole order: sent without waiting for the pause");
         Voice.finishListening();
     }

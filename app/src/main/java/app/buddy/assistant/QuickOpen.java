@@ -48,6 +48,29 @@ final class QuickOpen {
     private static final Set<String> LATER = new java.util.HashSet<>(Arrays.asList(
             "cuando", "when", "whenever", "cada", "every", "siempre"));
 
+    private static final Set<String> TAIL = words("por favor porfa please gracias thanks ahora now ya buddy ,");
+
+    /** The message without its case, accents, punctuation, greeting ("Buddy, por favor…") and courtesy at the end. */
+    static String bare(String message) {
+        if (message == null || message.length() > 200) return null;
+        String[] w = plain(message).split(" ");
+        int from = 0, to = w.length;
+        while (from < to && (LEAD.contains(w[from]) || w[from].equals(","))) from++;
+        while (to > from && TAIL.contains(w[to - 1])) to--;
+        for (int k = from; k < to; k++) if (w[k].equals(",")) return null; // more than one thing said
+        return String.join(" ", Arrays.copyOfRange(w, from, to));
+    }
+
+    /** "abre YouTube" and nothing else: the app's index, or -1. */
+    static int only(String message, List<String> names) {
+        int[] end = new int[1];
+        int i = match(message, names, end);
+        if (i < 0) return -1;
+        String[] w = request(message, new int[1]);
+        for (int k = end[0]; k < w.length; k++) if (!TAIL.contains(w[k])) return -1;
+        return i;
+    }
+
     /** A short order to work the phone ("sube el volumen"), which needs little thought. */
     static boolean simple(String message) {
         if (message == null) return false;
