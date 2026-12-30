@@ -180,7 +180,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
 
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        if (!Hud.on(this)) root.setBackgroundColor(BG); // (the backdrop is on the frame behind)
 
         // app bar
         LinearLayout top = row(this);
