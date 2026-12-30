@@ -293,13 +293,14 @@ if [[ -n ${TEST_EYE:-} ]]; then
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 2500 --es say x --es talk "'open Settings|tap the second one|go back'" >/dev/null
   await "BuddyEye.*check done" 60
-  logs | grep -q "voice order TAP done"
+  logs | grep -q "voice control: Tapped Connected devices"
   check $? "the second of a list is tapped by saying so"
   logs | grep -E "voice order|BuddyVoiceControl|BuddyPerf.*looked|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info place: /"
   adb install -r "$(dirname "$APK")/drawn.apk" >/dev/null
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|tap play|tap the red button|tap the last one|tap buy'" >/dev/null
   await "BuddyDrawn.*pressed Exit" 40
+  shot 11-drawn
   logs | grep -q "BuddyDrawn.*pressed PLAY"
   check $? "a button that is only a picture is tapped by its name"
   logs | grep -q "BuddyDrawn.*pressed Settings"
@@ -313,7 +314,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   await "BuddyEye.*check done" 60
   ! logs | grep -q "BuddyDrawn.*pressed Buy"
   check $? "and isn't pressed without it"
-  logs | grep -E "BuddyDrawn|voice order|BuddyVoiceControl|BuddyPerf.*looked|BuddyVision|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info drawn: /"
+  logs | grep -E "BuddyDrawn|voice order|BuddyVoiceControl|BuddyPerf.*(looked|read a picture)|BuddyVision|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info drawn: /"
   adb shell am force-stop app.buddy.drawn
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN

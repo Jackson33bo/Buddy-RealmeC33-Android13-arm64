@@ -1990,6 +1990,7 @@ final class Tools {
         Rect last = null;
         long start = android.os.SystemClock.elapsedRealtime(), end = start + (justOpened ? 4000 : 2500);
         int looks = 0;
+        boolean warmed = false;
         for (long lookAt = start + (justOpened ? 1200 : 400); ; ) {
             long mark = svc.ui.mark();
             boolean[] several = {false};
@@ -2012,8 +2013,13 @@ final class Tools {
             last = r;
             long now = android.os.SystemClock.elapsedRealtime();
             if (svc.controlRevoked() != null) return null;
+            boolean maySee = r == null && !several[0] && mayScan() && Prefs.visionOcr(svc);
+            if (maySee && !warmed) {
+                warmed = true;
+                BuddyVision.warm(svc);
+            }
             // (two that say it: a picture has them too, and may miss one)
-            if (r == null && !several[0] && looks < 2 && now >= lookAt && mayScan() && Prefs.visionOcr(svc)) {
+            if (maySee && looks < 2 && now >= lookAt) {
                 looks++;
                 int front = frontWindow();
                 Sight.Thing t = seen(want, names);
@@ -2024,7 +2030,8 @@ final class Tools {
                     if (no != null) throw new VoiceControl.Refusal(no);
                     return tapAt(t.cx(), t.cy(), t.label.isEmpty() ? names.get(names.size() - 1) : clip(t.label));
                 }
-                lookAt = android.os.SystemClock.elapsedRealtime() + 600; // (once more if there is time: it may have been coming)
+                lookAt = android.os.SystemClock.elapsedRealtime() + 600; // (once more: it may have been coming)
+                if (looks < 2 && drawnScreen()) end = Math.max(end, lookAt + 300); // (a game still starting: only a picture tells)
                 continue;
             }
             if (now >= end) return null;
@@ -2067,6 +2074,8 @@ final class Tools {
             boolean drawn = drawnScreen();
             if (want.name.isEmpty() && !drawn) return null;
             BuddyVision.Result r = BuddyVision.analyze(svc, shot, true);
+            android.util.Log.i("BuddyPerf", "read a picture for a spoken target: " + r.count("text") + " texts, " + r.count("button")
+                    + " buttons in " + r.ms + " ms" + (drawn ? ", drawn screen" : "") + (r.error == null ? "" : ": " + r.error));
             if (r.error != null) return null;
             List<Sight.Thing> texts = new ArrayList<>(), buttons = new ArrayList<>(), marks = new ArrayList<>();
             for (BuddyVision.Item i : r.items) {
@@ -2094,46 +2103,57 @@ final class Tools {
     private Sight.Thing placed(Sight.Want want, Sight.Colours colours) {
         Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
         List<Sight.Thing> all = new ArrayList<>();
-        AccessibilityNodeInfo[] list = {null};
-        long[] size = {0};
+        List<AccessibilityNodeInfo> lists = want.nth != 0 && want.name.isEmpty() ? new ArrayList<>() : null;
         for (AccessibilityWindowInfo w : windows()) {
             // (the phone's own bars have Back and Home, which aren't "the one at the bottom")
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
-            pressable(root, all, list, size, (long) screen.width() * screen.height() / 3, 0);
+            pressable(root, all, lists, (long) screen.width() * screen.height() / 3, 0);
         }
         List<Sight.Thing> items = null;
-        if (list[0] != null && want.nth != 0 && want.name.isEmpty()) {
-            items = new ArrayList<>();
+        long most = 0;
+        for (int l = 0; lists != null && l < lists.size() && l < 8; l++) {
+            List<Sight.Thing> of = items(lists.get(l));
             Rect in = new Rect();
-            list[0].getBoundsInScreen(in);
-            for (int i = 0; i < list[0].getChildCount(); i++) {
-                List<Sight.Thing> of = new ArrayList<>();
-                pressable(list[0].getChild(i), of, new AccessibilityNodeInfo[1], new long[1], Long.MAX_VALUE, 0);
-                Sight.Thing big = null;
-                for (Sight.Thing t : of) if (big == null || (long) t.w * t.h > (long) big.w * big.h) big = t;
-                if (big != null && in.contains(big.cx(), big.cy())) items.add(big);
+            lists.get(l).getBoundsInScreen(in);
+            // (the page around a list scrolls too, and is larger; a strip of round pictures has as many: the list has most of both)
+            long much = of.size() < 2 ? 0 : (long) in.width() * in.height() * of.size();
+            if (much > most) {
+                most = much;
+                items = of;
             }
         }
         return Sight.placed(all, items, want, screen.width(), screen.height(), colours);
     }
 
-    /** What can be pressed on the screen, no larger than max; and its largest list. */
-    private void pressable(AccessibilityNodeInfo n, List<Sight.Thing> out, AccessibilityNodeInfo[] list, long[] size, long max, int depth) {
+    /** The things in a list, one for each of its rows: the largest that can be pressed in it. */
+    private List<Sight.Thing> items(AccessibilityNodeInfo list) {
+        List<Sight.Thing> out = new ArrayList<>();
+        Rect in = new Rect();
+        list.getBoundsInScreen(in);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            List<Sight.Thing> of = new ArrayList<>();
+            pressable(list.getChild(i), of, null, Long.MAX_VALUE, 0);
+            Sight.Thing big = null;
+            for (Sight.Thing t : of) if (big == null || (long) t.w * t.h > (long) big.w * big.h) big = t;
+            if (big != null && in.contains(big.cx(), big.cy())) out.add(big);
+        }
+        return out;
+    }
+
+    /** What can be pressed on the screen, no larger than max; and what may be lists (null: not asked). */
+    private void pressable(AccessibilityNodeInfo n, List<Sight.Thing> out, List<AccessibilityNodeInfo> lists, long max, int depth) {
         if (n == null || depth > 80 || out.size() > 300 || !n.isVisibleToUser()) return;
         Rect r = new Rect();
         n.getBoundsInScreen(r);
         long area = (long) r.width() * r.height();
-        if ((n.getCollectionInfo() != null || n.isScrollable()) && n.getChildCount() > 1 && area > size[0]) {
-            list[0] = n;
-            size[0] = area;
-        }
+        if (lists != null && (n.getCollectionInfo() != null || n.isScrollable()) && n.getChildCount() > 1) lists.add(n);
         if ((n.isClickable() || n.isEditable()) && !r.isEmpty() && area <= max && !Guard.offLimits(svc, n)) {
             CharSequence label = n.isPassword() ? null : markLabel(n, new int[]{12});
             out.add(new Sight.Thing(label == null ? "" : label.toString(), r.left, r.top, r.width(), r.height()));
         }
-        for (int i = 0; i < n.getChildCount(); i++) pressable(n.getChild(i), out, list, size, max, depth + 1);
+        for (int i = 0; i < n.getChildCount(); i++) pressable(n.getChild(i), out, lists, max, depth + 1);
     }
 
     /**

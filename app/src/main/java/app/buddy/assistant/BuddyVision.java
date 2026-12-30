@@ -117,8 +117,7 @@ final class BuddyVision {
             r.error = "Buddy Vision's native library is not in this build";
             return r;
         }
-        if (idle != null) idle.cancel(false);
-        if (handle == 0) handle = nativeInit(data(app).getAbsolutePath(), languages());
+        ready(app);
         if (handle == 0) {
             r.error = "Tesseract's language data could not be loaded";
             return r;
@@ -138,6 +137,26 @@ final class BuddyVision {
                     o.getInt("w"), o.getInt("h"), o.getInt("conf")));
         }
         return r;
+    }
+
+    /** On EXEC: the engine in memory (reading its language data takes seconds on a slow phone), and not freed yet. */
+    private static void ready(Context app) throws java.io.IOException {
+        if (idle != null) idle.cancel(false);
+        if (handle == 0) handle = nativeInit(data(app).getAbsolutePath(), languages());
+    }
+
+    /** A look is likely to be needed in a moment: what it needs is got ready meanwhile. */
+    static void warm(Context c) {
+        final Context app = c.getApplicationContext();
+        EXEC.execute(() -> {
+            try {
+                if (!load()) return;
+                ready(app);
+                idle = EXEC.schedule(BuddyVision::free, IDLE_MS, TimeUnit.MILLISECONDS);
+            } catch (Exception e) {
+                Log.w(TAG, "warm", e);
+            }
+        });
     }
 
     private static void free() {
