@@ -99,6 +99,8 @@ apksigner sign --ks "$KEYSTORE" --ks-key-alias buddy \
   --ks-pass "file:$(dirname "$KEYSTORE")/password" \
   --out "$OUT/buddy-release.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/buddy-release.apk"
+# (public: compare it with the installed Buddy's, an update needs the same one)
+apksigner verify --print-certs "$OUT/buddy-release.apk" | grep "SHA-256 digest" || true
 
 ls -l "$OUT/buddy-release.apk"
 echo "Built $OUT/buddy-release.apk (version $VERSION_NAME, code $VERSION_CODE)"
