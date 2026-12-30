@@ -165,6 +165,12 @@ Ante una tarea parecida se la enseña al modelo: los fallos valen 30 días y dej
 entradas de más de 180 días se borran. La búsqueda entiende plurales y acentos. Ajustes → Memoria permite ver y borrar
 entrada por entrada, o borrarlo todo. Sin probar en el teléfono.
 
+## Puntero y onda de voz
+
+- El puntero es una flecha negra normal con borde blanco (`CursorOverlay.java`); la punta es el punto exacto que se toca.
+- La onda al hablar (`VoiceWaves.java`) es una huella de voz de un solo color: lo que oye el micrófono entra por el centro y
+  se aleja hacia los lados. En silencio es una línea de puntos.
+
 ## Visión: lo que dices se busca también en la imagen
 
 - **Por el nombre, aunque la app no lo diga** (`Sight.java`, `Tools.tapHeard`): si Android no da el nombre, Buddy lee la
