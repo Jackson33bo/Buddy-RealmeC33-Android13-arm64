@@ -200,11 +200,9 @@ final class Ui {
         return v;
     }
 
+    /** What answers a touch, and nothing while a mouse is only over it (Android's own draws a see-through box then). */
     static int ripple(Context c, boolean borderless) {
-        TypedValue tv = new TypedValue();
-        c.getTheme().resolveAttribute(borderless ? android.R.attr.selectableItemBackgroundBorderless
-                : android.R.attr.selectableItemBackground, tv, true);
-        return tv.resourceId;
+        return borderless ? R.drawable.touch_round : R.drawable.touch;
     }
 
     /** A transparent icon button with a round ripple; 48dp touch target. */

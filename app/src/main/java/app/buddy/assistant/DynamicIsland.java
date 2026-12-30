@@ -676,7 +676,8 @@ final class DynamicIsland implements ChatHub.Listener {
         t.setGravity(Gravity.CENTER);
         Glass bg = Glass.of(svc, Glass.RAISED, 0xFF2C2C2E, 0);
         bg.setCornerRadius(px(22));
-        t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, null));
+        t.setBackground(new RippleDrawable(new ColorStateList(new int[][]{ // (nothing while a mouse is only over it)
+                {android.R.attr.state_hovered, -android.R.attr.state_pressed}, {}}, new int[]{0, 0x33FFFFFF}), bg, null));
         t.setClickable(true);
         return t;
     }
