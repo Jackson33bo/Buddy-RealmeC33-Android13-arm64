@@ -1991,7 +1991,8 @@ final class Tools {
         long start = android.os.SystemClock.elapsedRealtime(), end = start + (justOpened ? 4000 : 2500);
         int looks = 0;
         boolean warmed = false;
-        for (long lookAt = start + (justOpened ? 1200 : 400); ; ) {
+        // (what a game paints is only in the picture: nothing else to wait for)
+        for (long lookAt = start + (justOpened ? 1200 : drawnScreen() ? 0 : 400); ; ) {
             long mark = svc.ui.mark();
             boolean[] several = {false};
             AccessibilityNodeInfo n = heard(names, several, want.nameless());

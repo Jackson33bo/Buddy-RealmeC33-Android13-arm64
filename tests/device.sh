@@ -311,6 +311,8 @@ if [[ -n ${TEST_EYE:-} ]]; then
   shot 11-buy-card
   ! logs | grep -q "BuddyDrawn.*pressed Buy"
   check $? "a painted Buy waits for the user's approval"
+  adb shell input tap 146 1260; sleep 2 # Deny (a card left open holds back every later tap)
+  shot 11-denied
   await "BuddyEye.*check done" 60
   ! logs | grep -q "BuddyDrawn.*pressed Buy"
   check $? "and isn't pressed without it"
