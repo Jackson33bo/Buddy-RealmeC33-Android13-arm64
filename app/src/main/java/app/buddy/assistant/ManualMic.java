@@ -39,6 +39,11 @@ final class ManualMic {
         /** False (and asks for the microphone itself) when it can't record. */
         boolean micReady();
 
+        /** The chat the box is sent to, for an answer prepared while the user talks (see Ahead); null: none is. */
+        default Sessions.Session chat() {
+            return null;
+        }
+
         /** Something besides the text goes with Send (attachments): Send with no words still sends. */
         default boolean attachments() {
             return false;
@@ -299,6 +304,8 @@ final class ManualMic {
         loudest = 0;
         end = null;
         recording();
+        aheadEnds(false);
+        ahead = new Ahead(host.context(), host.attachments() ? null : host.chat());
         Voice.setHeld(true); // no pause or longest recording ends it (see Voice.endpoint, EndOfSpeech's callers)
         String err = Voice.listen(host.context(), listener);
         if (err != null) {
@@ -333,6 +340,7 @@ final class ManualMic {
             following = true;
             jump(false);
         }
+        aheadEnds(false);
         edits.clear();
         clearRedos();
         handler.removeCallbacks(lockTick);
@@ -353,6 +361,7 @@ final class ManualMic {
     private void deliver(String words) {
         String how = end;
         end = null;
+        aheadEnds(SEND.equals(how));
         if (TRASH.equals(how)) {
             finish(TRASH);
             return;
@@ -1249,11 +1258,25 @@ final class ManualMic {
         return a.isEmpty() ? b : b.isEmpty() ? a : a + " " + b;
     }
 
+    /** This recording's answer prepared ahead (the phone's recognizer and others; not Claude's queue of recordings). */
+    private Ahead ahead;
+
+    private void ahead(String words) {
+        if (ahead != null) ahead.words(join(before, Voice.spelled(host.context(), words, before, true)));
+    }
+
+    /** sent: the box goes out now, as it was prepared. */
+    private void aheadEnds(boolean sent) {
+        if (ahead != null) ahead.end(sent);
+        ahead = null;
+    }
+
     private final Voice.Listener listener = new Voice.Listener() {
         @Override
         public void onPartial(String text) {
             if (!active || paused) return;
             partial = text == null ? "" : text;
+            if (end == null || SEND.equals(end)) ahead(join(heard, text));
             put(join(before, join(heard, text))); // the words show in the box itself, as heard
         }
 
@@ -1265,6 +1288,7 @@ final class ManualMic {
             if (end == null && !interrupted && Voice.endsByItself(host.context())) { // the phone's recognizer paused
                 heard = all;
                 partial = "";
+                ahead(all);
                 retries.reset(); // (it heard words: its failures start over)
                 again();
                 return;

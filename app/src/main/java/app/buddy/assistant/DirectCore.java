@@ -37,6 +37,14 @@ final class DirectCore {
 
         boolean stopped();
 
+        /**
+         * Before anything the model said or asked for is shown or done (first: the first tool it asks for, "" for
+         * words). An answer prepared ahead waits here till its message is sent. False: it isn't wanted any more.
+         */
+        default boolean ready(String first) {
+            return !stopped();
+        }
+
         /** The service answered with this status (429: at its limit…). */
         void answered(int code, Map<String, List<String>> headers);
     }
@@ -118,7 +126,7 @@ final class DirectCore {
         while (!phone.stopped()) {
             if (++turns > MAX_TURNS) throw new Exception("Stopped after " + MAX_TURNS + " steps without finishing.");
             Turn t = request(tools);
-            if (phone.stopped()) return;
+            if (phone.stopped() || !phone.ready("")) return;
             if (t.calls.isEmpty()) {
                 String said = t.text.toString().trim();
                 if (!said.isEmpty()) {
@@ -177,7 +185,7 @@ final class DirectCore {
                 Call c = calls.get(i);
                 if (c.ran) continue;
                 boolean whole = complete(c.args) || end || i < calls.size() - 1;
-                if (!whole || c.name.isEmpty() || phone.stopped()) return;
+                if (!whole || c.name.isEmpty() || phone.stopped() || !phone.ready(c.name)) return;
                 if (!said && text.toString().trim().length() > 0) { // what it says before it acts
                     said = true;
                     phone.say(text.toString().trim());

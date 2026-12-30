@@ -240,6 +240,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   # the direct engine: a chat on a service works the phone with no Linux installed (a stand-in service on the runner)
   python3 "$(dirname "$0")/stand_in_model.py" 8099 > "$OUT/stand-in.txt" 2>&1 &
   STAND_IN=$!
+  for i in $(seq 50); do curl -s -o /dev/null http://127.0.0.1:8099/ && break; sleep 0.2; done
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes y mira la pantalla'" >/dev/null
   await "BuddyEye.*check done" 90
@@ -248,7 +249,23 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -q "chat BUDDY: Listo, estoy en Ajustes"
   check $? "a chat on a service works the phone without Linux"
   logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info /"
-  sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -20
+  # the answer prepared while the user talks: thrown away when they go on, used when they had finished
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'cuánto es dos|más dos'" --es say "'Cuánto es dos más dos.'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "answer was begun while the user talked"
+  check $? "the answer is prepared while the user talks"
+  [[ $(logs | grep -c "chat BUDDY: ") == 1 ]] && logs | grep -q "chat BUDDY: Son cuatro"
+  check $? "only the answer to the whole message shows"
+  logs | grep -E "BuddyPerf.*direct|BuddyEye.*(chat|talk)|BuddyAhead" | cut -c1-200 | sed "s/^/RESULT info ahead: /"
+  # and nothing is done with one whose message never comes, or comes different
+  adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'calla un momento'" --es say "'cuánto es dos más dos'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "an answer begun ahead wasn't used" && ! logs | grep -q "direct step"
+  check $? "an answer that isn't used does nothing"
+  logs | grep -E "BuddyPerf.*direct|BuddyEye.*(chat|talk)" | cut -c1-200 | sed "s/^/RESULT info unused: /"
+  sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one
   for n in 1 2 3; do

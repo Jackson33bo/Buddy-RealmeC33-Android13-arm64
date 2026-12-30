@@ -720,6 +720,8 @@
     <string name="local_done">Hecho.</string>
     <string name="setup_voice_spelling">Corregir lo que dicto</string>
     <string name="setup_voice_spelling_info">Pone bien las tildes, las mayúsculas, los signos y nombres como WhatsApp en lo que dices, en el propio móvil y al momento, en español y en inglés. No quita palabras y deja como está lo que no tiene claro. Para recuperar lo que dijiste, toca Pausa y luego Deshacer antes de enviar.</string>
+    <string name="setup_voice_ahead">Preparar la respuesta mientras hablo</string>
+    <string name="setup_voice_ahead_info">En cada pausa corta Buddy manda al modelo lo que llevas dicho, y así la respuesta ya viene de camino cuando terminas. Hasta entonces no enseña ni hace nada. Hasta %1$d intentos por mensaje, y los que se tiran también cuentan en tu clave; tus palabras pueden llegar al modelo aunque luego canceles. Solo sin Linux, con la clave de un servicio.</string>
     <string name="setup_voice_early">Actuar mientras hablo</string>
     <string name="setup_voice_early_info">Cuando le hablas a la burbuja o en voz en vivo, Buddy abre la app que nombras antes de que acabes la frase y, con la pausa en Auto, envía antes las órdenes cortas como \"sube el volumen\". Enviar, comprar y borrar te lo sigue preguntando. Necesita un motor de voz que muestre las palabras mientras hablas (Parakeet no).</string>
     <string name="setup_voice_max">Grabación más larga</string>
@@ -3645,6 +3647,12 @@
     <string name="direct_no_key">No hay ninguna clave guardada para %1$s. Añádela en Ajustes, en Agentes y modelos.</string>
     <string name="direct_no_connection">No se puede conectar con %1$s. Comprueba la conexión a internet.</string>
     <string name="direct_time">%1$d acciones en %2$s s: el modelo %3$s s, el móvil %4$s s</string>
+    <string name="direct_spoken">Contestó %1$s s después de tu última palabra.</string>
+    <string name="direct_spoken_ahead">Contestó %1$s s después de tu última palabra, preparado mientras hablabas.</string>
+    <plurals name="direct_tries">
+        <item quantity="one">(%1$d intento)</item>
+        <item quantity="other">(%1$d intentos)</item>
+    </plurals>
     <string name="direct_section">Sin Linux</string>
     <string name="direct_title">Motor directo</string>
     <string name="direct_info">Los chats que usan un servicio con tu propia clave trabajan directamente desde Buddy: no se arranca Linux y responden mucho antes. Mismas aprobaciones y permisos. Los chats con herramientas de Linux, los equipos y los agentes con suscripción siguen usando Linux.</string>

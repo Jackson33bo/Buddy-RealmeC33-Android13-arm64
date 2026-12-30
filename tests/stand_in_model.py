@@ -5,7 +5,7 @@ import json
 import re
 import sys
 import time
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 last = [0.0]
 
@@ -14,6 +14,10 @@ class Service(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def do_GET(self): # (is it up?)
+        self.send_response(200)
+        self.end_headers()
+
     def do_POST(self):
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         body = json.loads(raw)
@@ -21,7 +25,15 @@ class Service(BaseHTTPRequestHandler):
         now = time.time()
         print("request %d: %d bytes, %d tools, %d ms after the last answer" % (
             len(results) + 1, len(raw), len(body.get("tools", [])), (now - last[0]) * 1000 if last[0] else 0), flush=True)
-        if not results:
+        said = str(body["messages"][1]["content"])
+        if "cu\u00e1nto" in said.lower(): # words, after a think: the answer prepared while the user talks
+            print("asked: " + said[-60:].replace("\n", " | "), flush=True)
+            time.sleep(0.8)
+            delta = {"content": "Son cuatro" if "dos m\u00e1s dos" in said else "Son otra cosa"}
+        elif "calla" in said: # it would act at once: it must wait till the message is sent
+            print("asked: " + said[-60:].replace("\n", " | "), flush=True)
+            delta = call("phone_open_app", {"app": "Settings"}) if not results else {"content": "Hecho"}
+        elif not results:
             delta = call("phone_open_app", {"app": "Settings"})
         elif len(results) == 1:
             print("open_app said: " + results[0]["content"][:200].replace("\n", " | "), flush=True)
@@ -49,4 +61,4 @@ def call(name, args):
                             "function": {"name": name, "arguments": json.dumps(args)}}]}
 
 
-HTTPServer(("0.0.0.0", int(sys.argv[1])), Service).serve_forever()
+ThreadingHTTPServer(("0.0.0.0", int(sys.argv[1])), Service).serve_forever()

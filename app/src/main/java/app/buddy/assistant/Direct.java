@@ -78,9 +78,61 @@ final class Direct {
         volatile boolean stopped;
         volatile DirectCore core;
         private boolean ended;
+        /** Begun before its message was sent (see Ahead): held in {@link #ready} till it is taken, or stopped. */
+        boolean ahead, taken, dead;
+        String ref, message, effort, first;
+        IntConsumer gone;
+        /** When its time counts from; when its last word was heard (0: typed); its first words or action. */
+        volatile long began = SystemClock.elapsedRealtime(), spokeAt, answeredAt;
+        volatile int tries;
 
         Run(String chat) {
             this.chat = chat;
+        }
+
+        /** Waits, in an answer prepared ahead, until its message is sent. False: it isn't wanted. */
+        synchronized boolean ready(String name) {
+            if (ahead && !taken) {
+                if (first == null) first = name;
+                long end = SystemClock.elapsedRealtime() + HELD_MS;
+                try {
+                    for (long left; !taken && !stopped && (left = end - SystemClock.elapsedRealtime()) > 0; ) wait(left);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                if (!taken) stopped = true;
+            }
+            if (answeredAt == 0) answeredAt = SystemClock.elapsedRealtime();
+            return !stopped;
+        }
+
+        /** The message prepared for is sent now: go on. False: it failed, or it would have to look at the screen first. */
+        synchronized boolean take(IntConsumer gone) {
+            if (dead || stopped || first != null && LOOKS.contains(first)) return false;
+            began = SystemClock.elapsedRealtime();
+            this.gone = gone;
+            try { // (before anything of its answer)
+                event(new JSONObject().put("type", "system").put("subtype", "init").put("model", Providers.model(ref)));
+            } catch (org.json.JSONException ignored) {
+            }
+            taken = true;
+            notifyAll();
+            return true;
+        }
+
+        /** The run is over. True: nobody took it, so nobody hears of it. */
+        synchronized boolean unwanted() {
+            dead = true;
+            return ahead && !taken;
+        }
+
+        void drop() {
+            synchronized (this) {
+                stopped = true;
+                notifyAll();
+            }
+            DirectCore c = core;
+            if (c != null) new Thread(c::cancel, "direct-drop").start(); // (closing a connection isn't for the main thread)
         }
 
         void event(JSONObject e) {
@@ -100,6 +152,56 @@ final class Direct {
         }
     }
 
+    /** An answer prepared ahead isn't kept longer than this without its message (ms). */
+    private static final long HELD_MS = 20_000;
+    /** It would begin by looking at the screen, which a message sent as usual takes along: that is quicker. */
+    private static final Set<String> LOOKS = new HashSet<>(java.util.Arrays.asList("read_screen", "screenshot", "describe_screen"));
+    /** Chat → the answer being prepared for what the user is saying. */
+    private static final Map<String, Run> AHEAD = new ConcurrentHashMap<>();
+
+    private static String effort(Providers.P p, String effort) {
+        // (its models think at length on their own; for a tap or two that is most of the wait)
+        return effort.isEmpty() && p.host().equals("generativelanguage.googleapis.com") ? "low" : effort;
+    }
+
+    /** The same message but for capitals and the full stop at its end (the recognizer's last words may add them). */
+    static boolean same(String a, String b) {
+        return bare(a).equals(bare(b));
+    }
+
+    private static String bare(String s) {
+        String t = s.trim();
+        if (t.endsWith(".") && !t.endsWith("..")) t = t.substring(0, t.length() - 1);
+        return t.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /** The model starts on this message, not sent yet; its answer is held (see Ahead). False: it can't. */
+    static boolean prepare(Context c, Sessions.Session ses, String ref, String message, String effort) {
+        final Context app = c.getApplicationContext();
+        Providers.P p = Providers.of(ref);
+        String key = Secrets.get(app, Providers.secretName(p.id));
+        if (key == null && !p.local()) return false;
+        drop(ses.id);
+        if (Linux.installed(app)) Untrusted.arm(app, ses.id);
+        Run run = new Run(ses.id);
+        run.ahead = true;
+        run.ref = ref;
+        run.message = message;
+        run.effort = effort;
+        AHEAD.put(ses.id, run);
+        go(app, run, p, key, Providers.model(ref), effort(p, effort), message, "", "", false);
+        return true;
+    }
+
+    /** What was being prepared for this chat isn't wanted. */
+    static boolean drop(String chat) {
+        Run r = AHEAD.remove(chat);
+        if (r == null) return false;
+        r.drop();
+        warmed = 0; // (its connection goes with it)
+        return true;
+    }
+
     /** args: as for buddy-run's "ask" (see ChatHub.send). Throws, with words for the user, when it can't start. */
     static void start(Context c, Sessions.Session ses, String ref, String said, IntConsumer gone, String... args) {
         final Context app = c.getApplicationContext();
@@ -108,16 +210,35 @@ final class Direct {
         if (key == null && !p.local()) throw new IllegalStateException(app.getString(R.string.direct_no_key, p.name));
         final String chat = ses.id, message = args[4], files = args[6], model = Providers.model(ref);
         final boolean rule = "rule".equals(args[3]);
-        String effort = args[7];
-        // (its models think at length on their own; for a tap or two that is most of the wait)
-        if (effort.isEmpty() && p.host().equals("generativelanguage.googleapis.com")) effort = "low";
+        long[] spoken = Ahead.taken();
+        Run ready = AHEAD.remove(chat);
+        boolean use = ready != null && !rule && files.isEmpty() && ref.equals(ready.ref) && args[7].equals(ready.effort)
+                && same(message, ready.message);
+        if (use) {
+            ready.spokeAt = spoken[0];
+            ready.tries = (int) spoken[1];
+            Run old = RUNS.put(chat, ready); // (before it is let go: Stop finds it)
+            if (old != null) old.stopped = true;
+            if (ready.take(gone)) {
+                android.util.Log.i("BuddyPerf", "direct: the answer was begun while the user talked");
+                return;
+            }
+        }
+        if (ready != null) ready.drop();
         if (Linux.installed(app)) Untrusted.arm(app, chat);
         final Run run = new Run(chat);
+        run.gone = gone;
+        run.spokeAt = spoken[0];
+        run.tries = (int) spoken[1];
         Run before = RUNS.put(chat, run);
         if (before != null) before.stopped = true;
-        final String level = effort;
+        go(app, run, p, key, model, effort(p, args[7]), message, files, said, rule);
+    }
+
+    private static void go(Context app, Run run, Providers.P p, String key, String model, String level, String message,
+                           String files, String said, boolean rule) {
+        final String chat = run.chat;
         new Thread(() -> {
-            long began = SystemClock.elapsedRealtime();
             McpServer.CALLER_CHAT.set(chat);
             McpServer.CALLER_KEY.set(chat);
             McpServer.CALLER_GONE.set(() -> run.stopped);
@@ -125,7 +246,7 @@ final class Direct {
             run.core = core;
             String error = null;
             try {
-                run.event(new JSONObject().put("type", "system").put("subtype", "init").put("model", model));
+                if (!run.ahead) run.event(new JSONObject().put("type", "system").put("subtype", "init").put("model", model));
                 core.run(system(app, chat), content(app, message + screen(said, run), files));
             } catch (Exception e) {
                 android.util.Log.w("BuddyDirect", "run failed: " + Relay.hideKey(String.valueOf(e), key));
@@ -133,7 +254,15 @@ final class Direct {
                         ? app.getString(R.string.direct_no_connection, p.name) : String.valueOf(e.getMessage());
                 error = p.name + ": " + Relay.hideKey(why, key);
             } finally {
-                android.util.Log.i("BuddyPerf", "direct: " + core.turns + " requests, first answer " + core.firstMs + " ms, all "
+                boolean unwanted = run.unwanted();
+                AHEAD.remove(chat, run);
+                if (unwanted) {
+                    android.util.Log.i("BuddyPerf", "direct: an answer begun ahead wasn't used");
+                    run.stopped = true;
+                    run.end();
+                }
+                long began = run.began;
+                if (!unwanted) android.util.Log.i("BuddyPerf", "direct: " + core.turns + " requests, first answer " + core.firstMs + " ms, all "
                         + (SystemClock.elapsedRealtime() - began) + " ms");
                 RUNS.remove(chat, run);
                 if (run.end()) {
@@ -142,6 +271,14 @@ final class Direct {
                             long all = SystemClock.elapsedRealtime() - began - core.askedMs;
                             run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_time,
                                     core.actions, seconds(all), seconds(Math.max(0, all - core.phoneMs)), seconds(core.phoneMs))));
+                        }
+                        if (run.spokeAt > 0 && run.answeredAt > 0) {
+                            long ms = Math.max(0, run.answeredAt - run.spokeAt);
+                            android.util.Log.i("BuddyPerf", "direct: answered " + ms + " ms after the last word, ahead " + run.ahead
+                                    + ", tries " + run.tries);
+                            run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text",
+                                    app.getString(run.ahead ? R.string.direct_spoken_ahead : R.string.direct_spoken, seconds(ms))
+                                            + (run.tries > 0 ? " " + app.getResources().getQuantityString(R.plurals.direct_tries, run.tries, run.tries) : "")));
                         }
                         run.event(new JSONObject().put("type", "result").put("subtype", error == null ? "success" : "error")
                                 .put("is_error", error != null).put("result", error == null ? "" : error));
@@ -152,7 +289,7 @@ final class Direct {
                 McpServer.CALLER_CHAT.remove();
                 McpServer.CALLER_KEY.remove();
                 McpServer.CALLER_GONE.remove();
-                if (gone != null) gone.accept(0);
+                if (run.gone != null) run.gone.accept(0);
             }
         }, "direct-" + chat).start();
     }
@@ -166,6 +303,9 @@ final class Direct {
         Run r = RUNS.remove(chat);
         if (r == null) return false;
         r.stopped = true;
+        synchronized (r) {
+            r.notifyAll();
+        }
         DirectCore core = r.core;
         if (core != null) new Thread(core::cancel, "direct-stop").start(); // (closing a connection isn't for the main thread)
         if (r.end()) {
@@ -237,6 +377,11 @@ final class Direct {
             @Override
             public boolean stopped() {
                 return run.stopped;
+            }
+
+            @Override
+            public boolean ready(String first) {
+                return run.ready(first);
             }
 
             @Override

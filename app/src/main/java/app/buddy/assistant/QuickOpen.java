@@ -40,6 +40,12 @@ final class QuickOpen {
         return new HashSet<>(Arrays.asList(s.split(" ")));
     }
 
+    /** Do the words break off where more is surely coming ("dile a Ana que")? */
+    static boolean dangling(String message) {
+        String p = plain(message);
+        return DANGLING.contains(p.substring(p.lastIndexOf(' ') + 1));
+    }
+
     static String unaccented(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
     }

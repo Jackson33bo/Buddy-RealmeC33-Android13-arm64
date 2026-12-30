@@ -36,6 +36,19 @@ public final class DirectHarness {
         String fail = "";
         String picture;
         volatile boolean stop;
+        /** Held as an answer prepared ahead is, until go counts down. */
+        java.util.concurrent.CountDownLatch go;
+        final List<String> first = new ArrayList<>();
+
+        public boolean ready(String name) {
+            first.add(name);
+            try {
+                if (go != null) go.await();
+            } catch (InterruptedException e) {
+                return false;
+            }
+            return !stop;
+        }
 
         public JSONArray tools() {
             return new JSONArray("[{\"name\":\"tap\",\"description\":\"d\",\"inputSchema\":{\"type\":\"object\",\"properties\":{}}}]");
@@ -244,6 +257,30 @@ public final class DirectHarness {
         core.run("sys", "hola");
         // (how soon the connection lets go is the platform's: Android's closes at once, the JDK's when more comes)
         check(s.did.size() == 1 && s.said.isEmpty(), "nothing more is done or said after Stop");
+
+        // prepared ahead: asked at once, nothing done or said until its message is sent; dropped, nothing ever is
+        for (boolean wanted : new boolean[]{true, false}) {
+            asked.clear();
+            script.clear();
+            Collections.addAll(script, stream("{\"content\":\"Voy\"}", call(0, "a", "open_app", "{}")), stream("{\"content\":\"Listo\"}"));
+            Fake held = new Fake();
+            held.go = new java.util.concurrent.CountDownLatch(1);
+            Thread run = new Thread(() -> {
+                try {
+                    new DirectCore(base, "k", "m", "", held).run("sys", "hola");
+                } catch (Exception e) {
+                    held.said.add("error " + e);
+                }
+            });
+            run.start();
+            Thread.sleep(500);
+            check(asked.size() == 1 && held.did.isEmpty() && held.said.isEmpty() && held.first.equals(List.of("open_app")), "an answer prepared ahead is held");
+            held.stop = !wanted;
+            held.go.countDown();
+            run.join(5000);
+            check(wanted ? held.did.size() == 1 && held.said.equals(List.of("Voy", "Listo")) : held.did.isEmpty() && held.said.isEmpty()
+                    && asked.size() == 1, wanted ? "then it goes on as usual" : "one not wanted does and says nothing");
+        }
 
         JSONArray long0 = new JSONArray();
         for (int i = 0; i < 20; i++) long0.put(new JSONObject().put("role", "tool").put("content", "Tapped" + "y".repeat(5000)));

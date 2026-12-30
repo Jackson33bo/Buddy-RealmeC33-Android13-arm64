@@ -84,14 +84,27 @@ public class VisionCheckActivity extends Activity {
                 chat.model = Providers.ref(service, service.model);
                 Log.i("BuddyEye", "linux installed: " + Linux.installed(this));
             }
-            Log.i("BuddyEye", "say: " + hub.send(chat, say));
+            String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
+            if (talk != null) {
+                Ahead ahead = new Ahead(this, chat);
+                String[] parts = talk.split("\\|");
+                android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                for (int i = 0; i < parts.length; i++) {
+                    String so = String.join(" ", java.util.Arrays.copyOf(parts, i + 1));
+                    h.postDelayed(() -> ahead.words(so), i * 900L);
+                }
+                h.postDelayed(() -> {
+                    ahead.end(true);
+                    Log.i("BuddyEye", "talk: " + hub.send(chat, say));
+                }, parts.length * 900L + 600);
+            } else Log.i("BuddyEye", "say: " + hub.send(chat, say));
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                 for (Sessions.Msg m : chat.messages) Log.i("BuddyEye", "chat " + m.kind + ": " + m.text);
                 if (chat.running) hub.stop(chat);
                 hub.delete(chat);
                 if (service != null) Providers.remove(this, service.id);
                 Log.i("BuddyEye", "check done");
-            }, service == null ? 5000 : 15_000);
+            }, service == null ? 5000 : talk != null ? 8000 : 25_000);
             return;
         }
         String open = getIntent().getStringExtra("open");

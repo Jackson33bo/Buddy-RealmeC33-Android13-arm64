@@ -1517,6 +1517,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 Prefs.voiceSpelling(this), on -> Prefs.setVoiceSpelling(this, on)), topGap(16));
         vc.addView(switchRow(this, getString(R.string.setup_voice_early), getString(R.string.setup_voice_early_info),
                 Prefs.voiceEarly(this), on -> Prefs.setVoiceEarly(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_voice_ahead), getString(R.string.setup_voice_ahead_info, Ahead.TRIES),
+                Prefs.voiceAhead(this), on -> Prefs.setVoiceAhead(this, on)), topGap(16));
         vc.addView(fieldLabel(getString(R.string.setup_voice_max), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"0", getString(R.string.setup_voice_no_limit)},
                         {"60000", getString(R.string.rules_minutes, 1)}, {"120000", getString(R.string.rules_minutes, 2)},

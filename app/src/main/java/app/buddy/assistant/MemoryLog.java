@@ -92,6 +92,20 @@ final class MemoryLog {
         return b.toString();
     }
 
+    /** What {@link #forAgent} would add, with nothing saved, forgotten or noted; null: this message changes the memory. */
+    static String peek(Context c, Sessions.Session s, String message) {
+        if (!keeps(c, s)) return "";
+        if (Facts.toKeep(message) != null || Facts.toForget(message) != null) return null;
+        try {
+            String block = Facts.block(Facts.all(facts(c)));
+            // (a shortcut may be out of date: looked up only when the message is sent)
+            if (Shortcuts.find(Shortcuts.all(shortcuts(c)), message) != null) return null;
+            return block.equals(factsGiven.get(s.id)) ? "" : block;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** The run's steps as do_steps takes them, or null when they aren't all ones it can repeat by name. */
     private static String recipe(String chat) {
         for (String[] step : StepLog.steps(chat)) if (!STEP_TOOLS.contains(step[2])) return null;

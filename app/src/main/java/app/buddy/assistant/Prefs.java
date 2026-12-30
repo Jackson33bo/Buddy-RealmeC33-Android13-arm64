@@ -667,6 +667,15 @@ final class Prefs {
         sp(c).edit().putBoolean("voice_spelling", on).apply();
     }
 
+    /** The model starts on the answer at the user's pauses, before the message is sent (see Ahead). On unless switched off. */
+    static boolean voiceAhead(Context c) {
+        return sp(c).getBoolean("voice_ahead", true);
+    }
+
+    static void setVoiceAhead(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_ahead", on).apply();
+    }
+
     /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
     static boolean voiceEarly(Context c) {
         return sp(c).getBoolean("voice_early", true);

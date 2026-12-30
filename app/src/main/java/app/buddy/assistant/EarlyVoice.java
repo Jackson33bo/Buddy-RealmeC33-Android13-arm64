@@ -137,6 +137,11 @@ final class EarlyVoice {
         }
     }
 
+    /** The same, only looked at. */
+    static boolean isOpened(String pkg) {
+        return pkg.equals(opened) && SystemClock.elapsedRealtime() - openedAt < MINE_MS;
+    }
+
     /** Whether this app was opened while the message now being sent was spoken. Asked once per message. */
     static boolean takeOpened(String pkg) {
         boolean mine = pkg.equals(opened) && SystemClock.elapsedRealtime() - openedAt < MINE_MS;

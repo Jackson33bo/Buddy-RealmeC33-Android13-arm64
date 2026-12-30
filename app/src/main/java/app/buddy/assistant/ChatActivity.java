@@ -3568,6 +3568,11 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         }
 
         @Override
+        public Sessions.Session chat() {
+            return quoted == null && ses.team == null && ses.member.isEmpty() ? ses : null;
+        }
+
+        @Override
         public boolean attachments() {
             return !pending.isEmpty() || !pendingLinux.isEmpty();
         }

@@ -138,6 +138,11 @@ Si el chat no está delante al acabar un trabajo, sale una notificación con son
 salía con el teléfono bloqueado, en tareas largas o programadas, y sin sonido. Si la voz del teléfono no funciona, lo dice.
 Sin probar en BlissOS.
 
+## La respuesta se prepara mientras hablas
+`Ahead.java` + `Direct.prepare`: en cada pausa de 0,35 s el modelo recibe lo dicho hasta ahí (4 intentos como mucho). Su
+respuesta queda retenida: nada se enseña ni se hace hasta que el mensaje se envía y dice lo mismo; si no, se tira. La
+pantalla no se manda. Solo con el motor directo. El chat dice cuánto tardó desde la última palabra. Ajustes → Voz lo apaga.
+
 ## Corrector de lo dictado
 `Spelling.java` corrige lo que dictas en español e inglés, en el móvil y sin modelo: tildes, mayúsculas, signos y nombres
 como WhatsApp. No quita palabras y deja lo dudoso. Pausa → Deshacer recupera lo que se oyó. Ajustes → Voz lo apaga.

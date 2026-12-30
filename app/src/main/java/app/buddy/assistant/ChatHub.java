@@ -381,6 +381,7 @@ final class ChatHub {
             return send(ses, text, files, (String) null);
         } finally {
             userSend = was;
+            Ahead.sent(ses);
         }
     }
 
@@ -753,12 +754,53 @@ final class ChatHub {
             if (!EarlyVoice.takeOpened(packages.get(i))) svc.startActivity(launch.addFlags(
                     android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
-            return "\n\n[Buddy already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
-                    + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
-                    + "asked; if nothing else was, just confirm in a few words.]";
+            return openedNote(names.get(i), packages.get(i));
         } catch (Exception e) {
             android.util.Log.w("BuddyQuickOpen", e);
             return "";
+        }
+    }
+
+    private static String openedNote(String name, String pkg) {
+        return "\n\n[Buddy already opened " + Untrusted.line(name) + " (" + pkg + ") for this "
+                + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
+                + "asked; if nothing else was, just confirm in a few words.]";
+    }
+
+    private static String didNote(String did) {
+        return "\n\n[Since your last turn the user asked for these and Buddy did them itself:" + did + "]";
+    }
+
+    /**
+     * The user is still talking (see Ahead): the model starts on these words, exactly as {@link #send} would send them,
+     * and its answer is held. Only where that is plain: the direct engine, a chat at rest, nothing to hand over. False:
+     * not begun. A message that comes out different when it is sent isn't answered with it.
+     */
+    boolean prepare(Sessions.Session ses, String text) {
+        String ref = Direct.ref(ses);
+        BuddyService svc = BuddyService.get();
+        if (ref == null || svc == null || ses.running || ses.persist || ses.handover != null || ses.reseed || !liteBefore(ses)
+                || Auto.applies(app, ses) || CodexLive.on() && CodexLive.sees() || Triggers.locked(svc) || text.startsWith("/")) return false;
+        try {
+            String more = MemoryLog.peek(app, ses, text);
+            if (more == null) return false;
+            if (QuickOpen.asks(text)) {
+                List<String> names = new ArrayList<>(), packages = new ArrayList<>();
+                EarlyVoice.list(app, names, packages);
+                if (Prefs.localOrders(app) && QuickOpen.only(text, names) >= 0) return false; // (Buddy does it itself)
+                int i = QuickOpen.match(text, names);
+                if (i >= 0) { // (it goes along only once it is open)
+                    if (!EarlyVoice.isOpened(packages.get(i))) return false;
+                    more += openedNote(names.get(i), packages.get(i));
+                }
+            }
+            String did = doneHere.get(ses.id);
+            if (did != null) more += didNote(did);
+            String effort = ses.effort.isEmpty() && QuickOpen.simple(text) && hasLowEffort(ses) ? "low" : ses.effort;
+            return Direct.prepare(app, ses, ref, liteHistory(ses, ses.messages.size(), null) + text + more, effort);
+        } catch (RuntimeException e) {
+            android.util.Log.w("BuddyAhead", e);
+            return false;
         }
     }
 
@@ -841,7 +883,7 @@ final class ChatHub {
         if (userSend && !scheduled && !rule && !sendingOwn && !resuming) {
             forAgent += openAtOnce(ses, text);
             String did = doneHere.remove(ses.id);
-            if (did != null) forAgent += "\n\n[Since your last turn the user asked for these and Buddy did them itself:" + did + "]";
+            if (did != null) forAgent += didNote(did);
         }
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
