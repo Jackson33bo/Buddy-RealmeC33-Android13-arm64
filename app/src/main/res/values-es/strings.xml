@@ -710,6 +710,8 @@
     <string name="setup_voice_pause">Dejar de escuchar tras una pausa de</string>
     <string name="setup_voice_auto">Auto</string>
     <string name="setup_voice_pause_info">Buddy se detiene y envía cuando las palabras que oyó no han cambiado durante ese tiempo, incluso con música o tráfico alrededor. Auto: decide el motor de voz, que espera al silencio. El micrófono junto al cuadro de texto no se detiene con una pausa: graba hasta que lo detengas.</string>
+    <string name="setup_voice_early">Actuar mientras hablo</string>
+    <string name="setup_voice_early_info">Cuando le hablas a la burbuja o en voz en vivo, Buddy abre la app que nombras antes de que acabes la frase y, con la pausa en Auto, envía antes las órdenes cortas como \"sube el volumen\". Enviar, comprar y borrar te lo sigue preguntando. Necesita un motor de voz que muestre las palabras mientras hablas (Parakeet no).</string>
     <string name="setup_voice_max">Grabación más larga</string>
     <string name="setup_voice_no_limit">Sin límite</string>
     <string name="chat_copy_whole_reply">Copiar toda la respuesta</string>

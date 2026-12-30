@@ -696,6 +696,7 @@ final class CodexLive {
         lastActivity = SystemClock.elapsedRealtime();
         status();
         final Sessions.Session s = ses;
+        final EarlyVoice early = new EarlyVoice(app, s);
         String err = Voice.listen(app, new Voice.Listener() {
             @Override public void onPartial(String text) {
                 if (ses == null || !localMode) return;
@@ -704,8 +705,10 @@ final class CodexLive {
                 lastHeard = SystemClock.elapsedRealtime();
                 for (Ui u : new ArrayList<>(uis)) u.onLine(text == null ? "" : text);
                 status();
+                early.partial(text);
             }
             @Override public void onFinal(String text) {
+                early.end(true);
                 if (ses == null || !localMode) return;
                 String words = clean(text == null ? "" : text);
                 heard.setLength(0);
@@ -730,6 +733,7 @@ final class CodexLive {
                 status();
             }
             @Override public void onEnd(String message) {
+                early.end(false);
                 if (ses == null || !localMode) return;
                 if (message != null) log("listen end: " + message);
                 main.postDelayed(() -> {

@@ -821,6 +821,8 @@
     <string name="setup_voice_pause">Stop listening after a pause of</string>
     <string name="setup_voice_auto">Auto</string>
     <string name="setup_voice_pause_info">Buddy stops and sends when the words it heard haven\'t changed for that long, even with music or traffic around. Auto: the voice engine decides, and it waits for quiet. The mic beside the text box isn\'t ended by a pause: it records until you stop it.</string>
+    <string name="setup_voice_early">Act while I\'m talking</string>
+    <string name="setup_voice_early_info">When you talk to the bubble or in live voice, Buddy opens the app you name before you finish the sentence, and with the pause on Auto it sends short orders such as \"turn up the volume\" sooner. Sending, buying and deleting still ask you first. Needs a voice engine that shows the words as you speak (not Parakeet).</string>
     <string name="setup_voice_max">Longest recording</string>
     <string name="setup_voice_no_limit">No limit</string>
     <string name="chat_copy_whole_reply">Copy whole reply</string>

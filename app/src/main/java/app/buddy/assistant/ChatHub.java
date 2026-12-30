@@ -699,18 +699,14 @@ final class ChatHub {
             long start = android.os.SystemClock.elapsedRealtime();
             android.content.pm.PackageManager pm = app.getPackageManager();
             List<String> names = new ArrayList<>(), packages = new ArrayList<>();
-            for (android.content.pm.ResolveInfo r : AppNames.launchables(pm)) {
-                String pkg = r.activityInfo.packageName;
-                if (pkg.equals(app.getPackageName()) || packages.contains(pkg)) continue;
-                names.add(AppNames.of(pm, r));
-                packages.add(pkg);
-            }
+            EarlyVoice.list(app, names, packages);
             int i = QuickOpen.match(text, names);
             android.util.Log.i("BuddyPerf", "quickopen lookup " + (android.os.SystemClock.elapsedRealtime() - start) + " ms");
             android.content.Intent launch = i < 0 ? null : pm.getLaunchIntentForPackage(packages.get(i));
             if (launch == null) return "";
-            svc.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                    | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            // (opened already while the user was saying it: not started over, only told)
+            if (!EarlyVoice.takeOpened(packages.get(i))) svc.startActivity(launch.addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
             return "\n\n[Buddy already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
                     + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "

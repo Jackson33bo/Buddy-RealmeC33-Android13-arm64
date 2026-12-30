@@ -1879,14 +1879,17 @@ final class Bubble implements ChatHub.Listener {
             collapse();
             openUnlocked = true;
         }
+        final EarlyVoice early = new EarlyVoice(svc, sessions.current);
         String err = Voice.listen(svc, new Voice.Listener() {
             @Override
             public void onPartial(String text) {
                 if (!text.isEmpty()) noteStatus(svc.getString(R.string.bubble_heard, text));
+                early.partial(text);
             }
 
             @Override
             public void onFinal(String text) {
+                early.end(true);
                 talkDone();
                 if (Voice.takeInterrupted()) { // (cut off: kept in the box, not sent)
                     keepInBox(text);
@@ -1905,6 +1908,7 @@ final class Bubble implements ChatHub.Listener {
 
             @Override
             public void onEnd(String message) {
+                early.end(false);
                 talkDone();
                 if (message != null) toast(message);
             }

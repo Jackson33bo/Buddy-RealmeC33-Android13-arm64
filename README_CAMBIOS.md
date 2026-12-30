@@ -1,3 +1,12 @@
+# Buddy: actúa mientras hablas (30-12-2026)
+
+- **Abre la app antes de que acabes la frase:** con "abre YouTube y busca…", YouTube se abre en cuanto se reconoce el nombre. Si otra app empieza igual ("YouTube Music"), espera a la frase completa.
+- **Órdenes cortas sin espera larga:** "sube el volumen" se envía a los 0,8 s de estar completa, si la pausa está en Auto.
+- **Dónde:** al hablarle a la burbuja y en voz en vivo por teléfono. No en el micrófono del cuadro de texto (ahí envías tú) ni con Parakeet (no muestra palabras mientras hablas).
+- **Permisos:** solo se adelanta abrir la app. Enviar, comprar y borrar siguen pidiendo permiso.
+- **Interruptor:** Ajustes → Voz → Actuar mientras hablo (activado por defecto).
+- Lógica probada en `tests/run.sh`. Sin probar en un C33 y sin medir el tiempo ganado.
+
 # Buddy pregunta antes de repartir una tarea, 2.13.14 (29-12-2026)
 
 - Sin configurar ningún equipo, pides una tarea; si tiene partes que pueden hacerse a la vez, Buddy puede proponer repartirla entre agentes. Sale una tarjeta con el plan y solo se reparte si dices que sí; si no, la hace un solo agente.

@@ -631,6 +631,15 @@ final class Prefs {
         sp(c).edit().putLong("voice_pause_ms", ms).apply();
     }
 
+    /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
+    static boolean voiceEarly(Context c) {
+        return sp(c).getBoolean("voice_early", true);
+    }
+
+    static void setVoiceEarly(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_early", on).apply();
+    }
+
     /** Voice input ends after this long at most (ms); 0: no limit (#60). */
     static long voiceMaxMs(Context c) {
         return sp(c).getLong("voice_max_ms", 0);

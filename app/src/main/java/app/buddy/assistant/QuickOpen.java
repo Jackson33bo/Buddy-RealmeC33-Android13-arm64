@@ -28,6 +28,11 @@ final class QuickOpen {
     private static final Set<String> MORE = words("manda mandale envia enviale escribe escribele responde contesta llama "
             + "compra paga borra elimina transfiere publica send write reply call buy pay delete post transfer");
     private static final int SHORT = 10;
+    /** Orders that are whole with no object ("pausa"). */
+    private static final Set<String> ALONE = words("pausa reanuda play pause mute silencia");
+    /** Last words after which more is surely coming ("sube el…", "activa el modo…"). */
+    private static final Set<String> DANGLING = words("el la los las un una mi mis tu de del al a en con y e o para por "
+            + "que modo the my to of in on off and or for with mode turn");
 
     private QuickOpen() {}
 
@@ -78,6 +83,42 @@ final class QuickOpen {
 
     /** The index in names of the app to open, or -1. */
     static int match(String message, List<String> names) {
+        return match(message, names, new int[1]);
+    }
+
+    /**
+     * The app to open while the user is still talking, or -1. stood: the words haven't changed for a moment. Without
+     * it the name must be followed by the rest of the task ("abre YouTube y…"), and never while the name could still
+     * become a longer one ("YouTube" with "YouTube Music" installed).
+     */
+    static int early(String partial, List<String> names, boolean stood) {
+        int[] end = new int[1];
+        int i = match(partial, names, end);
+        if (i < 0) return -1;
+        String name = plain(names.get(i)) + " ";
+        for (String other : names) if (plain(other).startsWith(name)) return -1;
+        if (stood) return i;
+        String[] w = request(partial, new int[1]);
+        for (int k = end[0]; k < w.length; k++) if (!w[k].equals(",")) return i;
+        return -1;
+    }
+
+    /**
+     * A short order that is already whole ("sube el volumen"), so it needn't wait for a long pause. Not "abre X": the
+     * app is open by then, and what to do in it often comes after a breath.
+     */
+    static boolean whole(String partial) {
+        if (!simple(partial) || asks(partial)) return false;
+        int[] from = new int[1];
+        String[] w = order(partial, from, SIMPLE);
+        int last = w.length - 1;
+        while (last >= from[0] && (w[last].equals(",") || LEAD.contains(w[last]))) last--;
+        if (last < from[0]) return ALONE.contains(w[from[0] - 1]);
+        return !DANGLING.contains(w[w.length - 1]) && !DANGLING.contains(w[last]);
+    }
+
+    /** end: the index of the first word after the app's name. */
+    private static int match(String message, List<String> names, int[] end) {
         int[] from = new int[1];
         String[] w = request(message, from);
         if (w == null) return -1;
@@ -93,7 +134,10 @@ final class QuickOpen {
                     if (found >= 0) return -1; // two apps of that name: the model asks which
                     found = k;
                 }
-                if (found >= 0) return found;
+                if (found >= 0) {
+                    end[0] = i + n;
+                    return found;
+                }
             }
             if (!FILLER.contains(w[i])) return -1;
         }
