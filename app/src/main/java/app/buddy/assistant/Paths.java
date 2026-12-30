@@ -44,8 +44,9 @@ final class Paths {
     /** How a message starts that says the last thing done was wrong. */
     private static final Pattern WRONG = Pattern.compile("^(no|mal|asi no|eso no|deshaz|deshacer|te has equivocado|te equivocaste|esta mal|equivocad[oa]|incorrecto|"
             + "wrong|undo|not that)( .*)?$");
-    private static final Pattern FAILED = Pattern.compile("(?iu)\\?|\\b(no (he |se |me )?(pude|podido|pudo|puedo|puede|ha podido|encuentro|encontr\\p{L}*|hay|aparece|est[aá]|funcion\\p{L}*)|"
-            + "couldn.?t|could not|can.?t|cannot|didn.?t|unable|not found|failed|isn.?t)\\b");
+    /** Any "no" or "but" in the last words: whether it went well isn't sure then, and it isn't learned. */
+    private static final Pattern FAILED = Pattern.compile("(?iu)\\?|\\b(no|not|pero|but|sin|without|falta|falt[oó]|error|fall[oóa]\\p{L}*|imposible|"
+            + "cannot|unable|failed|\\p{L}+n['’]t)\\b");
 
     private Paths() {
     }
@@ -125,6 +126,7 @@ final class Paths {
             if (more != null && more.optBoolean("idle")) continue;
             s.add(new JSONObject(st.toString()));
         }
+        again(s);
         detours(s);
         while (!s.isEmpty() && s.get(s.size() - 1).optString("action").matches("wait|scroll")) s.remove(s.size() - 1); // (it looked around)
         if (s.isEmpty() || s.size() > MAX_STEPS) return null;
@@ -188,6 +190,19 @@ final class Paths {
         }
         return new JSONObject().put("said", said.trim()).put("words", words).put("steps", new JSONArray(s))
                 .put("from", opens ? "" : from).put("end", end).put("used", 0).put("missed", 0);
+    }
+
+    /** It began anew by opening its app again: what came before was for nothing, unless something was typed or switched. */
+    private static void again(List<JSONObject> s) {
+        for (int i = s.size() - 1; i > 0; i--) {
+            if (!"open_app".equals(s.get(i).optString("action")) || !s.get(i).optString("app").equals(s.get(0).optString("app"))) continue;
+            for (JSONObject before : s.subList(0, i)) {
+                JSONObject more = before.optJSONObject("_");
+                if ("type".equals(before.optString("action")) || more != null && more.has("was")) return;
+            }
+            s.subList(0, i).clear();
+            return;
+        }
     }
 
     /** What was gone into and left again: both go. (Not past a switch, a text or an app.) */

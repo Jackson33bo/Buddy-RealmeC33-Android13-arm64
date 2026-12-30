@@ -40,6 +40,10 @@ class Service(BaseHTTPRequestHandler):
         elif "calla" in said: # it would act at once: it must wait till the message is sent
             print("asked: " + said[-60:].replace("\n", " | "), flush=True)
             delta = call("phone_open_app", {"app": "Settings"}) if not results else {"content": "Hecho"}
+        elif "began this by itself" in said and "Conexiones" in said: # a learned way that no longer fits: from where it is
+            print("goes on: %d, sees it: %s" % (len(results), "Connection preferences" in said), flush=True)
+            delta = {"content": "Listo, estoy en Conexiones"} if results else call("phone_do_steps", {"steps": [
+                {"action": "tap", "text": "Connection preferences"}]})
         elif "busca " in said: # a word typed into Settings' search
             word = re.search(r"busca (\S+) en", said).group(1)
             print("searches: %s %d" % (word, len(results)), flush=True)

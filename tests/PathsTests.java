@@ -66,10 +66,12 @@ public final class PathsTests {
         p = learn("abre el modo oscuro", "", YT, "{\"action\":\"tap\",\"text\":\"Sonido\"}", "{\"action\":\"press\",\"button\":\"back\"}",
                 "{\"action\":\"tap\",\"text\":\"Nada\",\"_\":{\"idle\":true}}", "{\"action\":\"tap\",\"text\":\"Pantalla\"}", "{\"action\":\"scroll\"}");
         check(p.getJSONArray("steps").length() == 2 && "|Pantalla".equals(does(p, "abre modo oscuro")), "detours and what did nothing are left out");
+        p = learn("abre el modo oscuro", "", YT, "{\"action\":\"tap\",\"text\":\"Sonido\"}", YT, "{\"action\":\"tap\",\"text\":\"Pantalla\"}");
+        check(p.getJSONArray("steps").length() == 2 && "|Pantalla".equals(does(p, "abre el modo oscuro")), "a task begun anew is learned from there");
         p = learn("activa el wifi", "", YT, "{\"action\":\"tap\",\"text\":\"Wi-Fi\",\"_\":{\"was\":false}}", "{\"action\":\"press\",\"button\":\"back\"}", "{\"action\":\"press\",\"button\":\"home\"}");
         check(p.getJSONArray("steps").length() == 4 && p.toString().contains("\"was\":false"), "a switch stays, with how it was");
         check(Paths.wrong("No, eso no") && Paths.wrong("mal hecho") && !Paths.wrong("nota nueva") && !Paths.wrong("normal"), "the user says it was wrong");
-        check(Paths.wentWell("Listo, está abierto") && !Paths.wentWell("No he podido abrirlo") && !Paths.wentWell("¿Cuál quieres?") && !Paths.wentWell(""), "the model says it went well");
+        check(Paths.wentWell("Listo, está abierto") && !Paths.wentWell("No he podido abrirlo") && !Paths.wentWell("No veo Conexiones") && !Paths.wentWell("I couldn't open it") && !Paths.wentWell("Lo abrí, pero falta algo") && Paths.wentWell("Done, notes are open") && !Paths.wentWell("¿Cuál quieres?") && !Paths.wentWell(""), "the model says it went well");
         List<JSONObject> all = new ArrayList<>();
         for (int i = 0; i < Paths.KEEP + 5; i++) Paths.add(all, learn("abre pantalla p" + i, "", YT).put("used", i == 0 ? 9 : 0));
         Paths.add(all, learn("abre pantalla p64", "", YT));

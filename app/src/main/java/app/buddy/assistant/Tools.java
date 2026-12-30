@@ -645,7 +645,7 @@ final class Tools {
         }
         REC_NODE.remove();
         final long t0 = android.os.SystemClock.elapsedRealtime();
-        if (SHOWS_SCREEN.contains(name)) {
+        if (SHOWS_SCREEN.contains(name) || PATH.get() != null) {
             PARTS.set(new StringBuilder());
             PART_AT.set(t0);
         } else PARTS.remove();
@@ -2423,7 +2423,7 @@ final class Tools {
                     a = routine ? routineTarget(st, "text") : target(st, "text");
                     break;
                 case "type":
-                    a = (routine ? routineTarget(st, "target") : target(st, "target")).put("text", st.optString("text"))
+                    a = (focusedNow(i, st) ? new JSONObject() : routine ? routineTarget(st, "target") : target(st, "target")).put("text", st.optString("text"))
                             .put("append", st.optBoolean("append")).put("submit", st.optBoolean("submit"));
                     break;
                 case "scroll":
@@ -2521,7 +2521,16 @@ final class Tools {
                 || low.contains("changes requested") || low.contains("not tapped") || low.contains("not sent")
                 || low.contains("stopped") || (r.contains(NOTHING_CHANGED) && !st.has("until") && !(routine && "scroll".equals(action)))))
             stop = true;
-        if (!stop && a != null) noteStep(tool, a, r);
+        if (!stop && a != null) {
+            if (PATH.get() == null) noteStep(tool, a, r);
+            else { // (it is known what it is: looking it up again on the screen would only take time)
+                LEARN.remove();
+                JSONObject same = new JSONObject(st.toString());
+                if ("type".equals(action)) same.put("text", "{value}").put("_", new JSONObject().put("typed", st.optString("text")));
+                Routines.note(noteKey(), same);
+            }
+            part("step");
+        }
         // (what it found by its text goes on the line only now: its words aren't the tool's)
         if (a != null && a.has("found") && !r.startsWith("FAILED")) r = "(\"" + a.getString("found") + "\") " + r;
         out.append(i + 1).append(". ").append(action).append(": ").append(r.replace("Call read_screen to see the new content.", "")
@@ -2534,6 +2543,22 @@ final class Tools {
         }
         out.append('\n');
         return !stop;
+    }
+
+    /** A learned way types where it did then: in the field the tap before it opened, when that has the cursor by now. */
+    private boolean focusedNow(int i, JSONObject st) throws Exception {
+        JSONObject path = PATH.get(), before = path == null || i == 0 ? null : path.getJSONArray("steps").optJSONObject(i - 1);
+        if (before == null || !"tap".equals(before.optString("action"))) return false; // (another field may still have it)
+        String app = st.optString("app"), name = st.optString("target");
+        for (long end = android.os.SystemClock.elapsedRealtime() + 1500; ; ) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo f = findFocusedInput();
+            if (f != null && f.isFocused() && (app.isEmpty() || app.contentEquals(String.valueOf(f.getPackageName())))
+                    && (name.isEmpty() || name.equalsIgnoreCase(fieldName(f)))) return true;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            svc.ui.awaitAfter(mark, Math.min(100, left));
+        }
     }
 
     // ------------------------------------------------------------ routines

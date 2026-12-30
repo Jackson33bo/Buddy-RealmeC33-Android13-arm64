@@ -366,12 +366,14 @@ final class Direct {
                 .put(new JSONObject().put("type", "tool_use").put("name", "mcp__phone__routine")
                         .put("input", new JSONObject().put("action", "run").put("name", name))))));
         DirectCore.Result r = new DirectCore.Result();
+        long at = SystemClock.elapsedRealtime();
         try {
             read(svc.tools().runPath(name, (JSONArray) way[1], path.optString("end")), r);
         } catch (Exception e) {
             android.util.Log.w("BuddyLearned", e);
             r.text = "Nothing was done.";
         }
+        if (run.core != null) run.core.phoneMs += SystemClock.elapsedRealtime() - at; // (the phone's time, not the model's)
         if (run.stopped) {
             Learned.stopped(app, path);
             return "";

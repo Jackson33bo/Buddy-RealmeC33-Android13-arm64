@@ -277,7 +277,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
       spoilt) logs | grep -q "a learned way didn't fit" && logs | grep -q "chat BUDDY: Listo, estoy en Conexiones"; check $? "when it no longer fits the model goes on";;
     esac
     adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" | sed "s/^/RESULT info ways $turn: /"
-    logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect|BuddyLearned|parts of" | cut -c1-400 | sed "s/^/RESULT info ways $turn: /"
+    logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect|BuddyLearned" | cut -c1-400 | sed "s/^/RESULT info ways $turn: /"
   done
   # with another word in the same place
   for word in wifi bateria; do
@@ -286,7 +286,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
     await "BuddyEye.*check done" 60
     if [[ $word == wifi ]]; then logs | grep -q "BuddyLearned.*learned a way"; check $? "a search is learned"
     else logs | grep -q "a learned way was done, typed 7"; check $? "it is done with another word, without the model"; fi
-    logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect|BuddyLearned" | cut -c1-400 | sed "s/^/RESULT info search $word: /"
+    logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect|BuddyLearned" | cut -c1-400 | sed "s/^/RESULT info search $word: /"
   done
   grep -q "thinking minimal" "$OUT/stand-in.txt" && [[ $(grep -c "refused: none" "$OUT/stand-in.txt") -lt $(grep -c "thinking minimal" "$OUT/stand-in.txt") ]]
   check $? "the model is told not to think before a tap"
