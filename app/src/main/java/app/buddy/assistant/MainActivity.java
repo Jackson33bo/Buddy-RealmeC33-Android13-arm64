@@ -73,7 +73,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2);
         }
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        if (Hud.on(this)) root.setBackground(Hud.backdrop(this));
+        else root.setBackgroundColor(BG);
         root.setFitsSystemWindows(true);
         LinearLayout column = column(this);
         ScrollView scroll = new ScrollView(this);
@@ -88,11 +89,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         // "New chat" extended FAB above the nav
         LinearLayout fab = row(this);
         fab.setPaddingRelative(dp(this, 18), 0, dp(this, 22), 0);
-        fab.setBackground(rounded(this, ACCENT, 20));
+        boolean hud = Hud.on(this);
+        int onFab = hud ? TEXT : ON_ACCENT;
+        fab.setBackground(hud ? Hud.panel(this, 28, true) : rounded(this, ACCENT, 20));
         fab.setElevation(dp(this, 8));
-        fab.addView(icon(this, R.drawable.ms_add, ON_ACCENT, 24));
+        fab.addView(icon(this, R.drawable.ms_add, onFab, 24));
         TextView ft = title(this, getString(R.string.main_new_chat), 15);
-        ft.setTextColor(ON_ACCENT);
+        ft.setTextColor(onFab);
         ft.setPaddingRelative(dp(this, 8), 0, 0, 0);
         fab.addView(ft);
         fab.setOnClickListener(v -> newChat());
@@ -248,7 +251,25 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         search.setOnClickListener(v -> go(SearchActivity.class));
         top.addView(search, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         list.addView(top, full());
-        list.addView(largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats)), full());
+        TextView heading = largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats));
+        if (Hud.on(this)) { // Buddy's face in a glowing ring beside the title
+            heading.setShadowLayer(dp(this, 10), 0, 0, ACCENT);
+            LinearLayout titled = row(this);
+            titled.setGravity(Gravity.CENTER_VERTICAL);
+            titled.addView(heading, weight1());
+            FrameLayout halo = new FrameLayout(this);
+            halo.setBackground(Hud.ring(this, ACCENT));
+            ImageView buddy = new ImageView(this);
+            Face.set(buddy, R.drawable.bubble_face);
+            int size = dp(this, Face.size(this, 40, 48));
+            halo.addView(buddy, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+            LinearLayout.LayoutParams haloAt = new LinearLayout.LayoutParams(dp(this, 68), dp(this, 68));
+            haloAt.setMarginEnd(dp(this, 20));
+            titled.addView(halo, haloAt);
+            list.addView(titled, full());
+        } else {
+            list.addView(heading, full());
+        }
         if (showArchived) { // only the archived chats, newest first
             if (!archived.isEmpty()) list.addView(chatGroup(archived), inset(this));
             return;
@@ -400,6 +421,18 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
     /** Chats in one rounded card, a hairline between them. */
     private LinearLayout chatGroup(List<Sessions.Session> chats) {
+        if (Hud.on(this)) { // a glowing card for each chat
+            LinearLayout cards = column(this);
+            for (Sessions.Session s : chats) {
+                View row = chatRow(s);
+                row.setForeground(getDrawable(ripple(this, false)));
+                row.setBackground(Hud.panel(this, 14, false));
+                LinearLayout.LayoutParams at = full();
+                at.bottomMargin = dp(this, 6);
+                cards.addView(row, at);
+            }
+            return cards;
+        }
         LinearLayout g = group(this);
         for (Sessions.Session s : chats) addToGroup(this, g, chatRow(s));
         return g;

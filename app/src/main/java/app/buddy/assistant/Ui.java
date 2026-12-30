@@ -340,8 +340,13 @@ final class Ui {
      */
     static LinearLayout group(Context c) {
         LinearLayout g = column(c);
-        g.setBackground(rounded(c, CARD, 20));
-        g.setClipToOutline(true);
+        if (Hud.on(c)) {
+            g.setBackground(Hud.panel(c, 16, false));
+            g.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3)); // inside the glowing edge
+        } else {
+            g.setBackground(rounded(c, CARD, 20));
+            g.setClipToOutline(true);
+        }
         return g;
     }
 
@@ -392,7 +397,7 @@ final class Ui {
                 13, agentColor(backend));
         t.setTypeface(sans(c, 700));
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rounded(c, Theme.withAlpha(agentColor(backend), 0x29), 14));
+        t.setBackground(Hud.on(c) ? Hud.ring(c, ACCENT) : rounded(c, Theme.withAlpha(agentColor(backend), 0x29), 14));
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)));
         return t;
     }
@@ -2033,7 +2038,7 @@ final class Ui {
         LinearLayout bar = row(a);
         bar.setGravity(Gravity.CENTER);
         bar.setPaddingRelative(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
-        bar.setBackground(DARK ? rounded(a, NAV, 34) : outlined(a, NAV, 34, LINE, 1));
+        bar.setBackground(Hud.on(a) ? Hud.panel(a, 30, false) : DARK ? rounded(a, NAV, 34) : outlined(a, NAV, 34, LINE, 1));
         bar.setElevation(dp(a, DARK ? 8 : 4));
         Object[][] items = {
                 {R.drawable.ms_chat_bubble, a.getString(R.string.ui_nav_chats), MainActivity.class},
@@ -2047,7 +2052,7 @@ final class Ui {
             it.setGravity(Gravity.CENTER);
             it.setPaddingRelative(dp(a, 8), 0, dp(a, 8), 0);
             it.setMinimumHeight(dp(a, 56));
-            if (on) it.setBackground(rounded(a, Theme.withAlpha(ACCENT, 0x29), 28));
+            if (on) it.setBackground(Hud.on(a) ? Hud.panel(a, 24, true) : rounded(a, Theme.withAlpha(ACCENT, 0x29), 28));
             else it.setBackgroundResource(ripple(a, true));
             FrameLayout iconBox = new FrameLayout(a);
             iconBox.addView(icon(a, (Integer) items[i][0], on ? TEXT : MUTED, 20),

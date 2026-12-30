@@ -261,6 +261,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         // sub-agent, which only looks things up, nor a notification rule's chat, which has its own stricter rules)
         approvals = protect(approvalsLine(this));
         approvals.setOnClickListener(v -> approvalsSheet());
+        if (Hud.on(this)) {
+            approvals.setForeground(getDrawable(ripple(this, false)));
+            approvals.setBackground(Hud.panel(this, 8, false));
+        }
         root.addView(approvals, full());
 
         // running strip
@@ -518,7 +522,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         bar.addView(attach); // Right of the model chip
         attachButton = attach;
         ManualMic.animateRow(bar); // (Send comes and goes smoothly)
-        pill.setBackground(outlined(this, CARD, 28, LINE, 1));
+        pill.setBackground(Hud.on(this) ? Hud.panel(this, 24, true) : outlined(this, CARD, 28, LINE, 1));
         RichEditText field = new RichEditText(this);
         Ui.caret(field);
         field.onImages(this::addFiles); // pasted, or from the keyboard's clipboard (issue #6)
@@ -667,7 +671,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
         // the outer frame takes the system-bar insets
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        if (Hud.on(this)) frame.setBackground(Hud.backdrop(this));
+        else frame.setBackgroundColor(BG);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(frame);
@@ -1056,8 +1061,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
     private void paintSend() {
         boolean has = (input.getText().toString().trim().length() > 0 || !pending.isEmpty() || !pendingLinux.isEmpty())
                 && !manualMic.active(); // Recording, no Send by the mic (it would move under the thumb)
-        send.setBackground(oval(has ? ACCENT : CARD2));
-        send.setImageTintList(ColorStateList.valueOf(has ? ManualMic.symbol() : MUTED));
+        send.setBackground(has && Hud.on(this) ? Hud.ring(this, ACCENT) : oval(has ? ACCENT : CARD2));
+        send.setImageTintList(ColorStateList.valueOf(!has ? MUTED : Hud.on(this) ? ACCENT : ManualMic.symbol()));
         // With nothing to send, only the mic; with something (typed, attached), Send beside it, and the mic stays (a
         // dictation goes after the text, with the attachments). Recording, Send keeps its place unseen: nothing moves
         send.setVisibility(has ? View.VISIBLE : manualMic.active() && send.getVisibility() != View.GONE ? View.INVISIBLE : View.GONE);
@@ -3728,6 +3733,10 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         mic.setPaddingRelative(dp(this, 11), 0, dp(this, 11), 0); // (the icon centred in 46 dp)
         mic.setBackground(ManualMic.idleCircle()); // A circle as big as Send's, the theme's colour
         mic.setForeground(getDrawable(ripple(this, true)));
+        if (Hud.on(this)) {
+            mic.setBackground(Hud.ring(this, ACCENT));
+            mic.setCompoundDrawableTintList(ColorStateList.valueOf(ACCENT));
+        }
         input.setHint(getString(R.string.chat_input_hint, hintName()));
     }
 
@@ -4794,12 +4803,12 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         MathRender.track(tv); // and formulas (issue #110)
         if (q == null) {
             tv.setMaxWidth(maxBubble);
-            tv.setBackground(corners(this, USER, 20, 20, 6, 20));
+            tv.setBackground(Hud.on(this) ? Hud.panel(this, 16, true) : corners(this, USER, 20, 20, 6, 20));
             tv.setPaddingRelative(dp(this, 14), dp(this, 10), dp(this, 14), dp(this, 10));
             return tv;
         }
         LinearLayout b = column(this);
-        b.setBackground(corners(this, USER, 20, 20, 6, 20));
+        b.setBackground(Hud.on(this) ? Hud.panel(this, 16, true) : corners(this, USER, 20, 20, 6, 20));
         b.setPaddingRelative(dp(this, 8), dp(this, 8), dp(this, 8), dp(this, 10));
         TextView qt = quoteLine(b, q[0], 0x33000000);
         qt.setMaxWidth(maxBubble - dp(this, 40));
