@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""A stand-in for a Chat Completions service, for tests/device.sh: opens Settings, scrolls, then says what it saw.
+"""A stand-in for a Chat Completions service, for tests/device.sh: opens Settings, scrolls, taps, goes back, then says what it saw.
 It writes down what it was sent, so the test's log shows the size and pace of the requests."""
 import json
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -25,8 +26,16 @@ class Service(BaseHTTPRequestHandler):
         elif len(results) == 1:
             print("open_app said: " + results[0]["content"][:200].replace("\n", " | "), flush=True)
             delta = call("phone_scroll", {"direction": "down"})
+        elif len(results) == 2: # one of each movement, to time them all
+            delta = call("phone_scroll", {"direction": "up"})
+        elif len(results) == 3:
+            row = re.search(r"\[(\d+)\] [^\n]*\{[^}\n]*click", results[2]["content"].split("com.android.settings")[-1])
+            delta = call("phone_tap", {"element": int(row.group(1)) if row else 0})
+        elif len(results) == 4:
+            print("tap said: " + results[3]["content"][:120].replace("\n", " | "), flush=True)
+            delta = call("phone_press", {"button": "back"})
         else:
-            ok = "The screen now" in results[0]["content"] and not results[1]["content"].startswith("Not")
+            ok = "The screen now" in results[0]["content"] and results[1]["content"].startswith("Scrolled")
             delta = {"content": "Listo, estoy en Ajustes" if ok else "No: " + results[0]["content"][:200]}
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")

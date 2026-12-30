@@ -242,12 +242,12 @@ if [[ -n ${TEST_EYE:-} ]]; then
   STAND_IN=$!
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes y mira la pantalla'" >/dev/null
-  await "BuddyEye.*check done" 60
+  await "BuddyEye.*check done" 90
   logs | grep -q "linux installed: false"
   check $? "the direct engine is tried on a phone without Linux"
   logs | grep -q "chat BUDDY: Listo, estoy en Ajustes"
   check $? "a chat on a service works the phone without Linux"
-  logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info /"
+  logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info /"
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -20
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one

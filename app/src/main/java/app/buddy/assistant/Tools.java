@@ -621,6 +621,10 @@ final class Tools {
         }
         REC_NODE.remove();
         final long t0 = android.os.SystemClock.elapsedRealtime();
+        if (SHOWS_SCREEN.contains(name)) {
+            PARTS.set(new StringBuilder());
+            PART_AT.set(t0);
+        } else PARTS.remove();
         boolean failed = true; // (until it answers without an error or a refusal: the chat marks its step not done)
         try {
             r = call0(name, a);
@@ -664,6 +668,10 @@ final class Tools {
         StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
         appendScreen(name, r); // (after the step is noted: the screen's words aren't the action's result)
+        if (PARTS.get() != null) {
+            android.util.Log.i("BuddyPerf", "parts of " + name + " (ms):" + PARTS.get());
+            PARTS.remove();
+        }
         // what a tool read from outside (a page, the screen, a calendar, a command's output) can't pass for Buddy's
         // own lines: its markers are taken apart, and a real update of the user's gets this run's mark
         final String mark = Untrusted.updateMark(McpServer.CALLER_CHAT.get());
@@ -747,7 +755,9 @@ final class Tools {
                     return;
                 }
             }
+            part("noted");
             String screen = readScreen();
+            part("read");
             synchronized (lock) {
                 if (lastNodes.isEmpty()) return; // a game or a drawing: nothing to list
             }
@@ -2872,10 +2882,24 @@ final class Tools {
     /** A toast older than this isn't news to the agent. */
     private static final long TOAST_FRESH_MS = 8000;
 
+    /** Where a step's time goes, for the log (BuddyPerf): each part's name and how long it took since the one before. */
+    private static final ThreadLocal<StringBuilder> PARTS = new ThreadLocal<>();
+    private static final ThreadLocal<Long> PART_AT = ThreadLocal.withInitial(() -> 0L);
+
+    private static void part(String name) {
+        StringBuilder b = PARTS.get();
+        if (b == null) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        b.append(' ').append(name).append(' ').append(now - PART_AT.get());
+        PART_AT.set(now);
+    }
+
     /** Call just before an action: forgets older toasts and returns the screen's state for {@link #afterAction}. */
     private String beforeAction() {
         svc.takeToast(0);
+        part("checks");
         String print = screenPrint();
+        part("before");
         actionMark.set(svc.ui.mark());
         return print;
     }
@@ -2898,6 +2922,7 @@ final class Tools {
     private String afterAction(String before, long waitMs, long settleMs) {
         long end = android.os.SystemClock.elapsedRealtime() + waitMs;
         boolean changed = false;
+        part("act");
         try {
             if (before == null) {
                 svc.ui.awaitSettled(actionMark.get(), 400, QUIET_MS, settleMs);
@@ -2914,8 +2939,10 @@ final class Tools {
                     if (left <= 0) break;
                     svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
                 }
+                part(changed ? "change" : "same");
                 if (changed) svc.ui.awaitQuiet(QUIET_MS, settleMs);
             }
+            part("quiet");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return "";
@@ -4009,6 +4036,7 @@ final class Tools {
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         long started = android.os.SystemClock.elapsedRealtime();
+        part("checks");
         svc.startActivity(launch);
         awaitOpened(best);
         android.util.Log.i("BuddyPerf", "open_app wait " + (android.os.SystemClock.elapsedRealtime() - started) + " ms");
@@ -4026,6 +4054,7 @@ final class Tools {
             if (pkg.equals(svc.foregroundPkg())) break;
             svc.ui.awaitAfter(mark, 150);
         }
+        part("front");
         Thread.sleep(Math.max(0, 200 - (android.os.SystemClock.elapsedRealtime() - start)));
         svc.ui.awaitQuiet(QUIET_MS, 600); // (content events come every 100 ms while a screen is still drawing)
         long shown = android.os.SystemClock.elapsedRealtime();
@@ -4035,6 +4064,7 @@ final class Tools {
             svc.ui.awaitAfter(svc.ui.mark(), 100);
         }
         if (empty) svc.ui.awaitQuiet(QUIET_MS, 600);
+        part("drawn");
     }
 
     private long installedVersion(String pkg) {
