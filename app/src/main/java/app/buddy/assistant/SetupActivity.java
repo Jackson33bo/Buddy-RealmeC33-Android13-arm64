@@ -572,7 +572,9 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             dc.addView(divider(), lineParams());
             dc.addView(switchRow(this, getString(R.string.direct_think_ahead), getString(R.string.direct_think_ahead_info),
                     Prefs.thinkAhead(this), ahead -> Prefs.setThinkAhead(this, ahead)), full());
-            dc.addView(text(this, getString(R.string.direct_think_ahead_risk), 13, ERR), topGap(8));
+            TextView risk = text(this, getString(R.string.direct_think_ahead_risk), 13, ERR);
+            risk.setPadding(dp(this, 16), 0, dp(this, 16), dp(this, 16));
+            dc.addView(risk, full());
         }
         addCard(dc);
 
