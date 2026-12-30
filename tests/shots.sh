@@ -24,6 +24,9 @@ adb push seed/buddy.xml $D/shared_prefs/buddy.xml
 U=$(adb shell stat -c %u $D | tr -d '\r')
 adb shell "chown -R $U:$U $D; restorecon -R $D"
 adb shell cmd locale set-app-locales $P --locales es-ES
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+sleep 30
 adb shell am start -W -n $P/.MainActivity
 sleep 10
 adb exec-out screencap -p > shots/1-chats.png
