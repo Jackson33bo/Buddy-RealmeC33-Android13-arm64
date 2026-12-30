@@ -674,8 +674,7 @@ final class DynamicIsland implements ChatHub.Listener {
     private TextView button() {
         TextView t = label(15, 0xFFFFFFFF, true);
         t.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF2C2C2E);
+        Glass bg = Glass.of(svc, Glass.RAISED, 0xFF2C2C2E, 0);
         bg.setCornerRadius(px(22));
         t.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), bg, null));
         t.setClickable(true);

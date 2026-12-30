@@ -165,6 +165,17 @@ Ante una tarea parecida se la enseña al modelo: los fallos valen 30 días y dej
 entradas de más de 180 días se borran. La búsqueda entiende plurales y acentos. Ajustes → Memoria permite ver y borrar
 entrada por entrada, o borrarlo todo. Sin probar en el teléfono.
 
+## Interfaz de cristal líquido
+
+Toda la interfaz (inicio, chat, ajustes, hojas, burbuja, menú circular) usa `Glass.java`: paneles transparentes con luz
+en el borde, un fondo de luz a través del agua y una gota que se desliza hasta lo elegido en la barra, los selectores y
+los interruptores. Sustituye al aspecto anterior de circuitos (`Hud.java`) y funciona con todos los colores, superficies y
+los modos claro y oscuro. No hay desenfoque en vivo: el fondo se pinta una vez y se reutiliza, para no gastar
+velocidad en el C33. Al arrastrar la burbuja hacia la ✕, las dos se unen como dos gotas en vez de soltar rayos.
+
+Las proporciones del borde y el movimiento de la gota siguen GlassKit (MIT, © 2026 Jungherz GmbH). Visto en capturas
+hechas en el ordenador; sin probar en el teléfono.
+
 ## Compilar el APK con GitHub Actions
 
 1. Los cambios están en la rama `optimizar-velocidad`.

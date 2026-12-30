@@ -49,7 +49,7 @@ public class AppPermissionsActivity extends Screen {
         super.onCreate(state);
         rulesPage = "rules".equals(getIntent().getStringExtra("page"));
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -67,7 +67,7 @@ public class AppPermissionsActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // agents never change App permissions, even when they may tap Buddy's screens
@@ -151,7 +151,7 @@ public class AppPermissionsActivity extends Screen {
             r.setPaddingRelative(0, dp(this, 10), 0, dp(this, 10));
             r.setBackgroundResource(ripple(this, false));
             r.addView(title(this, getString(R.string.chat_model_title, Account.nameOf(h)), 15), weight1());
-            r.addView(single(monoText(this, m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default))
+            r.addView(single(text(this, m.isEmpty() ? ("claude".equals(h) ? "Haiku" : getString(R.string.models_default))
                     : Models.label(h, m), 13, MUTED)));
             r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 20));
             r.setOnClickListener(v -> modelSheet(this, h, m, getString("claude".equals(h) ? R.string.reviewer_default_claude

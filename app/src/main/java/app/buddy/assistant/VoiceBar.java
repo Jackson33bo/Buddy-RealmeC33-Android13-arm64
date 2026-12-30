@@ -223,14 +223,14 @@ final class VoiceBar extends LinearLayout {
             dp.setMarginStart(dp(c, 12));
             dp.setMarginEnd(dp(c, 6));
             row.addView(dot, dp);
-            row.addView(monoText(c, c.getString(R.string.live_label), 12, ERR), wrap());
+            row.addView(text(c, c.getString(R.string.live_label), 12, ERR), wrap());
         }
         wave = new Wave(c);
         wave.call = true; // (only a live call's bar is built here)
         LayoutParams wp = new LayoutParams(0, dp(c, 32), 1);
         wp.leftMargin = wp.rightMargin = dp(c, 6);
         row.addView(wave, wp);
-        status = monoText(c, "", 12, MUTED);
+        status = text(c, "", 12, MUTED);
         status.setSingleLine(true);
         row.addView(status, wrap());
         if (live) {

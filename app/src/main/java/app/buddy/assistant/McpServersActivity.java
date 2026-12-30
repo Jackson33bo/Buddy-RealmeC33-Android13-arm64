@@ -33,7 +33,7 @@ public class McpServersActivity extends Screen {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -51,7 +51,7 @@ public class McpServersActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // agents never see or change keys, even when they may tap Buddy's screens
@@ -107,7 +107,7 @@ public class McpServersActivity extends Screen {
         TextView nm = title(this, s.id, 15);
         if (!s.on) nm.setTextColor(MUTED);
         t.addView(nm);
-        t.addView(single(monoText(this, (s.on ? "" : getString(R.string.api_keys_off) + " · ") + s.host() + " · "
+        t.addView(single(text(this, (s.on ? "" : getString(R.string.api_keys_off) + " · ") + s.host() + " · "
                 + getString(R.string.mcp_tools_count, s.tools.length()), 12, MUTED)));
         r.addView(t, weight1());
         r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));

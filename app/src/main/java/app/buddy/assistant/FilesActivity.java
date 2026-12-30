@@ -182,7 +182,7 @@ public class FilesActivity extends Screen {
 
     private void build() {
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 4));
@@ -265,7 +265,7 @@ public class FilesActivity extends Screen {
         root.addView(selBar, full());
 
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // only the user uploads, shares, moves or deletes files: agents can't tap here

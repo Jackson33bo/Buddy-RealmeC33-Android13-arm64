@@ -82,13 +82,13 @@ final class Theme {
             }
             Ui.TEXT = 0xFFF3EFE8;
             Ui.TEXT2 = 0xFFC9C3B9;
-            Ui.MUTED = 0xFFA39D93;
+            Ui.MUTED = 0xFFC4BDB2;
             Ui.OK = 0xFF5CC08A;
             Ui.ERR = 0xFFF0A090;
             if (crystal) {
                 Ui.TEXT = 0xFFEAF9FF;
                 Ui.TEXT2 = 0xFFBFD9E8;
-                Ui.MUTED = 0xFF8FAEC2;
+                Ui.MUTED = 0xFFB6D0DF;
             }
             Ui.USER = blend(accent, Ui.BG, 0.32f);
         } else {
@@ -131,10 +131,11 @@ final class Theme {
     static void apply(Activity a) {
         load(a);
         Window w = a.getWindow();
-        w.setStatusBarColor(Ui.BG);
-        w.setNavigationBarColor(Ui.BG); // the nav floats as a pill on BG
-        // the screens over the backdrop are see-through (see Hud.page)
-        w.setBackgroundDrawable(Hud.on(a) ? Hud.backdrop(a) : new android.graphics.drawable.ColorDrawable(Ui.BG));
+        // the light behind the glass goes edge to edge; the screens over it are see-through (see Glass.page)
+        w.setStatusBarColor(0);
+        w.setNavigationBarColor(0);
+        w.setNavigationBarContrastEnforced(false);
+        w.setBackgroundDrawable(Glass.backdrop(a));
         int flags = w.getDecorView().getSystemUiVisibility();
         if (Ui.DARK) {
             flags &= ~(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);

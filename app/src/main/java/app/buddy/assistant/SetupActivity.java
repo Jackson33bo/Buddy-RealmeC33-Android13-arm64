@@ -49,7 +49,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private void build() {
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         root.setFitsSystemWindows(true);
         if (page != null) { // a page: Back and its name on top, no tabs below
             LinearLayout top = row(this);
@@ -65,6 +65,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             root.addView(top, full());
         }
         scroll = new ScrollView(this);
+        Glass.melt(scroll);
         list = column(this);
         list.setPaddingRelative(0, dp(this, 12), 0, dp(this, 24));
         scroll.addView(list);
@@ -1698,7 +1699,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             st.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             RemoteSession.State rs = RemoteSession.state;
             st.addView(dot(this, rs == RemoteSession.State.ACTIVE ? OK : rs == RemoteSession.State.ERROR ? ERR : ACCENT, 8));
-            TextView stt = monoText(this, rs == RemoteSession.State.ACTIVE
+            TextView stt = text(this, rs == RemoteSession.State.ACTIVE
                     ? getString(R.string.setup_remote_active, Prefs.remoteName(this))
                     : rs == RemoteSession.State.ERROR ? RemoteSession.detail
                     : getString(rs == RemoteSession.State.STARTING ? R.string.setup_remote_starting
@@ -1741,7 +1742,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             cs.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             CodexRemote.State cr = CodexRemote.state;
             cs.addView(dot(this, cr == CodexRemote.State.ACTIVE ? OK : cr == CodexRemote.State.ERROR ? ERR : ACCENT, 8));
-            TextView cst = monoText(this, cr == CodexRemote.State.ACTIVE ? getString(R.string.setup_codex_active)
+            TextView cst = text(this, cr == CodexRemote.State.ACTIVE ? getString(R.string.setup_codex_active)
                     : cr == CodexRemote.State.ERROR ? CodexRemote.detail
                     : getString(cr == CodexRemote.State.STARTING ? R.string.setup_remote_starting : R.string.setup_remote_stopped),
                     12, cr == CodexRemote.State.ERROR ? ERR : MUTED);
@@ -1770,7 +1771,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             st.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             SshServer.State ss = SshServer.state;
             st.addView(dot(this, ss == SshServer.State.ACTIVE ? OK : ss == SshServer.State.ERROR ? ERR : ACCENT, 8));
-            TextView stt = monoText(this, ss == SshServer.State.ACTIVE ? getString(R.string.setup_ssh_active, SshServer.PORT)
+            TextView stt = text(this, ss == SshServer.State.ACTIVE ? getString(R.string.setup_ssh_active, SshServer.PORT)
                     : ss == SshServer.State.ERROR ? SshServer.detail
                     : getString(ss == SshServer.State.STARTING ? R.string.setup_remote_starting : R.string.setup_remote_stopped),
                     12, ss == SshServer.State.ERROR ? ERR : MUTED);
@@ -1933,7 +1934,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         rules.addView(rt, weight1());
         int ruleCount = Rules.all(this).size();
         if (ruleCount > 0) {
-            TextView rc = monoText(this, String.valueOf(ruleCount), 13, Prefs.rulesOn(this) ? ACCENT_TEXT : MUTED);
+            TextView rc = text(this, String.valueOf(ruleCount), 13, Prefs.rulesOn(this) ? ACCENT_TEXT : MUTED);
             rc.setPaddingRelative(dp(this, 12), 0, dp(this, 4), 0);
             rules.addView(rc);
         }
@@ -2155,7 +2156,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         c.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
         LinearLayout head = row(this);
         head.addView(title(this, getString(R.string.setup_card_title), 17));
-        TextView n = monoText(this, done + "/5", 12, complete ? OK : ACCENT_TEXT);
+        TextView n = text(this, done + "/5", 12, complete ? OK : ACCENT_TEXT);
         n.setTypeface(mono(this, 600));
         n.setPaddingRelative(dp(this, 8), dp(this, 2), 0, 0);
         head.addView(n, weight1());
@@ -2216,7 +2217,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     circle.addView(ck, new FrameLayout.LayoutParams(dp(this, 16), dp(this, 16), Gravity.CENTER));
                 } else {
                     circle.setBackground(outlined(this, 0x00000000, 12, isNext ? ACCENT : CARD2, 2));
-                    TextView num = monoText(this, String.valueOf(i + 1), 12, isNext ? ACCENT_TEXT : MUTED);
+                    TextView num = text(this, String.valueOf(i + 1), 12, isNext ? ACCENT_TEXT : MUTED);
                     num.setTypeface(mono(this, 600));
                     num.setGravity(Gravity.CENTER);
                     circle.addView(num, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2269,7 +2270,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private View fieldLabel(String s, String right) {
         LinearLayout r = row(this);
         r.addView(title(this, s, 15), weight1());
-        if (right != null) r.addView(monoText(this, right, 12, MUTED));
+        if (right != null) r.addView(text(this, right, 12, MUTED));
         return r;
     }
 
@@ -2690,7 +2691,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout names = column(this);
         names.addView(text(this, Parakeet.NAME, 15, TEXT));
-        names.addView(monoText(this, getString(R.string.onphone_size_license,
+        names.addView(text(this, getString(R.string.onphone_size_license,
                 android.text.format.Formatter.formatShortFileSize(this, Parakeet.size()), Parakeet.LICENSE), 12, MUTED));
         head.addView(names, weight1());
         final boolean have = Parakeet.downloaded(this), going = Parakeet.busy;
@@ -2795,7 +2796,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private LinearLayout card() {
         LinearLayout c = column(this);
-        c.setBackground(Hud.card(this, 20));
+        c.setBackground(rounded(this, CARD, 24));
         c.setClipToOutline(true);
         return c;
     }
@@ -2844,7 +2845,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             Browser.State bs = Browser.state;
             boolean busy = bs == Browser.State.INSTALLING || bs == Browser.State.STARTING;
             st.addView(dot(this, bs == Browser.State.READY ? OK : bs == Browser.State.ERROR ? ERR : busy ? ACCENT : MUTED, 8));
-            TextView stt = monoText(this, bs == Browser.State.ERROR ? Browser.detail
+            TextView stt = text(this, bs == Browser.State.ERROR ? Browser.detail
                     : getString(bs == Browser.State.INSTALLING ? R.string.browser_state_installing
                     : bs == Browser.State.STARTING ? R.string.browser_state_starting
                     : bs == Browser.State.READY ? R.string.browser_state_running
@@ -3084,7 +3085,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout t = column(this);
         t.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
         t.addView(title(this, title, 15));
-        t.addView(single(monoText(this, sub, 12, on ? OK : MUTED)));
+        t.addView(single(text(this, sub, 12, on ? OK : MUTED)));
         r.addView(t, weight1());
         r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
         r.setOnClickListener(v -> startActivity(new Intent(this, screen)));

@@ -275,7 +275,7 @@ final class Bubble implements ChatHub.Listener {
         pill.setLineSpacing(0, 1.05f);
         pill.setEllipsize(TextUtils.TruncateAt.END);
         pill.setPaddingRelative(dp(12), dp(8), dp(12), dp(8));
-        pill.setBackground(rounded(Ui.BG, 18, Ui.ACCENT, 1));
+        pill.setBackground(Glass.sheet(svc, 20));
         pill.setVisibility(View.GONE);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -324,7 +324,7 @@ final class Bubble implements ChatHub.Listener {
         };
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPaddingRelative(dp(12), dp(10), dp(12), dp(12));
-        panel.setBackground(rounded(Ui.BG, 24, Ui.OUTLINE, 1));
+        panel.setBackground(Glass.sheet(svc, 32)); // solid: another app is behind it
         panel.setElevation(dp(10));
 
         // header like the chat screen: the chat's title (tap: all chats) and agent · model, then plain icons
@@ -406,7 +406,7 @@ final class Bubble implements ChatHub.Listener {
         panel.addView(top, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
         View line = new View(svc);
-        line.setBackgroundColor(Ui.OUTLINE);
+        line.setBackgroundColor(Ui.LINE);
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
         llp.topMargin = dp(8);
         llp.leftMargin = llp.rightMargin = -dp(12);
@@ -426,7 +426,7 @@ final class Bubble implements ChatHub.Listener {
         strip.setPaddingRelative(dp(12), dp(6), dp(6), dp(6));
         strip.setBackground(rounded(Ui.CARD, 12, 0, 0));
         strip.addView(Ui.spinner(svc, 16));
-        stripText = Ui.single(Ui.monoText(svc, "", 12, Ui.ACCENT_TEXT));
+        stripText = Ui.single(Ui.text(svc, "", 12, Ui.ACCENT_TEXT));
         stripText.setPaddingRelative(dp(10), 0, dp(8), 0);
         strip.addView(stripText, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         Button stopBtn = Ui.button(svc, svc.getString(R.string.bubble_stop), false);
@@ -651,7 +651,7 @@ final class Bubble implements ChatHub.Listener {
         live.setVisibility(View.GONE);
         inputRow.addView(live, new LinearLayout.LayoutParams(dp(40), dp(40)));
         // The language the mic listens for, beside it (a tap: the next one), with two or more
-        langChip = Ui.monoText(svc, "", 10, Ui.MUTED);
+        langChip = Ui.text(svc, "", 10, Ui.MUTED);
         langChip.setGravity(Gravity.CENTER);
         langChip.setPaddingRelative(dp(4), 0, dp(2), 0);
         langChip.setMinWidth(dp(40)); // (as wide as the row's other buttons, for the finger)
@@ -669,7 +669,7 @@ final class Bubble implements ChatHub.Listener {
         LinearLayout.LayoutParams mcp = new LinearLayout.LayoutParams(dp(46), dp(46)); // a little bigger than Send
         mcp.setMarginEnd(dp(4));
         inputRow.addView(mic, mcp);
-        mic.setBackground(ManualMic.idleCircle()); // idle look; micIdle() needs the current chat, which isn't loaded yet
+        mic.setBackground(ManualMic.idleCircle(svc)); // idle look; micIdle() needs the current chat, which isn't loaded yet
         mic.setImageTintList(android.content.res.ColorStateList.valueOf(ManualMic.symbol()));
         final ImageButton send = new ImageButton(svc);
         send.setImageResource(R.drawable.ms_arrow_upward);
@@ -1215,7 +1215,7 @@ final class Bubble implements ChatHub.Listener {
         if (manualMic.active()) manualMic.reshow();
         pill.setTextColor(Ui.TEXT);
         pill.setTypeface(Ui.sans(svc, 500));
-        pill.setBackground(rounded(Ui.BG, 18, Ui.ACCENT, 1));
+        pill.setBackground(Glass.sheet(svc, 20));
         thumb.restyle();
         renderedFor = null;
         if (showingList) renderSessionList();
@@ -1309,7 +1309,7 @@ final class Bubble implements ChatHub.Listener {
     private ImageView dismissCircle;
     private boolean overTarget;
 
-    // Full-screen, untouchable layer behind the target and bubble for the Tesla-coil effect.
+    // Full-screen, untouchable layer behind the target and bubble, for the liquid that joins them.
     private ArcView arcs;
 
     private void createArcs() {
@@ -1332,7 +1332,7 @@ final class Bubble implements ChatHub.Listener {
         arcs.update(lp.x + faceOffX, lp.y + lpToScreenY + faceOffY, t[0], t[1], overTarget);
     }
 
-    /** Let the arcs die down, then hide the layer. */
+    /** Let the liquid settle, then hide the layer. */
     private void endArcs(boolean explode) {
         if (arcs == null) return;
         if (explode) arcs.explode();
@@ -1346,15 +1346,10 @@ final class Bubble implements ChatHub.Listener {
         }, 300);
     }
 
-    /** The dismiss target drawn as an electrode: dark core and cyan rim; white-blue when Buddy is on it. */
-    private GradientDrawable electrode(boolean hot) {
-        GradientDrawable d = new GradientDrawable();
+    /** The dismiss target: a lens of glass; in the accent when Buddy is on it. */
+    private GradientDrawable lens(boolean hot) {
+        Glass d = hot ? Glass.of(svc, Glass.TINT, Ui.ACCENT, 0) : Glass.sheet(svc, 0);
         d.setShape(GradientDrawable.OVAL);
-        d.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        d.setGradientRadius(dp(hot ? 34 : 32));
-        d.setColors(hot ? new int[]{0xFFFFFFFF, 0xFFBDF4FF, 0xFF4F8BFF}
-                : new int[]{0xFF0B1424, 0xFF13284A, 0xFF2F7DD1});
-        d.setStroke(dp(hot ? 2 : 1), hot ? 0xFFE8FBFF : 0xCC7DF9FF);
         return d;
     }
 
@@ -1363,7 +1358,7 @@ final class Bubble implements ChatHub.Listener {
         dismissCircle = new ImageView(svc);
         dismissCircle.setImageResource(R.drawable.ic_dismiss);
         dismissCircle.setScaleType(ImageView.ScaleType.CENTER);
-        dismissCircle.setBackground(electrode(false));
+        dismissCircle.setBackground(lens(false));
         dismissCircle.setElevation(dp(4));
         dismissWindow.addView(dismissCircle, new FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER));
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(dp(110), dp(110),
@@ -1386,8 +1381,8 @@ final class Bubble implements ChatHub.Listener {
             dismissWindow.setAlpha(0f);
             dismissWindow.setVisibility(View.VISIBLE);
             dismissWindow.animate().alpha(1f).setDuration(120).start();
-            dismissCircle.setBackground(electrode(false));
-            dismissCircle.setColorFilter(0xFFFFFFFF);
+            dismissCircle.setBackground(lens(false));
+            dismissCircle.setColorFilter(Ui.TEXT);
             dismissCircle.setTranslationY(dp(70));
             dismissCircle.setScaleX(0.6f);
             dismissCircle.setScaleY(0.6f);
@@ -1422,8 +1417,8 @@ final class Bubble implements ChatHub.Listener {
             overTarget = over;
             dismissCircle.animate().scaleX(over ? 1.28f : 1f).scaleY(over ? 1.28f : 1f)
                     .setInterpolator(new OvershootInterpolator(3f)).setDuration(220).start();
-            dismissCircle.setBackground(electrode(over));
-            dismissCircle.setColorFilter(over ? 0xFF16305C : 0xFFFFFFFF); // dark ✕ on white-blue, light ✕ on the electrode
+            dismissCircle.setBackground(lens(over));
+            dismissCircle.setColorFilter(over ? Ui.ON_ACCENT : Ui.TEXT);
             showFace(over ? R.drawable.bubble_face_brace : R.drawable.bubble_face_fired);
             if (over) vibrate(15);
         }
@@ -2257,7 +2252,7 @@ final class Bubble implements ChatHub.Listener {
     private void micIdle() {
         if (voiceBar != null) showVoiceBar(false);
         paintLang();
-        mic.setBackground(ManualMic.idleCircle()); // A circle as big as Send's, the theme's colour
+        mic.setBackground(ManualMic.idleCircle(svc)); // A circle as big as Send's, the theme's colour
         mic.setImageTintList(android.content.res.ColorStateList.valueOf(ManualMic.symbol()));
         input.setHint(changing ? svc.getString(R.string.card_change_hint)
                 : svc.getString(R.string.bubble_input_hint, sessions.current.brainName()));
@@ -2394,7 +2389,7 @@ final class Bubble implements ChatHub.Listener {
             t.setOrientation(LinearLayout.VERTICAL);
             t.setPaddingRelative(dp(14), 0, 0, 0);
             t.addView(Ui.title(svc, o[1], 15));
-            t.addView(Ui.single(Ui.monoText(svc, Models.detail(ses.backend, o[0], Models.defaultHint(ses)), 12, Ui.MUTED)));
+            t.addView(Ui.single(Ui.text(svc, Models.detail(ses.backend, o[0], Models.defaultHint(ses)), 12, Ui.MUTED)));
             r.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             r.setOnClickListener(v -> {
                 if (auto || !o[0].equals(ses.model)) hub.setModel(ses, o[0]); // (picked by hand: Auto is off)
@@ -2508,7 +2503,7 @@ final class Bubble implements ChatHub.Listener {
             cp.setMarginStart(dp(8));
             first.addView(clock, cp);
         }
-        TextView time = Ui.monoText(svc, MainActivity.ago(ses.updated), 12, Ui.MUTED);
+        TextView time = Ui.text(svc, MainActivity.ago(ses.updated), 12, Ui.MUTED);
         time.setPaddingRelative(dp(8), 0, 0, 0);
         first.addView(time);
         if (ses.unread) {
@@ -2517,10 +2512,10 @@ final class Bubble implements ChatHub.Listener {
             first.addView(d);
         }
         col.addView(first);
-        col.addView(Ui.single(Ui.monoText(svc, Account.cliOf(ses.backend) + " · "
+        col.addView(Ui.single(Ui.text(svc, Account.cliOf(ses.backend) + " · "
                 + Models.shownModel(ses).toLowerCase(Ui.locale(svc)), 12, Ui.MUTED)));
         if (ses.running) {
-            TextView st = Ui.single(Ui.monoText(svc, ses.status.isEmpty() ? svc.getString(R.string.bubble_chat_row_working) : ses.status, 12, Ui.ACCENT_TEXT));
+            TextView st = Ui.single(Ui.text(svc, ses.status.isEmpty() ? svc.getString(R.string.bubble_chat_row_working) : ses.status, 12, Ui.ACCENT_TEXT));
             st.setPaddingRelative(0, dp(4), 0, dp(6));
             col.addView(st);
             col.addView(Ui.thinBar(svc));
@@ -2620,7 +2615,7 @@ final class Bubble implements ChatHub.Listener {
             tr.setGravity(Gravity.CENTER_VERTICAL);
             tr.addView(Ui.title(svc, acc.name(), 15));
             if (acc.agent.equals(def)) {
-                TextView tag = Ui.monoText(svc, svc.getString(R.string.bubble_agent_default), 11, Ui.ACCENT_TEXT);
+                TextView tag = Ui.text(svc, svc.getString(R.string.bubble_agent_default), 11, Ui.ACCENT_TEXT);
                 tag.setPaddingRelative(dp(6), dp(1), dp(6), dp(1));
                 tag.setBackground(rounded(Ui.ACCENT_SOFT, 6, 0, 0));
                 LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -3488,7 +3483,7 @@ final class Bubble implements ChatHub.Listener {
         ring.setCalm(background);
         // in control: a solid accent pill, so it's clear not to touch the phone
         pill.setTextColor(controlling ? Ui.ON_ACCENT : Ui.TEXT);
-        pill.setBackground(rounded(controlling ? Ui.ACCENT : Ui.BG, 18, Ui.ACCENT, 1));
+        pill.setBackground(controlling ? rounded(Ui.ACCENT, 20, 0, 0) : Glass.sheet(svc, 20));
         badge.setVisibility(!expanded && hub.anyUnread() ? View.VISIBLE : View.GONE);
         updateThumb();
         setWorking(!paused && (running || controlling || browsing));
@@ -4095,7 +4090,7 @@ final class Bubble implements ChatHub.Listener {
             case USER: {
                 TextView tv = Ui.text(svc, text, 15, Ui.TEXT);
                 tv.setText(Ui.markdown(text, this::collapse)); // the user's own Markdown, as in the app's chat
-                tv.setBackground(Ui.corners(svc, Ui.USER, 20, 20, 6, 20));
+                tv.setBackground(Ui.corners(svc, Ui.USER, 22, 22, 8, 22));
                 tv.setPaddingRelative(dp(14), dp(10), dp(14), dp(10));
                 Ui.linkifyForService(tv, this::collapse);
                 MathRender.track(tv); // and formulas (issue #110)
@@ -4343,7 +4338,7 @@ final class Bubble implements ChatHub.Listener {
             r.setPaddingRelative(0, dp(3), 0, dp(3));
             FrameLayout m = new FrameLayout(svc);
             r.addView(m, new LinearLayout.LayoutParams(dp(16), dp(16)));
-            TextView t = Ui.monoText(svc, "", 12, Ui.MUTED);
+            TextView t = Ui.text(svc, "", 12, Ui.MUTED);
             android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(name);
             sb.setSpan(new android.text.style.ForegroundColorSpan(Ui.TEXT), 0, name.length(), 0);
             sb.append(arg);
@@ -4520,8 +4515,7 @@ final class Bubble implements ChatHub.Listener {
     }
 
     private GradientDrawable rounded(int fill, int radiusDp, int stroke, int strokeDp) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(fill);
+        Glass d = Glass.of(svc, fill);
         d.setCornerRadius(dp(radiusDp));
         if (strokeDp > 0) d.setStroke(dp(strokeDp), stroke);
         return d;

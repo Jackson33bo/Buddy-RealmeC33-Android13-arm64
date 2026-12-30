@@ -70,7 +70,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         String last = Prefs.connectionTab(this);
         tab = known(asked) ? asked : known(last) ? last : FREE;
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -95,7 +95,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // sign-ins and keys: the user's own

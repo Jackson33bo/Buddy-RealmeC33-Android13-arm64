@@ -109,7 +109,7 @@ final class Ui {
 
     /** The quiet "free · limited" tag beside an agent's name in the pickers (Account.freeTier). */
     static TextView freeTag(Context c) {
-        TextView tag = monoText(c, c.getString(R.string.agent_tag_free), 11, MUTED);
+        TextView tag = text(c, c.getString(R.string.agent_tag_free), 11, MUTED);
         tag.setPaddingRelative(dp(c, 6), dp(c, 1), dp(c, 6), dp(c, 1));
         tag.setBackground(rounded(c, CARD2, 6));
         return tag;
@@ -122,8 +122,7 @@ final class Ui {
     }
 
     static GradientDrawable rounded(Context c, int color, int radiusDp) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+        Glass d = Glass.of(c, color);
         d.setCornerRadius(dp(c, radiusDp));
         return d;
     }
@@ -164,10 +163,16 @@ final class Ui {
 
     /** Per-corner radii in dp: top-left, top-right, bottom-right, bottom-left. */
     static GradientDrawable corners(Context c, int color, int tl, int tr, int br, int bl) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
+        Glass d = Glass.of(c, color);
         float a = dp(c, tl), b = dp(c, tr), e = dp(c, br), f = dp(c, bl);
         d.setCornerRadii(new float[]{a, a, b, b, e, e, f, f});
+        return d;
+    }
+
+    /** A round button's glass. */
+    static GradientDrawable round(Context c, int color) {
+        Glass d = Glass.of(c, color);
+        d.setShape(GradientDrawable.OVAL);
         return d;
     }
 
@@ -213,7 +218,10 @@ final class Ui {
         b.setImageTintList(ColorStateList.valueOf(tint));
         b.setContentDescription(description);
         b.setScaleType(ImageView.ScaleType.CENTER);
-        b.setBackgroundResource(ripple(c, true));
+        if (icon == R.drawable.ms_arrow_back) { // the way back is the same drop of glass on every screen
+            b.setBackground(new android.graphics.drawable.InsetDrawable(round(c, CARD), dp(c, 3)));
+            b.setForeground(c.getDrawable(ripple(c, true)));
+        } else b.setBackgroundResource(ripple(c, true));
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 48), dp(c, 48)));
         return b;
     }
@@ -279,14 +287,15 @@ final class Ui {
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setStateListAnimator(null);
-        b.setBackground(rounded(c, primary ? ACCENT : CARD2, 14));
+        b.setBackground(rounded(c, primary ? ACCENT : CARD2, 22));
+        Glass.press(b);
         return b;
     }
 
     static Button outlinedButton(Context c, String label, int color) {
         Button b = button(c, label, false);
         b.setTextColor(color);
-        b.setBackground(outlined(c, 0x00000000, 14, Theme.withAlpha(color, 0x80), 1));
+        b.setBackground(outlined(c, 0x00000000, 22, Theme.withAlpha(color, 0x80), 1));
         return b;
     }
 
@@ -340,13 +349,8 @@ final class Ui {
      */
     static LinearLayout group(Context c) {
         LinearLayout g = column(c);
-        if (Hud.on(c)) {
-            g.setBackground(Hud.panel(c, 16, false));
-            g.setPadding(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3)); // inside the glowing edge
-        } else {
-            g.setBackground(rounded(c, CARD, 20));
-            g.setClipToOutline(true);
-        }
+        g.setBackground(rounded(c, CARD, 24));
+        g.setClipToOutline(true);
         return g;
     }
 
@@ -397,7 +401,7 @@ final class Ui {
                 13, agentColor(backend));
         t.setTypeface(sans(c, 700));
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Hud.on(c) ? Hud.ring(c, ACCENT) : rounded(c, Theme.withAlpha(agentColor(backend), 0x29), 14));
+        t.setBackground(rounded(c, Theme.withAlpha(agentColor(backend), 0x29), 14));
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40)));
         return t;
     }
@@ -421,7 +425,7 @@ final class Ui {
         LinearLayout l = row(c);
         l.setPaddingRelative(dp(c, 10), dp(c, 4), dp(c, 6), dp(c, 4));
         l.setBackground(rounded(c, CARD, 14));
-        TextView t = single(monoText(c, s, 12, TEXT2));
+        TextView t = single(text(c, s, 12, TEXT2));
         l.addView(t, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1)); // a chip short of room shortens its text, not the icon
         ImageView i = icon(c, R.drawable.ms_expand_more, MUTED, 16);
@@ -434,7 +438,7 @@ final class Ui {
         LinearLayout l = row(c);
         l.setPaddingRelative(dp(c, 6), dp(c, 3), dp(c, 8), dp(c, 3));
         l.addView(icon(c, R.drawable.ms_terminal, MUTED, 14));
-        TextView t = single(monoText(c, c.getString(R.string.chat_linux_tools), 12, MUTED));
+        TextView t = single(text(c, c.getString(R.string.chat_linux_tools), 12, MUTED));
         t.setPaddingRelative(dp(c, 4), 0, 0, 0);
         l.addView(t);
         return l;
@@ -481,8 +485,7 @@ final class Ui {
         t.setTextColor(color);
         t.setTypeface(sans(c, own ? 600 : 400));
         ((ImageView) line.getChildAt(2)).setImageTintList(ColorStateList.valueOf(color));
-        if (Hud.on(c)) line.setBackground(Hud.panel(c, 8, own));
-        else line.setBackgroundColor(own ? ACCENT_SOFT : 0x00000000);
+        line.setBackgroundColor(own ? ACCENT_SOFT : 0x00000000);
     }
 
     /** A red note with a warning icon (what could go wrong with a setting). */
@@ -592,23 +595,12 @@ final class Ui {
             texts.addView(s);
         }
         r.addView(texts, weight1());
-        final FrameLayout track = new FrameLayout(c);
-        final View knob = new View(c);
         final boolean[] state = {on};
-        Runnable paint = () -> {
-            track.setBackground(rounded(c, state[0] ? ACCENT : CARD2, 14));
-            knob.setBackground(oval(state[0] ? ON_ACCENT : MUTED));
-            FrameLayout.LayoutParams kp = new FrameLayout.LayoutParams(dp(c, 20), dp(c, 20),
-                    Gravity.CENTER_VERTICAL | (state[0] ? Gravity.END : Gravity.START));
-            kp.leftMargin = kp.rightMargin = dp(c, 4);
-            knob.setLayoutParams(kp);
-        };
-        track.addView(knob);
-        paint.run();
-        r.addView(track, new LinearLayout.LayoutParams(dp(c, 48), dp(c, 28)));
+        final Glass.Switch track = new Glass.Switch(c, on);
+        r.addView(track, new LinearLayout.LayoutParams(dp(c, 52), dp(c, 30)));
         r.setOnClickListener(v -> {
             state[0] = !state[0];
-            paint.run();
+            track.set(state[0]);
             l.onToggle(state[0]);
         });
         return r;
@@ -666,9 +658,11 @@ final class Ui {
 
     /** A small one-line segmented control (fits next to an app name). */
     static LinearLayout compact(android.content.Context c, String[][] options, String selected, Pick l) {
-        LinearLayout box = row(c);
-        box.setPaddingRelative(dp(c, 2), dp(c, 2), dp(c, 2), dp(c, 2));
-        box.setBackground(rounded(c, CARD, 10));
+        Glass.DropRow box = new Glass.DropRow(c, 13);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPaddingRelative(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
+        box.setBackground(rounded(c, BG, 16));
+        glide(box, options, selected);
         for (String[] o : options) {
             boolean on = o[0].equals(selected);
             TextView t = text(c, o[1], 12, on ? TEXT : MUTED);
@@ -676,10 +670,11 @@ final class Ui {
             t.setTypeface(sans(c, on ? 600 : 500));
             t.setGravity(Gravity.CENTER);
             t.setPaddingRelative(dp(c, 9), dp(c, 6), dp(c, 9), dp(c, 6));
-            if (on) t.setBackground(rounded(c, CARD2, 8));
-            else t.setBackgroundResource(ripple(c, false));
+            if (!on) t.setBackgroundResource(ripple(c, true));
             t.setOnClickListener(v -> {
-                if (!on) l.onPick(o[0]);
+                if (on) return;
+                leaving(options, selected);
+                l.onPick(o[0]);
             });
             box.addView(t);
         }
@@ -688,6 +683,34 @@ final class Ui {
 
     interface Pick {
         void onPick(String value);
+    }
+
+    /** The choice just left, so the control drawn in its place lets the drop run from there (a pick redraws the screen). */
+    private static String leftIn = "";
+    private static int leftAt = -1;
+    private static long leftWhen;
+
+    private static String choices(String[][] options) {
+        StringBuilder b = new StringBuilder();
+        for (String[] o : options) b.append(o[0]).append('|');
+        return b.toString();
+    }
+
+    private static int indexOf(String[][] options, String value) {
+        for (int i = 0; i < options.length; i++) if (options[i][0].equals(value)) return i;
+        return -1;
+    }
+
+    private static void leaving(String[][] options, String selected) {
+        leftIn = choices(options);
+        leftAt = indexOf(options, selected);
+        leftWhen = android.os.SystemClock.uptimeMillis();
+    }
+
+    private static void glide(Glass.DropRow box, String[][] options, String selected) {
+        boolean moved = android.os.SystemClock.uptimeMillis() - leftWhen < 600 && leftIn.equals(choices(options));
+        box.choose(indexOf(options, selected), moved ? leftAt : -1);
+        if (moved) leftAt = -1; // (a second redraw doesn't run it again)
     }
 
     /** Segmented control: options are {value, label}. */
@@ -701,9 +724,11 @@ final class Ui {
      */
     static LinearLayout segmented(Context c, String[][] options, String selected, boolean monoLabels, Pick l,
                                   java.util.Set<String> disabled, Pick whyNot) {
-        LinearLayout box = row(c);
+        Glass.DropRow box = new Glass.DropRow(c, 17);
+        box.setGravity(Gravity.CENTER_VERTICAL);
         box.setPaddingRelative(dp(c, 3), dp(c, 3), dp(c, 3), dp(c, 3));
-        box.setBackground(rounded(c, BG, 14));
+        box.setBackground(rounded(c, BG, 20));
+        glide(box, options, selected);
         for (String[] o : options) {
             boolean on = o[0].equals(selected);
             TextView t = text(c, o[1], 14, on ? TEXT : MUTED);
@@ -714,14 +739,16 @@ final class Ui {
             // one line; a label too long for its segment (often a translation) shrinks instead of wrapping
             t.setMaxLines(1);
             t.setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
-            if (on) t.setBackground(rounded(c, CARD2, 11));
-            else t.setBackgroundResource(ripple(c, false));
+            if (!on) t.setBackgroundResource(ripple(c, true));
             boolean off = !on && disabled != null && disabled.contains(o[0]);
             if (off) t.setAlpha(0.38f);
             t.setOnClickListener(v -> {
                 if (off) {
                     if (whyNot != null) whyNot.onPick(o[0]);
-                } else if (!on) l.onPick(o[0]);
+                } else if (!on) {
+                    leaving(options, selected);
+                    l.onPick(o[0]);
+                }
             });
             box.addView(t, weight1());
         }
@@ -828,7 +855,7 @@ final class Ui {
             t.setPaddingRelative(dp(a, 12), 0, dp(a, 8), 0);
             t.addView(title(a, Account.nameOf(agent), 15));
             String now = Models.agentDefault(agent);
-            t.addView(single(monoText(a, now.isEmpty() ? a.getString(R.string.api_keys_own_default) : Models.label(agent, now), 12, MUTED)));
+            t.addView(single(text(a, now.isEmpty() ? a.getString(R.string.api_keys_own_default) : Models.label(agent, now), 12, MUTED)));
             r.addView(t, weight1());
             r.addView(icon(a, R.drawable.ms_chevron_right, MUTED, 22));
             r.setOnClickListener(v -> {
@@ -1003,7 +1030,7 @@ final class Ui {
             LinearLayout t = column(a);
             t.setPaddingRelative(dp(a, 14), 0, 0, 0);
             t.addView(title(a, o[1], 15));
-            t.addView(single(monoText(a, Models.detail(backend, o[0], defaultHint), 12, MUTED)));
+            t.addView(single(text(a, Models.detail(backend, o[0], defaultHint), 12, MUTED)));
             r.addView(t, weight1());
             r.setOnClickListener(v -> {
                 d[0].dismiss();
@@ -1826,7 +1853,10 @@ final class Ui {
         SheetBox box = new SheetBox(a);
         box.dialog = d;
         box.setPaddingRelative(dp(a, 20), dp(a, 10), dp(a, 20), dp(a, 32));
-        box.setBackground(corners(a, CARD, 28, 28, 0, 0));
+        Glass sheet = Glass.sheet(a, 0);
+        float top = dp(a, 32);
+        sheet.setCornerRadii(new float[]{top, top, top, top, 0, 0, 0, 0});
+        box.setBackground(sheet);
         View handle = new View(a);
         handle.setBackground(rounded(a, OUTLINE, 2));
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(a, 32), dp(a, 4));
@@ -2032,15 +2062,19 @@ final class Ui {
 
     // ---------------------------------------------------------------- bottom nav
 
+    /** The nav item of the last screen that drew the bar; -1 before the first. */
+    private static int navAt = -1;
+
     static final int NAV_CHATS = 0, NAV_SESSIONS = 1, NAV_SETTINGS = 2;
 
     /** Chats · Sessions · Settings as a floating pill; the active item is a filled capsule with its label. */
     static LinearLayout bottomNav(Activity a, int active, int sessionsBadge) {
-        LinearLayout bar = row(a);
+        Glass.DropRow bar = new Glass.DropRow(a, 27);
         bar.setGravity(Gravity.CENTER);
-        bar.setPaddingRelative(dp(a, 6), dp(a, 6), dp(a, 6), dp(a, 6));
-        bar.setBackground(Hud.on(a) ? Hud.panel(a, 30, false) : DARK ? rounded(a, NAV, 34) : outlined(a, NAV, 34, LINE, 1));
-        bar.setElevation(dp(a, DARK ? 8 : 4));
+        bar.setPaddingRelative(dp(a, 5), dp(a, 5), dp(a, 5), dp(a, 5));
+        bar.setBackground(rounded(a, NAV, 32));
+        bar.choose(active, navAt); // (the drop runs from the screen left)
+        navAt = active;
         Object[][] items = {
                 {R.drawable.ms_chat_bubble, a.getString(R.string.ui_nav_chats), MainActivity.class},
                 {R.drawable.ms_terminal, a.getString(R.string.ui_nav_sessions), MonitorActivity.class},
@@ -2052,9 +2086,8 @@ final class Ui {
             LinearLayout it = row(a);
             it.setGravity(Gravity.CENTER);
             it.setPaddingRelative(dp(a, 2), 0, dp(a, 2), 0);
-            it.setMinimumHeight(dp(a, 56));
-            if (on) it.setBackground(Hud.on(a) ? Hud.panel(a, 24, true) : rounded(a, Theme.withAlpha(ACCENT, 0x29), 28));
-            else it.setBackgroundResource(ripple(a, true));
+            it.setMinimumHeight(dp(a, 54));
+            if (!on) it.setBackgroundResource(ripple(a, true));
             FrameLayout iconBox = new FrameLayout(a);
             iconBox.addView(icon(a, (Integer) items[i][0], on ? TEXT : MUTED, 20),
                     new FrameLayout.LayoutParams(dp(a, 20), dp(a, 20), Gravity.CENTER));
@@ -2084,12 +2117,12 @@ final class Ui {
                 a.overridePendingTransition(0, 0);
                 if (!(a instanceof MainActivity)) a.finish();
             });
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(a, 56), 1);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(0, dp(a, 54), 1);
             if (i > 0) ip.setMarginStart(dp(a, 4));
             bar.addView(it, ip);
         }
         LinearLayout wrap = column(a);
-        Hud.page(wrap);
+        Glass.page(wrap);
         wrap.setPaddingRelative(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 14));
         wrap.setClipToPadding(false);
         wrap.addView(bar, full());

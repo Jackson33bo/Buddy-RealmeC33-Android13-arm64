@@ -1377,11 +1377,8 @@ final class ManualMic {
     }
 
     /** The idle mic: a circle the size of Send's, in the theme's colour. */
-    static android.graphics.drawable.Drawable idleCircle() {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        d.setColor(Ui.ACCENT); // (the theme's colour, the mic on it as on Send)
-        return d;
+    static android.graphics.drawable.Drawable idleCircle(android.content.Context c) {
+        return Ui.round(c, Ui.ACCENT); // (the theme's colour, the mic on it as on Send)
     }
 
     /**

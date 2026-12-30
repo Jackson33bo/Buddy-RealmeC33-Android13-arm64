@@ -25,7 +25,7 @@ public class SchedulesActivity extends Screen implements ChatHub.Listener {
         super.onCreate(state);
         hub = ChatHub.get(this);
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -43,7 +43,7 @@ public class SchedulesActivity extends Screen implements ChatHub.Listener {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // only the user runs, pauses or cancels them

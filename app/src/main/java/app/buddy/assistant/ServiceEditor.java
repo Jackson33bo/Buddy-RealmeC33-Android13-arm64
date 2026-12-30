@@ -263,7 +263,7 @@ final class ServiceEditor {
                 LinearLayout t = column(a);
                 t.setPaddingRelative(dp(a, 8), 0, 0, 0);
                 t.addView(title(a, name, 15));
-                t.addView(single(monoText(a, Models.detail("opencode", Providers.ref(p, id), ""), 12, MUTED)));
+                t.addView(single(text(a, Models.detail("opencode", Providers.ref(p, id), ""), 12, MUTED)));
                 r.addView(t, weight1());
                 r.setOnClickListener(v -> {
                     if (!picked.remove(id)) picked.add(id);

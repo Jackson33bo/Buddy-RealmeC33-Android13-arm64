@@ -35,7 +35,7 @@ public class SignInActivity extends Screen implements Account.Listener {
         super.onCreate(state);
         acc = Account.of(getIntent().getStringExtra("agent"));
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         root.setFitsSystemWindows(true);
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));

@@ -300,7 +300,7 @@ final class OnPhonePanel {
             barP.topMargin = dp(a, 12);
             r.addView(bar, barP);
         }
-        TextView size = monoText(a, a.getString(R.string.onphone_size_license,
+        TextView size = text(a, a.getString(R.string.onphone_size_license,
                 Formatter.formatShortFileSize(a, m.size), m.license), 12, MUTED);
         size.setPaddingRelative(0, dp(a, 10), 0, 0);
         r.addView(size, full());

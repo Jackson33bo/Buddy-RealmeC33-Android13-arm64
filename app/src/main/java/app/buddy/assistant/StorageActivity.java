@@ -87,7 +87,7 @@ public class StorageActivity extends Screen {
         hub = ChatHub.get(this);
         live = this;
         LinearLayout root = column(this);
-        Hud.page(root);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -105,7 +105,7 @@ public class StorageActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        Hud.page(frame);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // only the user frees space
@@ -696,7 +696,7 @@ public class StorageActivity extends Screen {
         }
         r.addView(t, weight1());
         if (bytes >= 0) {
-            TextView b = monoText(c, size(c, bytes), 13, MUTED);
+            TextView b = text(c, size(c, bytes), 13, MUTED);
             b.setPaddingRelative(dp(c, 10), 0, 0, 0);
             r.addView(b);
         }

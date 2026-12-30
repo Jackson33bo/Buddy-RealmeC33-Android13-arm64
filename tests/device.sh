@@ -380,6 +380,8 @@ check $? "automation: app opened"
 adb shell dumpsys battery reset >/dev/null
 adb shell am start -W -n $PKG/.AutomationsActivity >/dev/null; sleep 3
 shot 8-automations
+adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+shot 10-home
 adb shell input keyevent KEYCODE_HOME; sleep 1
 
 
