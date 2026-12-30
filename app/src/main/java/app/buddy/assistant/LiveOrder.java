@@ -92,7 +92,7 @@ final class LiveOrder {
             return still < PAUSE || at >= n ? null : new LiveOrder(Kind.TYPE, String.join(" ", Arrays.copyOfRange(raw, at, n)), n);
         }
         int end = n;
-        for (int k = i + 2; k < n && end == n; k++) if (VERBS.contains(w[k])) end = k;
+        for (int k = i + 2; k < n && end == n; k++) if (begins(w, k)) end = k;
         // (a one-word order before another: "vuelve, abre…")
         if (end > i + 1 && i + 1 < n && VERBS.contains(w[i + 1]) && !OPENS.contains(verb) && !ENTERS.contains(verb)) end = i + 1;
         int last = end;
@@ -121,6 +121,14 @@ final class LiveOrder {
         // a task for the model: all of it, as it was said
         return still < END ? null : new LiveOrder(Kind.MODEL, String.join(" ", Arrays.copyOfRange(raw, i, n)), n);
     }
+
+    /** "atrás" and "go back" have no verb of their own to tell them from the name before ("entra en Ana, atrás"). */
+    private static boolean begins(String[] w, int k) {
+        return VERBS.contains(w[k]) || w[k].equals("atras") && !BEFORE_BACK.contains(w[k - 1])
+                || w[k].equals("go") && k + 1 < w.length && w[k + 1].equals("back");
+    }
+
+    private static final Set<String> BEFORE_BACK = set("vuelve volver ve vete ir para hacia mas de");
 
     private static String join(String[] w, int from, int to) {
         StringBuilder b = new StringBuilder();

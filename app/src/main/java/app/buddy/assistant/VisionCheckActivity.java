@@ -100,7 +100,7 @@ public class VisionCheckActivity extends Activity {
                 android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
                 for (int i = 0; i < parts.length; i++) {
                     String so = String.join(" ", java.util.Arrays.copyOf(parts, i + 1));
-                    h.postDelayed(() -> vc[0].feed(so), 1000 + i * 1500L);
+                    h.postDelayed(() -> vc[0].feed(so), 1000 + i * (long) getIntent().getIntExtra("gap", 1500));
                 }
             } else if (talk != null) {
                 Ahead ahead = new Ahead(this, chat);

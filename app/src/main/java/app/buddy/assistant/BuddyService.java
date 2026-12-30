@@ -304,7 +304,13 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     public void onAccessibilityEvent(AccessibilityEvent event) {
         // Buddy's own bubble and cursor moving isn't the app answering
         CharSequence from = event.getPackageName();
-        if (from == null || !getPackageName().contentEquals(from)) ui.ping();
+        if (from == null || !getPackageName().contentEquals(from)) {
+            // (what these say needn't be found out by reading the whole screen again: see Tools.afterAction)
+            int what = event.getEventType();
+            if (from != null && (what == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || what == AccessibilityEvent.TYPE_VIEW_SCROLLED
+                    || what == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)) ui.changed();
+            else ui.ping();
+        }
         if (bubble == null) return;
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) { // only toasts; notifications aren't read here
@@ -890,6 +896,19 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     @Override
     public JSONObject callTool(String name, JSONObject args) throws Exception {
         return tools.call(name, args);
+    }
+
+    /** For VoiceControl: see Tools.quick, Tools.ready and Tools.acted. */
+    JSONObject quick(String name, JSONObject args) throws Exception {
+        return tools.quick(name, args);
+    }
+
+    int readyForNext() throws InterruptedException {
+        return tools.ready();
+    }
+
+    void acted(int window) {
+        tools.acted(window);
     }
 
     /** See Tools.tapHeard. */

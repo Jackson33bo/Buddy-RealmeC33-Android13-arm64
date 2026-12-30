@@ -731,7 +731,7 @@ final class Tools {
 
     private void appendScreen(String name, JSONObject r) {
         try {
-            if (!SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
+            if (QUICK.get() || !SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
             JSONArray parts = r.optJSONArray("content");
             JSONObject first = parts == null ? null : parts.optJSONObject(0);
             String said = first == null ? "" : first.optString("text");
@@ -1904,6 +1904,73 @@ final class Tools {
     }
 
     /** The visible node (in an app, not Buddy) whose text or description is q, or else contains it; null if none. */
+    // ---- orders said one after another (VoiceControl): each returns once it is done, and the next waits only for what
+    // it needs. Nobody reads the screen in between, so it isn't read, nor waited for, after each
+
+    private static final ThreadLocal<Boolean> QUICK = ThreadLocal.withInitial(() -> false);
+    /** For so long the window an order acted on may be about to give way to another. */
+    private static final long GIVES_WAY_MS = 700;
+    private volatile long actedAt;
+    /** That window; -1: it stays (a scroll), or the new one is there already (an app opened). */
+    private volatile int actedIn = -1;
+    private volatile long actedMark;
+    private volatile boolean justOpened;
+
+    JSONObject quick(String name, JSONObject args) throws Exception {
+        svc.watchUi();
+        boolean open = "open_app".equals(name);
+        int window = open ? -1 : ready();
+        if (!open && justOpened) { // (its splash has nothing to scroll or to type in)
+            for (long end = android.os.SystemClock.elapsedRealtime() + 1500; drawnScreen()
+                    && android.os.SystemClock.elapsedRealtime() < end; ) svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        if ("type_text".equals(name)) { // the field may still be on its way in
+            for (long end = android.os.SystemClock.elapsedRealtime() + 1500; findFocusedInput() == null
+                    && android.os.SystemClock.elapsedRealtime() < end; ) svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        QUICK.set(true);
+        try {
+            return call(name, args);
+        } finally {
+            QUICK.remove();
+            acted("tap".equals(name) ? window : -1);
+            justOpened = open;
+        }
+    }
+
+    /** An order was just carried out in this window, which may change for it (-1: it won't). */
+    void acted(int window) {
+        actedIn = window;
+        actedMark = svc.ui.mark();
+        actedAt = android.os.SystemClock.elapsedRealtime();
+        justOpened = false;
+    }
+
+    /**
+     * Waits for the order before to have had its effect, so that the next isn't done on the screen that is going: until
+     * another window is in front, or for GIVES_WAY_MS, and it is still. No wait when that was a while ago. The window in front.
+     */
+    int ready() throws InterruptedException {
+        long end = actedAt + GIVES_WAY_MS, left;
+        int front = frontWindow();
+        while (actedIn != -1 && front == actedIn && (left = end - android.os.SystemClock.elapsedRealtime()) > 0) {
+            svc.ui.awaitAfter(svc.ui.mark(), Math.min(60, left));
+            front = frontWindow();
+        }
+        left = actedAt + 200 - android.os.SystemClock.elapsedRealtime();
+        if (left > 0) svc.ui.awaitAfter(actedMark, left); // (a scroll's first move)
+        svc.ui.awaitStill(QUIET_MS, 600);
+        return front;
+    }
+
+    private int frontWindow() {
+        AccessibilityWindowInfo top = null;
+        for (AccessibilityWindowInfo w : windows()) {
+            if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && (top == null || w.getLayer() > top.getLayer())) top = w;
+        }
+        return top == null ? -1 : top.getId();
+    }
+
     /**
      * The user said what to tap (see VoiceControl): the one thing on the screen that says it, without regard to case or
      * accents; waited for a moment, as the order before may still be bringing it in. The tap itself is the tool's, with
@@ -1913,22 +1980,23 @@ final class Tools {
         DISPLAY.remove();
         USER_SCREEN.remove();
         svc.watchUi();
+        ready();
         Rect last = null;
-        for (long end = android.os.SystemClock.elapsedRealtime() + 2500; ; ) {
+        for (long end = android.os.SystemClock.elapsedRealtime() + (justOpened ? 4000 : 2500); ; ) {
             long mark = svc.ui.mark();
             AccessibilityNodeInfo n = heard(names);
             Rect r = n == null ? null : new Rect();
             if (n != null) n.getBoundsInScreen(r);
             if (r != null && !r.isEmpty() && r.equals(last)) { // (in the same place twice: not sliding in or out)
                 String label = Guard.buttonLabel(n);
-                JSONObject a = call("tap", new JSONObject().put("x", r.centerX()).put("y", r.centerY()));
+                JSONObject a = quick("tap", new JSONObject().put("x", r.centerX()).put("y", r.centerY()));
                 String said = Direct.words(a);
                 if (!said.startsWith("Tapped") && !said.startsWith("Clicked")) throw new VoiceControl.Refusal(said);
                 return svc.getString(R.string.local_tapped, label == null ? names.get(names.size() - 1) : clip(label));
             }
             last = r;
             if (android.os.SystemClock.elapsedRealtime() >= end || svc.controlRevoked() != null) return null;
-            if (r != null) Thread.sleep(80);
+            if (r != null) Thread.sleep(50);
             else svc.ui.awaitAfter(mark, 150);
         }
     }
@@ -2971,7 +3039,7 @@ final class Tools {
     private String beforeAction() {
         svc.takeToast(0);
         part("checks");
-        String print = screenPrint();
+        String print = QUICK.get() ? null : screenPrint();
         part("before");
         actionMark.set(svc.ui.mark());
         return print;
@@ -2996,15 +3064,17 @@ final class Tools {
         long end = android.os.SystemClock.elapsedRealtime() + waitMs;
         boolean changed = false;
         part("act");
+        if (QUICK.get()) return ""; // (the next order waits for what it needs: see ready)
         try {
             if (before == null) {
                 svc.ui.awaitSettled(actionMark.get(), 400, QUIET_MS, settleMs);
             } else {
                 // (its first sign, before walking the whole screen: on a slow phone that walk is most of the wait)
                 svc.ui.awaitAfter(actionMark.get(), 100);
+                boolean hidden = background(); // (the events don't say of which display they are)
                 while (svc.peekToast() == null) {
                     long mark = svc.ui.mark();
-                    if (!before.equals(screenPrint())) {
+                    if (!hidden && svc.ui.changedAfter(actionMark.get()) || !before.equals(screenPrint())) {
                         changed = true;
                         break;
                     }
@@ -3759,11 +3829,52 @@ final class Tools {
         p.moveTo(xy[0], xy[1]);
         p.lineTo(xy[2], xy[3]);
         String before = beforeAction();
-        boolean ok = gesture(p, 350);
+        AccessibilityNodeInfo list = background() || dir.equals("left") || dir.equals("right") ? null : listAt(n, cx, cy);
+        int move = list == null ? 0 : listMove(list, dir.equals("down"));
+        boolean ok = move != 0 && !svc.paused() && list.performAction(move);
+        if (ok) svc.followCursor(p.points, 200);
+        else ok = gesture(p, 350);
         if (!ok) return "Scroll was cancelled.";
         String after = afterAction(before, 900, 1200); // (quiet comes when the fling has stopped)
         return "Scrolled " + dir + "." + (after.isEmpty() ? " Call read_screen to see the new content."
                 : after.contains(NOTHING_CHANGED) ? " " + NOTHING_CHANGED + ": this is probably the end of the list, or that spot doesn't scroll." : after);
+    }
+
+    /** The list (up and down) at this place that can be told to move, with no finger to drag it; null: none. */
+    private AccessibilityNodeInfo listAt(AccessibilityNodeInfo aimed, int x, int y) {
+        if (aimed != null) return aimed.isScrollable() && upright(aimed) ? aimed : null;
+        AccessibilityNodeInfo found = null;
+        for (AccessibilityNodeInfo n = Guard.nodeAt(windows(), x, y); n != null; n = n.getParent()) {
+            if (n.isScrollable() && upright(n)) { // (the innermost, as a finger there would move)
+                found = n;
+                break;
+            }
+        }
+        return found;
+    }
+
+    /** Moves up and down for sure: it says so, or what is in it is one under the other. */
+    private static boolean upright(AccessibilityNodeInfo n) {
+        List<AccessibilityNodeInfo.AccessibilityAction> can = n.getActionList();
+        if (can.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN)
+                || can.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP)) return true;
+        Rect a = new Rect(), b = new Rect();
+        int count = n.getChildCount();
+        if (count < 2) return false;
+        AccessibilityNodeInfo first = n.getChild(0), last = n.getChild(count - 1);
+        if (first == null || last == null) return false;
+        first.getBoundsInScreen(a);
+        last.getBoundsInScreen(b);
+        return !a.isEmpty() && !b.isEmpty() && b.top >= a.bottom;
+    }
+
+    /** What moves it that way, or 0 (nothing, and the finger is tried): it is at its end, or doesn't say. */
+    private static int listMove(AccessibilityNodeInfo n, boolean down) {
+        List<AccessibilityNodeInfo.AccessibilityAction> can = n.getActionList();
+        AccessibilityNodeInfo.AccessibilityAction page = down ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+                : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP, step = down
+                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD;
+        return can.contains(page) ? page.getId() : can.contains(step) ? step.getId() : 0;
     }
 
     private String swipe(JSONObject a) throws Exception {
@@ -4128,6 +4239,7 @@ final class Tools {
             svc.ui.awaitAfter(mark, 150);
         }
         part("front");
+        if (QUICK.get()) return;
         Thread.sleep(Math.max(0, 200 - (android.os.SystemClock.elapsedRealtime() - start)));
         svc.ui.awaitQuiet(QUIET_MS, 600); // (content events come every 100 ms while a screen is still drawing)
         long shown = android.os.SystemClock.elapsedRealtime();

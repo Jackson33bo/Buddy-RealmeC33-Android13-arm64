@@ -354,6 +354,11 @@ final class VoiceControl {
             }
             default: {
                 final String[] out = {null};
+                LocalOrder.Kind k = LocalOrder.of(o.arg).kind;
+                boolean moves = k == LocalOrder.Kind.BACK || k == LocalOrder.Kind.HOME || k == LocalOrder.Kind.RECENTS
+                        || k == LocalOrder.Kind.NOTIFICATIONS || k == LocalOrder.Kind.QUICK_SETTINGS || k == LocalOrder.Kind.SCREENSHOT;
+                svc.watchUi();
+                int window = moves ? svc.readyForNext() : -1; // (Back is for the screen that is coming, not the one that goes)
                 final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
                 main.post(() -> {
                     try {
@@ -364,13 +369,14 @@ final class VoiceControl {
                     }
                 });
                 l.await(3, java.util.concurrent.TimeUnit.SECONDS);
+                if (moves) svc.acted(window);
                 return out[0];
             }
         }
     }
 
     private String call(String tool, JSONObject args) throws Exception {
-        return Direct.words(svc.callTool(tool, args));
+        return Direct.words(svc.quick(tool, args));
     }
 
     /** The tool's answer: done, refused (said as it is, never passed to the agent to try again), or not found here. */

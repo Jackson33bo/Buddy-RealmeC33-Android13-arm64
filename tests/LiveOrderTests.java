@@ -42,6 +42,8 @@ public final class LiveOrderTests {
         is("volume isn't scrolling", spoken("baja el volumen"), "LOCAL baja el volumen@1");
         is("back and home", spoken("vuelve atrás"), "LOCAL vuelve atras@1");
         is("back, then open", spoken("vuelve abre YouTube"), "LOCAL atras@-1; OPEN YouTube@1");
+        is("back with no verb", spoken("entra en Ana atrás baja"), "TAP ana@-1; LOCAL atras@0; SCROLL down@1");
+        is("go back", spoken("tap notifications go back scroll down"), "TAP notifications@-2; LOCAL go back@-1; SCROLL down@1");
         is("here: the model looks", spoken("entra aquí"), "MODEL entra aquí@3");
         is("a task for the model", spoken("manda un mensaje a Ana y dile que abra la puerta"), "MODEL manda un mensaje a Ana y dile que abra la puerta@3");
         is("open, then a task", spoken("abre WhatsApp y dile a Ana que llego tarde"), "OPEN WhatsApp@-5; MODEL dile a Ana que llego tarde@3");

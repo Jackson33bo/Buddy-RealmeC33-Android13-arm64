@@ -274,6 +274,21 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -q "voice control sends: that is all folks"
   check $? "what isn't one of those orders goes to the model"
   logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info control: /"
+  # said without a breath: each still waits for the screen the one before brings
+  adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 250 --es say x --es talk "'open Settings|tap network and internet|go back|tap notifications|go back|scroll down'" >/dev/null
+  await "BuddyEye.*check done" 60
+  [[ $(logs | grep -c "voice order [A-Z]* done") == 6 ]] && ! logs | grep -q "voice order.*not done here"
+  check $? "orders said in a rush are all done, in order"
+  adb shell dumpsys activity activities | grep -m1 -i "ResumedActivity" | sed "s/^/RESULT info rush: /"
+  logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info rush: /"
+  # a field found by its name, and text in it
+  adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap search settings|type battery'" >/dev/null
+  await "BuddyEye.*check done" 60
+  logs | grep -q "voice order TYPE done"
+  check $? "text said aloud is typed"
+  logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info typing: /"
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one

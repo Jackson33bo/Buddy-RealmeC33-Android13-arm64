@@ -144,6 +144,10 @@ cada cosa en cuanto la siguiente empieza o hay 0,35 s de pausa: abrir, entrar o 
 pausa), bajar, subir, atrás, inicio, volumen. Sin modelo, pero por las mismas herramientas, permisos y aprobaciones. Lo que no
 es una de esas órdenes, o no está en la pantalla, va al modelo. Acaba con "ya está", un toque o 8 s callado. Ajustes → Voz.
 
+Entre orden y orden no se relee la pantalla: la siguiente espera solo a que se vaya la ventana de la anterior (0,7 s como mucho)
+y a que esté quieta (`Tools.quick/ready`). Bajar y subir usa la orden propia de la lista si la tiene, y si no el dedo. Y tras una
+acción del modelo, un aviso claro de Android (otra ventana, la lista se movió, cambió un texto) vale sin releerlo todo.
+
 ## La respuesta se prepara mientras hablas
 `Ahead.java` + `Direct.prepare`: en cada pausa de 0,35 s el modelo recibe lo dicho hasta ahí (4 intentos como mucho). Su
 respuesta queda retenida: nada se enseña ni se hace hasta que el mensaje se envía y dice lo mismo; si no, se tira. La
