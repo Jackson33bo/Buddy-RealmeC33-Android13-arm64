@@ -152,9 +152,21 @@ public class VisionCheckActivity extends Activity {
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> moveTaskToBack(true), 1500);
             return;
         }
+        String gesture = getIntent().getStringExtra("hands"); // the hands tool with these arguments, on what is behind
         boolean asText = getIntent().getBooleanExtra("astext", false);
         new Thread(() -> {
             try {
+                if (gesture != null) {
+                    runOnUiThread(() -> moveTaskToBack(true));
+                    Thread.sleep(2000);
+                    try {
+                        logCall(svc, "hands", "hands", new org.json.JSONObject(gesture));
+                    } catch (Exception e) {
+                        Log.w("BuddyEye", "hands failed", e);
+                    }
+                    Log.i("BuddyEye", "check done");
+                    return;
+                }
                 if (asText) { // a part of the screen read as numbered text, then a tap by one of those numbers
                     runOnUiThread(() -> moveTaskToBack(true));
                     Thread.sleep(2000);

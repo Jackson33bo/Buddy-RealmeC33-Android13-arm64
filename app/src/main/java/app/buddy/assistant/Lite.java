@@ -33,9 +33,9 @@ final class Lite {
 
     /** {name, what it's for, its tools}; a tool in none of them goes with "advanced". */
     private static final String[][] GROUPS = {
-            {"screen", "more screen tools: long press, screenshot, scroll until some text shows or gather a long list, "
+            {"screen", "more screen tools: two fingers at once and drawing (zoom, resize, turn: maps, Canva and other design apps), long press, screenshot, scroll until some text shows or gather a long list, "
                     + "several steps in one call, saved routines, open a link, list the apps, point something out to the user",
-                    "long_press", "screenshot", "find", "collect", "do_steps", "routine", "wait", "open_url", "list_apps", "point_out",
+                    "hands", "long_press", "screenshot", "find", "collect", "do_steps", "routine", "wait", "open_url", "list_apps", "point_out",
                     "describe_screen", "watch_screen", "visual_find", "account_fill"},
             {"info", "the phone's status, its notifications (read them, reply to one), location, calendar events, "
                     + "recent calls and SMS (when the user allowed them), what's playing, the clipboard",

@@ -820,6 +820,7 @@
     <!-- Any other direction. %1$s = the direction as the agent wrote it, not translated. -->
     <string name="hub_tool_scroll">Desplazando: %1$s</string>
     <string name="hub_tool_swipe">Deslizando</string>
+    <string name="hub_tool_hands">Usando dos dedos</string>
     <!-- Pressing the phone's Back button. -->
     <string name="hub_tool_press_back">Presionando Atrás</string>
     <!-- Pressing the phone's Home button. -->

@@ -25,7 +25,7 @@ final class ToolSwitch {
 
     /** {group, its tools}, as the screen shows them; every tool Buddy has is in one. */
     static final String[][] GROUPS = {
-            {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "account_fill", "scroll", "swipe", "press",
+            {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "account_fill", "scroll", "swipe", "hands", "press",
                     "find", "collect", "do_steps", "routine", "wait", "wait_for", "point_out", "vision_scan", "mouse",
                     "describe_screen", "watch_screen", "visual_find"},
             {"apps", "open_app", "list_apps", "open_url", "share", "save_to_downloads", "save_project", "install_apk",

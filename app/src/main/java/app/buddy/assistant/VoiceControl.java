@@ -348,6 +348,13 @@ final class VoiceControl {
             case OPEN: return did(call("open_app", new JSONObject().put("app", o.arg)), "Opened", R.string.local_opened, o.arg);
             case TAP: return svc.tapHeard(LiveOrder.names(o.arg));
             case SCROLL: return did(call("scroll", new JSONObject().put("direction", o.arg)), "Scrolled", R.string.local_done, null);
+            case PINCH: { // around the user's pointer, when they have put it somewhere; else the middle of the screen
+                String[] w = o.arg.split(" ");
+                JSONObject a = new JSONObject().put("action", "pinch").put("scale", Double.parseDouble(w[0])).put("degrees", Integer.parseInt(w[1]));
+                BuddyMouse m = svc.mouse();
+                if (m != null && m.pointing()) a.put("x", m.x()).put("y", m.y());
+                return did(call("hands", a), "Moved", R.string.local_done, null);
+            }
             case TYPE: {
                 String text = typing ? " " + o.arg : Voice.spelled(svc, o.arg, "", false);
                 return did(call("type_text", new JSONObject().put("text", text).put("append", typing)), "Typed", R.string.local_typed, text.trim());

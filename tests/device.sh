@@ -333,6 +333,23 @@ if [[ -n ${TEST_EYE:-} ]]; then
   ! logs | grep -q "BuddyDrawn.*pressed Buy"
   check $? "and isn't pressed without it"
   logs | grep -E "BuddyDrawn|voice order|BuddyVoiceControl|BuddyPerf.*(looked|read a picture)|BuddyVision|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info drawn: /"
+  # two fingers at once: by voice, then as the model asks for them (turned while it grows; one holds while the other draws a curve)
+  adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|agranda|aleja|gira 30 grados'" >/dev/null
+  await "BuddyDrawn.*turned (29|30|31)$" 40
+  shot 12-hands
+  await "BuddyEye.*check done" 60
+  logs | grep -q "two fingers: size x1.6 turned 0" && logs | grep -q "two fingers: size x0.6 turned 0" && logs | grep -qE "two fingers: size x1.0 turned (29|30|31)$"
+  check $? "two fingers enlarge, reduce and turn by voice"
+  adb shell am start -n $PKG/.VisionCheckActivity --es hands "'{\"action\":\"pinch\",\"scale\":1.5,\"degrees\":-40}'" >/dev/null
+  await "BuddyDrawn.*turned -(39|40|41)$" 30; sleep 2
+  adb shell am start -n $PKG/.VisionCheckActivity --es hands "'{\"action\":\"strokes\",\"strokes\":[{\"points\":[150,300],\"ms\":2500},{\"points\":[200,1350,360,1250,520,1350],\"start_ms\":400,\"ms\":900}]}'" >/dev/null
+  sleep 4; await "hands: Moved" 20; sleep 5
+  logs | grep -qE "two fingers: size x1.5 turned -(39|40|41)$"
+  check $? "two fingers turn and enlarge at once"
+  [[ $(logs | grep -c "BuddyEye.*hands: Moved") -ge 2 ]] && logs | grep "BuddyDrawn.*two fingers" | tail -1 | grep -qv "turned -\(39\|40\|41\)$"
+  check $? "one finger holds while the other draws"
+  logs | grep -E "BuddyDrawn|voice order|BuddyEye.*(hands|voice control)" | cut -c1-200 | sed "s/^/RESULT info hands: /"
   adb shell am force-stop app.buddy.drawn
   sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
   kill $STAND_IN

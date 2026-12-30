@@ -566,6 +566,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         }
         if (panel != null) panel.remove();
         if (cursor != null) cursor.setPinned(false);
+        if (other != null) other.hide();
         BuddyVision.release();
         Florence.release();
         RemoteSession.stop();
@@ -847,6 +848,25 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (cursor == null || stroke.size() < 2) return;
         float[] a = stroke.get(0), b = stroke.get(stroke.size() - 1);
         cursor.follow(a[0], a[1], b[0], b[1], ms);
+    }
+
+    /** The other hand's pointer (white, to tell them apart): there only while two fingers work. */
+    private CursorOverlay other;
+    private final Runnable otherGoes = () -> {
+        if (other != null) other.hide();
+    };
+
+    void showHands(TwoHands.Finger[] f) {
+        if (cursor == null) return;
+        main.post(() -> {
+            main.removeCallbacks(otherGoes);
+            cursor.follow(f[0].points, f[0].at, f[0].ms);
+            if (f.length < 2) return;
+            if (other == null) other = new CursorOverlay(this, true);
+            other.setLocked(cursor.locked());
+            other.follow(f[1].points, f[1].at, f[1].ms);
+            main.postDelayed(otherGoes, Math.max(f[0].at + f[0].ms, f[1].at + f[1].ms) + 500);
+        });
     }
 
     void pulseCursor() {
@@ -1283,7 +1303,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     /** Tools that act on what the agent last read on the screen (element ids, points), so a stale read misleads them. */
     private static final java.util.Set<String> ON_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "do_steps", "collect", "find"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "do_steps", "collect", "find"));
 
     /** Short vibration to get the user's attention (e.g. "tap Update"). */
     void nudge() {

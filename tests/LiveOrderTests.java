@@ -46,6 +46,10 @@ public final class LiveOrderTests {
         is("go back", spoken("tap notifications go back scroll down"), "TAP notifications@-2; LOCAL go back@-1; SCROLL down@1");
         is("here: at the pointer", spoken("pulsa aquí"), "TAP aqui@1");
         is("this: the model looks", spoken("entra en este"), "MODEL entra en este@3");
+        is("two fingers", spoken("abre YouTube y agranda un poco gira a la izquierda aleja mucho"), "OPEN YouTube@-8; PINCH 1.2 0@-5; PINCH 1 -45@-1; PINCH 0.33 0@1");
+        is("turned by so much", spoken("gira 90 grados"), "PINCH 1 90@2");
+        is("larger, in other words", spoken("hazlo más grande"), "PINCH 1.6 0@1");
+        is("something named goes to the model", spoken("agranda el título"), "MODEL agranda el título@3");
         is("by its place", spoken("pulsa el segundo y luego baja"), "TAP el segundo@0; SCROLL down@1");
         is("by its colour", spoken("dale al botón rojo de abajo"), "TAP boton rojo de abajo@1");
         is("a task for the model", spoken("manda un mensaje a Ana y dile que abra la puerta"), "MODEL manda un mensaje a Ana y dile que abra la puerta@3");

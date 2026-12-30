@@ -3193,6 +3193,7 @@ final class ChatHub {
                 }
             }
             case "swipe": return BuddyApp.str(R.string.hub_tool_swipe);
+            case "hands": return BuddyApp.str(R.string.hub_tool_hands);
             case "press": {
                 String b = in.optString("button"); // as for scroll
                 switch (b) {

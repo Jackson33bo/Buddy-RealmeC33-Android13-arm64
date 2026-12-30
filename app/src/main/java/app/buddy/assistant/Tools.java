@@ -134,6 +134,30 @@ final class Tools {
                         .put("duration_ms", intProp("How long the drag takes, 50 to 3000 ms (default 300); slower is "
                                 + "more like dragging, faster like flinging")),
                 "x1", "y1", "x2", "y2"));
+        t.put(tool("hands",
+                "Two fingers on the screen at once, or one that draws. \"pinch\": make larger or smaller (scale: 2 is twice, 0.5 "
+                        + "half) and turn (degrees, clockwise; negative the other way) what is in the middle of the fingers: "
+                        + "zooming a map, a picture or a design's page; in design apps (Canva…) select a thing with a tap "
+                        + "first, then pinch on it to resize or turn it. \"pan\": move the page under two fingers by dx, dy. "
+                        + "\"strokes\": one or two fingers with a path each, for curves, drawing, or holding one place while "
+                        + "doing something at another. Where: element, or x and y (default: the middle of the screen). "
+                        + "Returns \"Moved\"; look at the screen to see how it came out.",
+                props().put("action", enumProp("pinch", "pan", "strokes"))
+                        .put("element", intProp("Element id from read_screen, for its middle"))
+                        .put("x", intProp("The middle, X in screen pixels")).put("y", intProp("The middle, Y"))
+                        .put("scale", new JSONObject().put("type", "number").put("description", "pinch: 0.07 to 16"))
+                        .put("degrees", new JSONObject().put("type", "number").put("description", "pinch: turn, clockwise"))
+                        .put("dx", intProp("pan: pixels to the right")).put("dy", intProp("pan: pixels down"))
+                        .put("strokes", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", 2)
+                                .put("items", new JSONObject().put("type", "object").put("properties", props()
+                                        .put("points", new JSONObject().put("type", "array").put("items", new JSONObject().put("type", "number"))
+                                                .put("description", "x, y, x, y… in screen pixels. Two or more points: a line, soft through three or "
+                                                        + "more. One point: the finger stays there"))
+                                        .put("start_ms", intProp("When this finger comes down (default 0)"))
+                                        .put("ms", intProp("How long it takes, 50 to 10000 (default by its length)"))
+                                        .put("straight", boolProp("Straight lines between the points instead of a curve")))
+                                        .put("required", new JSONArray().put("points")))),
+                "action"));
         t.put(tool("vision_scan",
                 "Find the texts, buttons and icons on the phone's screen with their coordinates, using on-phone OpenCV "
                         + "and Tesseract (no AI). Use it for games, canvas or other screens read_screen can't read. "
@@ -571,7 +595,7 @@ final class Tools {
     /** A tool call, plus anything the user added while the agent works (see ChatHub.takeNotes). */
     /** The actions "View steps" keeps (see StepLog). */
     private static final java.util.Set<String> STEPPED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect",
             "find", "take_photo", "set_alarm", "set_timer", "share", "save_to_downloads", "save_project", "add_calendar_event", "media",
             "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "routine",
             "add_automation",
@@ -727,7 +751,7 @@ final class Tools {
 
     /** Actions whose result brings the screen with it, so the model needn't be asked again only to look. */
     private static final java.util.Set<String> SHOWS_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps"));
 
     private void appendScreen(String name, JSONObject r) {
         try {
@@ -737,7 +761,7 @@ final class Tools {
             String said = first == null ? "" : first.optString("text");
             // only after something happened: not after a refusal, a pause or a block
             boolean happened = "do_steps".equals(name) ? said.matches("(?s).*Done [1-9]\\d* of \\d+ steps.*")
-                    : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Pressed|Opened).*");
+                    : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Moved|Pressed|Opened).*");
             if (!happened) return;
             if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
             USER_SCREEN.set(false);
@@ -916,7 +940,7 @@ final class Tools {
     private static final long QUEUE_WAIT_MS = 40_000;
     private final ActionQueue queue = new ActionQueue();
     private static final java.util.Set<String> QUEUED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect",
             "find", "routine", "account_fill"));
 
     /**
@@ -976,6 +1000,7 @@ final class Tools {
             case "account_fill": return text(accountFill(a));
             case "scroll": return text(scroll(a));
             case "swipe": return text(swipe(a));
+            case "hands": return text(hands(a));
             case "press": return text(press(a.getString("button")));
             case "open_app": return text(openApp(a.getString("app")));
             case "list_apps": return text(listApps());
@@ -1294,7 +1319,7 @@ final class Tools {
 
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url",
             "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back", "browser_account_fill", "account_fill"));
     /** Actions that go over a list or a page: doing them again and again is normal, not a loop. */
     private static final java.util.Set<String> REPEATS_OK = new java.util.HashSet<>(java.util.Arrays.asList(
@@ -1361,7 +1386,7 @@ final class Tools {
     private static final java.util.Map<String, Boolean> LAUNCHABLE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Set<String> SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
+            "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url",
             "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan", "watch_screen",
             "visual_find", "account_fill"));
 
@@ -1381,7 +1406,7 @@ final class Tools {
 
     /** Tools that act on the screen: the point_out marks go first, as the screen is about to change. */
     private static final java.util.Set<String> ACTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect", "find",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect", "find",
             "routine"));
 
     /** point_out's marks or ask's highlight: elements from the last read_screen, or points on the screen. */
@@ -3077,6 +3102,7 @@ final class Tools {
             case "type_text": return svc.getString(R.string.activity_typing);
             case "scroll": return svc.getString(R.string.activity_scrolling);
             case "swipe": return svc.getString(R.string.activity_swiping);
+            case "hands": return svc.getString(R.string.hub_tool_hands);
             case "open_app": {
                 String app = a.optString("app");
                 try { // a package name reads as the app's name
@@ -4082,6 +4108,103 @@ final class Tools {
             ok = gesture(p, d);
         }
         return ok ? "Swiped." + afterAction(before, 1000) : "Swipe was cancelled.";
+    }
+
+    /** Two fingers at once (see TwoHands), each through the checks a swipe or a tap gets. */
+    private String hands(JSONObject a) throws Exception {
+        if (background()) return "Not done: on the background screen there is only one finger. Use tap, swipe or scroll.";
+        Rect s = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        float density = svc.getResources().getDisplayMetrics().density;
+        AccessibilityNodeInfo n = node(a);
+        Rect r = new Rect(s);
+        if (n != null) n.getBoundsInScreen(r);
+        float x = n == null && a.has("x") ? a.getInt("x") : r.centerX(), y = n == null && a.has("y") ? a.getInt("y") : r.centerY();
+        List<TwoHands.Finger[]> all = new ArrayList<>();
+        String came = "";
+        switch (a.getString("action")) {
+            case "pinch": {
+                double scale = a.optDouble("scale", 1), degrees = a.optDouble("degrees", 0);
+                if (!(scale > 0) || Double.isNaN(degrees) || scale == 1 && degrees == 0)
+                    throw new IllegalArgumentException("pinch needs a scale above 0 (other than 1) or degrees");
+                all.addAll(TwoHands.pinch(x, y, scale, degrees, s.width(), s.height(), density));
+                double[] to = TwoHands.comesTo(all);
+                came = String.format(Locale.ROOT, " The fingers did %.2f times the size and %.0f degrees; the app may do less.", to[0], to[1]);
+                break;
+            }
+            case "pan": {
+                int dx = a.optInt("dx"), dy = a.optInt("dy");
+                if (dx == 0 && dy == 0) throw new IllegalArgumentException("pan needs dx or dy");
+                all.add(TwoHands.pan(x, y, dx, dy, s.width(), s.height(), density));
+                break;
+            }
+            case "strokes": {
+                JSONArray in = a.getJSONArray("strokes");
+                if (in.length() < 1 || in.length() > 2) throw new IllegalArgumentException("one or two strokes");
+                TwoHands.Finger[] f = new TwoHands.Finger[in.length()];
+                for (int i = 0; i < f.length; i++) {
+                    JSONObject o = in.getJSONObject(i);
+                    JSONArray p = o.getJSONArray("points");
+                    if (p.length() < 2 || p.length() % 2 != 0 || p.length() > 400) throw new IllegalArgumentException("points: x, y, x, y… (200 points at most)");
+                    List<float[]> pts = new ArrayList<>();
+                    for (int k = 0; k < p.length(); k += 2) {
+                        float px = (float) p.getDouble(k), py = (float) p.getDouble(k + 1);
+                        if (!(px >= 0 && px < s.width() && py >= 0 && py < s.height())) throw new IllegalArgumentException("a point is off the screen: " + px + ", " + py);
+                        pts.add(new float[]{px, py});
+                    }
+                    if (!o.optBoolean("straight")) pts = TwoHands.curve(pts, s.width(), s.height());
+                    long ms = o.has("ms") ? o.optLong("ms") : Math.round(200 + TwoHands.length(pts) / density * 1.5);
+                    f[i] = new TwoHands.Finger(pts, Math.max(0, Math.min(10_000, o.optLong("start_ms"))), Math.max(50, Math.min(10_000, ms)));
+                }
+                all.add(f);
+                break;
+            }
+            default: throw new IllegalArgumentException("action must be pinch, pan or strokes");
+        }
+        for (TwoHands.Finger[] f : all) {
+            for (TwoHands.Finger g : f) {
+                float[] p = g.points.get(0), q = g.points.get(g.points.size() - 1);
+                String blocked = guardStroke(null, Math.round(p[0]), Math.round(p[1]), Math.round(q[0]), Math.round(q[1]));
+                if (blocked != null) return blocked;
+                // a finger that ends on what it began on presses it, as a tap does: the same question first
+                AccessibilityNodeInfo on = Guard.nodeAt(windows(), Math.round(p[0]), Math.round(p[1]));
+                Rect b = new Rect();
+                if (on != null) on.getBoundsInScreen(b);
+                if (on != null && b.contains(Math.round(q[0]), Math.round(q[1])) && (blocked = guard(null, on)) != null) return blocked;
+            }
+        }
+        String before = beforeAction();
+        for (int i = 0; i < all.size(); i++) {
+            if (i > 0) Thread.sleep(120);
+            if (!fingers(all.get(i))) return i == 0 ? "Not done: the gesture was cancelled." : "Moved, but only " + i + " of " + all.size() + " times: then it was cancelled.";
+        }
+        return "Moved." + came + afterAction(before, 1000);
+    }
+
+    /** Both in one gesture: a second one would cut the first short. */
+    private boolean fingers(TwoHands.Finger[] f) throws InterruptedException {
+        List<float[]> points = new ArrayList<>();
+        GestureDescription.Builder b = new GestureDescription.Builder();
+        long all = 0;
+        for (TwoHands.Finger g : f) {
+            Path p = new Path();
+            for (int i = 0; i < g.points.size(); i++) {
+                float[] q = g.points.get(i);
+                if (i == 0) p.moveTo(q[0], q[1]);
+                else p.lineTo(q[0], q[1]);
+            }
+            points.addAll(g.points);
+            all = Math.max(all, g.at + g.ms);
+            b.addStroke(new GestureDescription.StrokeDescription(p, g.at, g.ms));
+        }
+        svc.setBubblePassThrough(true, points);
+        try {
+            if (svc.paused()) return false; // the user took the phone since this call began
+            svc.autoPauser().ownGesture(all);
+            svc.showHands(f);
+            return BuddyMouse.dispatch(svc, b.build(), all);
+        } finally {
+            svc.setBubblePassThrough(false);
+        }
     }
 
     /**

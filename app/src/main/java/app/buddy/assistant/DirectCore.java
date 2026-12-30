@@ -91,7 +91,7 @@ final class DirectCore {
     /** Past this much text, the screens of earlier steps are left out. */
     static final int KEEP_CHARS = 60_000;
     /** These leave another screen: what follows them in the same answer can't name things by the ids of the last one. */
-    private static final Set<String> MOVES = set("tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app",
+    private static final Set<String> MOVES = set("tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app",
             "open_url", "do_steps", "find", "collect", "routine", "read_screen", "screenshot");
     /** The user answers these: nothing written before the answer is done after it. */
     private static final Set<String> ASKS = set("confirm", "ask");
@@ -187,7 +187,7 @@ final class DirectCore {
     // ---------------------------------------------------------------- the next step, thought out ahead
 
     /** While these are being done the next step is thought out: what comes after them can often be told. */
-    private static final Set<String> BRINGS = set("tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app",
+    private static final Set<String> BRINGS = set("tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app",
             "open_url", "do_steps", "wait", "wait_for");
 
     private static final String SUPPOSE = "(From Buddy: this is being done right now, and its screen isn't here yet. Suppose it works, and "
@@ -363,7 +363,7 @@ final class DirectCore {
         String screen = result.substring(at);
         for (java.util.Iterator<String> it = args.keys(); it.hasNext(); ) if (it.next().endsWith("element")) return null;
         try {
-            if ("tap".equals(name) || "long_press".equals(name) || "swipe".equals(name)) return null; // (they point by ids or places only)
+            if ("tap".equals(name) || "long_press".equals(name) || "swipe".equals(name) || "hands".equals(name)) return null; // (they point by ids or places only)
             if ("scroll".equals(name)) return scrolls(screen) ? new Object[]{name, args} : null;
             if ("type_text".equals(name)) return screen.matches("(?s).*\\{[a-z ]*\\bedit\\b[a-z ]*\\bfocused\\b[a-z ]*\\}.*") ? new Object[]{name, args} : null;
             if (!"do_steps".equals(name)) return new Object[]{name, args};
@@ -514,7 +514,7 @@ final class DirectCore {
 
     /** Does the call point at something by the ids or places of a screen? */
     static boolean named(JSONObject args) {
-        for (String k : new String[]{"element", "mark", "x", "y", "x1", "y1"}) if (args.has(k)) return true;
+        for (String k : new String[]{"element", "mark", "x", "y", "x1", "y1", "strokes"}) if (args.has(k)) return true;
         JSONArray steps = args.optJSONArray("steps");
         for (int i = 0; steps != null && i < steps.length(); i++) {
             JSONObject s = steps.optJSONObject(i);

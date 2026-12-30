@@ -185,6 +185,15 @@ entrada por entrada, o borrarlo todo. Sin probar en el teléfono.
 - La onda al hablar (`VoiceWaves.java`) es una huella de voz de un solo color: lo que oye el micrófono entra por el centro y
   se aleja hacia los lados. En silencio es una línea de puntos.
 
+## Dos manos a la vez
+
+- Herramienta `hands`: agrandar, encoger y girar con dos dedos, mover la página con dos dedos, y trazos (uno o dos, curvos) para
+  dibujar o mantener un sitio mientras se toca otro. Cuentas en `TwoHands.java`; los dos dedos van en un solo gesto.
+- La segunda mano es un puntero blanco que solo sale mientras trabajan las dos.
+- Por voz, sin modelo: "agranda", "aleja", "gira a la izquierda", "gira 30 grados", con "un poco" o "mucho". Se hace en el centro
+  de la pantalla, o donde esté el puntero si se acaba de mover con el panel.
+- Pasa por las mismas comprobaciones que un toque. No funciona en la pantalla oculta del modo en segundo plano.
+
 ## Visión: lo que dices se busca también en la imagen
 
 - **Por el nombre, aunque la app no lo diga** (`Sight.java`, `Tools.tapHeard`): si Android no da el nombre, Buddy lee la

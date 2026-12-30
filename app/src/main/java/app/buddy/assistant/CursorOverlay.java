@@ -29,7 +29,7 @@ final class CursorOverlay {
     private static final int WIDTH_DP = 21, PAD_DP = 14;
 
     /** The arrow, its box at left, top and w wide. */
-    private static void arrow(Canvas c, float left, float top, float w, boolean shadow) {
+    private static void arrow(Canvas c, float left, float top, float w, boolean shadow, boolean white) {
         Path path = new Path();
         for (int i = 0; i < ARROW.length; i += 2) {
             if (i == 0) path.moveTo(ARROW[0], ARROW[1]);
@@ -53,10 +53,10 @@ final class CursorOverlay {
             c.restore();
             p.setMaskFilter(null);
         }
-        p.setColor(0xFFFFFFFF);
+        p.setColor(white ? 0xFF000000 : 0xFFFFFFFF);
         c.drawPath(path, p);
         p.setStyle(Paint.Style.FILL);
-        p.setColor(0xFF000000);
+        p.setColor(white ? 0xFFFFFFFF : 0xFF000000);
         c.drawPath(path, p);
         c.restore();
     }
@@ -77,7 +77,7 @@ final class CursorOverlay {
         float scale = out.getWidth() / (float) screenWidth;
         float w = out.getWidth() * 0.09f, h = w * ART_H / ART_W; // (large enough to see on a small tile)
         float left = at[0] * scale - w * APEX_X / ART_W, top = at[1] * scale - h * APEX_Y / ART_H;
-        arrow(new Canvas(out), left, top, w, false);
+        arrow(new Canvas(out), left, top, w, false, false);
         return out;
     }
 
@@ -91,7 +91,17 @@ final class CursorOverlay {
     private volatile float px, py;
     private boolean pinned, locked;
 
+    /** The second hand's: white with a black edge. */
+    private final boolean white;
+
     CursorOverlay(Context ctx) {
+        this(ctx, false);
+    }
+
+    boolean locked() { return locked; }
+
+    CursorOverlay(Context ctx, boolean white) {
+        this.white = white;
         this.ctx = ctx.getApplicationContext();
         this.wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
     }
@@ -157,6 +167,35 @@ final class CursorOverlay {
             motion.addUpdateListener(a -> {
                 float t = (Float) a.getAnimatedValue();
                 showAtMain(fromX + (toX - fromX) * t, fromY + (toY - fromY) * t);
+            });
+            motion.start();
+        });
+    }
+
+    /** Along all of a finger's path, from when it comes down. */
+    void follow(java.util.List<float[]> path, long at, long ms) {
+        main.post(() -> {
+            if (locked || path.isEmpty()) return;
+            stopMotion();
+            int n = path.size();
+            float[] far = new float[n];
+            for (int i = 1; i < n; i++) far[i] = far[i - 1] + (float) Math.hypot(path.get(i)[0] - path.get(i - 1)[0], path.get(i)[1] - path.get(i - 1)[1]);
+            showAtMain(path.get(0)[0], path.get(0)[1]);
+            if (n < 2 || far[n - 1] <= 0) {
+                main.postDelayed(this::pulse, at);
+                return;
+            }
+            motion = ValueAnimator.ofFloat(0f, far[n - 1]);
+            motion.setStartDelay(at);
+            motion.setDuration(Math.max(80, ms));
+            motion.setInterpolator(new LinearInterpolator());
+            motion.addUpdateListener(a -> {
+                float d = (Float) a.getAnimatedValue();
+                int i = 1;
+                while (i < n - 1 && far[i] < d) i++;
+                float t = far[i] > far[i - 1] ? (d - far[i - 1]) / (far[i] - far[i - 1]) : 1;
+                float[] p = path.get(i - 1), q = path.get(i);
+                showAtMain(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t);
             });
             motion.start();
         });
@@ -249,7 +288,7 @@ final class CursorOverlay {
             hotX = pad + w * APEX_X / ART_W;
             hotY = pad + h * APEX_Y / ART_H;
             composed = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            arrow(new Canvas(composed), pad, pad, w, true);
+            arrow(new Canvas(composed), pad, pad, w, true, white);
             ringPaint.setStyle(Paint.Style.STROKE);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); // TalkBack has nothing to read here
         }

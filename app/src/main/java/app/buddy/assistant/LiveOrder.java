@@ -14,13 +14,13 @@ import java.util.regex.Pattern;
  * of these is left for the model, whole, once the user has stopped. No Android classes (tests/LiveOrderTests).
  */
 final class LiveOrder {
-    enum Kind { OPEN, TAP, SCROLL, LOCAL, TYPE, STOP, MODEL }
+    enum Kind { OPEN, TAP, SCROLL, PINCH, LOCAL, TYPE, STOP, MODEL }
 
     /** How long the words have stood still: they're still coming, a breath, a pause, the end of what's said. */
     static final int COMING = 0, BREATH = 1, PAUSE = 2, END = 3;
 
     final Kind kind;
-    /** The app's name, what to tap, "down"/"up", the whole order, the text to type, the words for the model. */
+    /** The app's name, what to tap, "down"/"up", "scale degrees" for two fingers, the whole order, the text to type, the words for the model. */
     final String arg;
     /** The words up to here are dealt with. */
     final int to;
@@ -49,16 +49,20 @@ final class LiveOrder {
             /** They begin another order (or a task for the model) after one that is whole. */
             VERBS = set("abre abreme open launch entra metete pulsa pulsame toca tocame dale selecciona elige tap press select "
                     + "escribe escribeme teclea type baja sube desliza scroll vuelve cierra busca manda mandale envia enviale "
-                    + "llama dile apaga enciende silencia pausa"),
+                    + "llama dile apaga enciende silencia pausa acerca aleja agranda encoge achica gira rota"),
             /** Said between orders, or before one. */
             BETWEEN = set("y luego despues ahora entonces buddy vale ok oye venga and then now please porfa tambien"),
             COURTESY = set("por favor porfa please gracias"),
             POINTS = set("aqui ahi alli esto eso este esta ese esa here this that"),
             /** An order can't end in these: more is coming. */
             OPENENDED = set("el la los las un una mi mis tu de del al a en con y e o para por que the my to of in on and");
+    private static final String MUCH = "( un poco| mucho| a bit| a lot)?(?: mas)?(?: (?:la imagen|la foto|el mapa|la pagina|la pantalla|el diseno))?";
     private static final Pattern SCROLL = Pattern.compile("(baja|sube|desliza|desplaza|scroll)(?:te|lo|la)?(?: (?:hacia|para))?"
             + "( abajo| arriba| down| up)?(?: (?:un poco|mas|mucho|la pantalla|la pagina|la lista))*"),
             STOPS = Pattern.compile("para|para ya|ya|ya esta|eso es todo|nada mas|deja de escuchar|termina|stop|that s all"),
+            LARGER = Pattern.compile("(?:(?:acerca|agranda|amplia)(?:te|lo|la)?|haz zoom|zoom|zoom in|(?:haz(?:lo|la) )?(?:mas )?grande|make it bigger|bigger)" + MUCH),
+            SMALLER = Pattern.compile("(?:(?:aleja|encoge|achica)(?:te|lo|la)?|zoom out|(?:haz(?:lo|la) )?(?:mas )?pequen[oa]|make it smaller|smaller)" + MUCH),
+            TURNS = Pattern.compile("(?:gira|rota|turn|rotate)(?:lo|la| it)?(?: (?:a|hacia|to) (?:la |the )?| )?(derecha|izquierda|right|left)?(?: ?(\\d{1,3}) (?:grados|degrees))?" + MUCH),
             BACKS = Pattern.compile("vuelve|sal|sal de aqui|vete atras");
 
     /** Without case, accents or punctuation, one space between words. */
@@ -112,6 +116,10 @@ final class LiveOrder {
             java.util.regex.Matcher m = SCROLL.matcher(all);
             String dir = m.matches() && m.group(2) != null ? m.group(2).trim() : m.group(1);
             o = new LiveOrder(Kind.SCROLL, dir.equals("sube") || dir.equals("arriba") || dir.equals("up") ? "up" : "down", end);
+        } else if (pinch(all) != null) {
+            // ("turn" may still be told which way)
+            if (still < PAUSE && end == n && TURNS.matcher(all).matches()) return null;
+            o = new LiveOrder(Kind.PINCH, pinch(all), end);
         } else if (OPENS.contains(verb) || ENTERS.contains(verb)) {
             String what = target(w, i + 1, last);
             if (what.isEmpty() || !whole || end == n && OPENENDED.contains(w[last - 1])) return null;
@@ -125,6 +133,20 @@ final class LiveOrder {
         if (o != null) return whole ? o : null;
         // a task for the model: all of it, as it was said
         return still < END ? null : new LiveOrder(Kind.MODEL, String.join(" ", Arrays.copyOfRange(raw, i, n)), n);
+    }
+
+    /** "scale degrees" of an order for two fingers, or null. */
+    private static String pinch(String all) {
+        java.util.regex.Matcher m;
+        if ((m = LARGER.matcher(all)).matches()) return much(m.group(1), "1.2", "1.6", "3") + " 0";
+        if ((m = SMALLER.matcher(all)).matches()) return much(m.group(1), "0.83", "0.625", "0.33") + " 0";
+        if (!(m = TURNS.matcher(all)).matches()) return null;
+        int d = m.group(2) != null ? Integer.parseInt(m.group(2)) : Integer.parseInt(much(m.group(3), "15", "45", "90"));
+        return d == 0 ? null : "1 " + ("izquierda".equals(m.group(1)) || "left".equals(m.group(1)) ? -d : d);
+    }
+
+    private static String much(String said, String little, String usual, String lot) {
+        return said == null ? usual : said.contains("poco") || said.contains("bit") ? little : lot;
     }
 
     /** "atrás" and "go back" have no verb of their own to tell them from the name before ("entra en Ana, atrás"). */
