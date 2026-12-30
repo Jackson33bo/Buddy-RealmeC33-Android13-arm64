@@ -481,7 +481,8 @@ final class Ui {
         t.setTextColor(color);
         t.setTypeface(sans(c, own ? 600 : 400));
         ((ImageView) line.getChildAt(2)).setImageTintList(ColorStateList.valueOf(color));
-        line.setBackgroundColor(own ? ACCENT_SOFT : 0x00000000);
+        if (Hud.on(c)) line.setBackground(Hud.panel(c, 8, own));
+        else line.setBackgroundColor(own ? ACCENT_SOFT : 0x00000000);
     }
 
     /** A red note with a warning icon (what could go wrong with a setting). */
