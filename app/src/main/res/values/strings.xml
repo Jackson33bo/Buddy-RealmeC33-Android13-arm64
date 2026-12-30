@@ -3962,4 +3962,8 @@
     <string name="setup_island_info">A pill at the top of the screen while Buddy listens, works or speaks. Tap it for Stop and Open Buddy.</string>
     <!-- languages without their own phrases keep showing "Thinking…" -->
     <string-array name="island_thinking_phrases" />
+    <string name="wake_name">Wake word</string>
+    <string name="wake_name_save">Save word</string>
+    <string name="wake_name_short">Use 3 to 20 letters</string>
+    <string name="wake_greeting"></string>
 </resources>

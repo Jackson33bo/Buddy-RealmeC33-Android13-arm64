@@ -1559,12 +1559,30 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         vc.addView(text(this, getString(R.string.setup_assist_info), 13, MUTED), topGap(8));
         vc.addView(switchRow(this, getString(R.string.setup_assist_unlocked), getString(R.string.setup_assist_unlocked_info),
                 Prefs.assistUnlockedOnly(this), on -> Prefs.setAssistUnlockedOnly(this, on)), topGap(8));
-        if (WakeWord.built(this)) vc.addView(switchRow(this, getString(R.string.wake_word), getString(R.string.wake_word_info),
-                Prefs.wakeWord(this), on -> {
-                    Prefs.setWakeWord(this, on);
-                    if (on && !Voice.micAllowed(this)) Voice.askMic(this, 71); // (onResume starts it after the answer)
-                    else WakeService.apply(this);
-                }), topGap(8));
+        if (WakeWord.built(this)) {
+            vc.addView(switchRow(this, WakePhrase.named(this, R.string.wake_word), WakePhrase.named(this, R.string.wake_word_info),
+                    Prefs.wakeWord(this), on -> {
+                        Prefs.setWakeWord(this, on);
+                        if (on && !Voice.micAllowed(this)) Voice.askMic(this, 71); // (onResume starts it after the answer)
+                        else WakeService.apply(this);
+                    }), topGap(8));
+            // the user's own word, saved with its button
+            vc.addView(fieldLabel(getString(R.string.wake_name), null), topGap(12));
+            EditText name = mirrorField(Prefs.wakeName(this), "Jarvis");
+            vc.addView(name, topGap(8));
+            android.widget.Button save = button(this, getString(R.string.wake_name_save), false);
+            save.setOnClickListener(v -> {
+                String word = name.getText().toString().trim();
+                if (!WakePhrase.usable(word)) {
+                    Toast.makeText(this, R.string.wake_name_short, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Prefs.setWakeName(this, word);
+                WakeService.apply(this); // (its notification says the new word)
+                render();
+            });
+            vc.addView(save, topGap(8));
+        }
         // the agent of the new chat that live voice starts from the hold menu or the power button
         vc.addView(fieldLabel(getString(R.string.setup_live_agent), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"", getString(R.string.setup_live_agent_default)},

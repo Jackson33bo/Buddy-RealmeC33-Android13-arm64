@@ -160,6 +160,10 @@ final class DynamicIsland implements ChatHub.Listener {
             if (root != null) render();
         } else {
             detach(screenFree);
+            if (state == State.WORKING && screenFree) { // out of sight (panel or chat open): still heard
+                String step = tracked == null ? "" : firstLine(tracked.status);
+                if (step.isEmpty() || step.equals(svc.getString(R.string.hub_thinking))) waitingPhrase();
+            }
         }
         if (!enabled) return;
         if (state != State.HIDDEN) main.postDelayed(tick, root != null ? TICK_MS : IDLE_TICK_MS);

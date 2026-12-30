@@ -3630,4 +3630,8 @@
         <item>Vale, creo que sé por dónde empezar.</item>
         <item>Ahora te cuento qué he encontrado.</item>
     </string-array>
+    <string name="wake_name">Palabra para activarlo</string>
+    <string name="wake_name_save">Guardar palabra</string>
+    <string name="wake_name_short">Usa de 3 a 20 letras</string>
+    <string name="wake_greeting">¿Sí? Dime.</string>
 </resources>

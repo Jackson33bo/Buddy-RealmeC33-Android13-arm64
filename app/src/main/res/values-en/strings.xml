@@ -27,4 +27,5 @@
         <item>OK, I think I know where to start.</item>
         <item>Now I\'ll tell you what I found.</item>
     </string-array>
+    <string name="wake_greeting">Yes? Go ahead.</string>
 </resources>

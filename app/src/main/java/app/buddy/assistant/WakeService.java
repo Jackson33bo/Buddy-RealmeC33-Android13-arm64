@@ -37,13 +37,13 @@ public final class WakeService extends Service {
         Prefs.setWakeWord(c, false);
         c.stopService(new Intent(c, WakeService.class));
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() ->
-                android.widget.Toast.makeText(c, R.string.wake_word_failed, android.widget.Toast.LENGTH_LONG).show());
+                android.widget.Toast.makeText(c, WakePhrase.named(c, R.string.wake_word_failed), android.widget.Toast.LENGTH_LONG).show());
     }
 
     @Override
     public void onCreate() {
         super.onCreate();
-        NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.wake_word), NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, WakePhrase.named(this, R.string.wake_word), NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         getSystemService(NotificationManager.class).createNotificationChannel(ch);
     }
@@ -53,8 +53,8 @@ public final class WakeService extends Service {
         boolean off = intent != null && STOP.equals(intent.getAction());
         if (off) Prefs.setWakeWord(this, false);
         Notification n = new Notification.Builder(this, CHANNEL)
-                .setContentTitle(getString(R.string.wake_word))
-                .setContentText(getString(R.string.wake_word_on))
+                .setContentTitle(WakePhrase.named(this, R.string.wake_word))
+                .setContentText(WakePhrase.named(this, R.string.wake_word_on))
                 .setSmallIcon(R.drawable.ic_launcher_monochrome)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, getString(R.string.wake_word_off),

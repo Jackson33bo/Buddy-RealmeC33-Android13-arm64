@@ -531,6 +531,15 @@ final class Prefs {
 
     /** The assistant gesture does nothing while the phone is locked (issue #80: power held in a pocket or on standby). */
     /** Listen for "Buddy" (WakeWord); off until the user switches it on. */
+    /** What the user says to wake Buddy. */
+    static String wakeName(Context c) {
+        return sp(c).getString("wake_name", "Buddy");
+    }
+
+    static void setWakeName(Context c, String name) {
+        sp(c).edit().putString("wake_name", name).apply();
+    }
+
     static boolean wakeWord(Context c) {
         return sp(c).getBoolean("wake_word", false);
     }
