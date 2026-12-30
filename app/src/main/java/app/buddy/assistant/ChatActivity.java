@@ -180,7 +180,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
         maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
 
         LinearLayout root = column(this);
-        if (!Hud.on(this)) root.setBackgroundColor(BG); // (the backdrop is on the frame behind)
+        Hud.page(root);
 
         // app bar
         LinearLayout top = row(this);
@@ -255,8 +255,9 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             return true;
         });
         top.addView(speaker);
+        if (Hud.on(this)) top.setBackground(Hud.panel(this, 16, false)); // its glowing edge divides
         root.addView(top, full());
-        root.addView(divider(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1)));
+        if (!Hud.on(this)) root.addView(divider(), new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(this, 1)));
         // how this chat asks before the agent's actions, always in sight; only the user changes it (not for a
         // sub-agent, which only looks things up, nor a notification rule's chat, which has its own stricter rules)
         approvals = protect(approvalsLine(this));
@@ -671,8 +672,7 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
 
         // the outer frame takes the system-bar insets
         FrameLayout frame = new FrameLayout(this);
-        if (Hud.on(this)) frame.setBackground(Hud.backdrop(this));
-        else frame.setBackgroundColor(BG);
+        Hud.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(frame);

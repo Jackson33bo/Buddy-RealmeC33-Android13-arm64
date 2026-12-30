@@ -13,6 +13,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.view.View;
 
 /**
  * The futuristic look of the Crystal surface in dark mode: a circuit backdrop and glowing panels with corner
@@ -40,6 +41,17 @@ final class Hud {
                 canvas.drawBitmap(picture, new Rect(x, 0, x + w, h), to, p);
             }
         };
+    }
+
+    /** A screen's own background: none over the backdrop, else the plain colour. */
+    static void page(View v) {
+        if (on(v.getContext())) v.setBackground(null);
+        else v.setBackgroundColor(Ui.BG);
+    }
+
+    /** A plain card, glowing with the new look. */
+    static Drawable card(Context c, int radiusDp) {
+        return on(c) ? panel(c, radiusDp, false) : Ui.rounded(c, Ui.CARD, radiusDp);
     }
 
     /** A card with a glowing edge; strong for what should stand out (the new chat button, the composer). */

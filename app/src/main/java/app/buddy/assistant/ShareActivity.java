@@ -34,7 +34,7 @@ public final class ShareActivity extends Screen {
         }
         // a full screen that scrolls: the share may open in a small window (a chat bubble, split screen)
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
         root.setFitsSystemWindows(true);
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));

@@ -2051,17 +2051,17 @@ final class Ui {
             boolean on = i == active;
             LinearLayout it = row(a);
             it.setGravity(Gravity.CENTER);
-            it.setPaddingRelative(dp(a, 8), 0, dp(a, 8), 0);
+            it.setPaddingRelative(dp(a, 2), 0, dp(a, 2), 0);
             it.setMinimumHeight(dp(a, 56));
             if (on) it.setBackground(Hud.on(a) ? Hud.panel(a, 24, true) : rounded(a, Theme.withAlpha(ACCENT, 0x29), 28));
             else it.setBackgroundResource(ripple(a, true));
             FrameLayout iconBox = new FrameLayout(a);
             iconBox.addView(icon(a, (Integer) items[i][0], on ? TEXT : MUTED, 20),
                     new FrameLayout.LayoutParams(dp(a, 20), dp(a, 20), Gravity.CENTER));
-            it.addView(iconBox, new LinearLayout.LayoutParams(dp(a, 28), dp(a, 28)));
-            TextView label = single(text(a, (String) items[i][1], 14, on ? TEXT : MUTED));
+            it.addView(iconBox, new LinearLayout.LayoutParams(dp(a, 22), dp(a, 28)));
+            TextView label = single(text(a, (String) items[i][1], 13, on ? TEXT : MUTED));
             label.setTypeface(sans(a, on ? 600 : 500));
-            label.setPaddingRelative(dp(a, 6), 0, 0, 0);
+            label.setPaddingRelative(dp(a, 4), 0, 0, 0);
             it.addView(label);
             if (i == NAV_SESSIONS && sessionsBadge > 0) {
                 TextView b = text(a, String.valueOf(sessionsBadge), 11, ON_ACCENT);
@@ -2089,7 +2089,7 @@ final class Ui {
             bar.addView(it, ip);
         }
         LinearLayout wrap = column(a);
-        wrap.setBackgroundColor(BG);
+        Hud.page(wrap);
         wrap.setPaddingRelative(dp(a, 16), dp(a, 8), dp(a, 16), dp(a, 14));
         wrap.setClipToPadding(false);
         wrap.addView(bar, full());

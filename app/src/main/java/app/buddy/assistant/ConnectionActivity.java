@@ -35,7 +35,7 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         super.onCreate(state);
         id = getIntent().getStringExtra("id");
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -50,7 +50,7 @@ public class ConnectionActivity extends Screen implements Connections.Listener, 
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Hud.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // keys, money and what the agents use: the user's own

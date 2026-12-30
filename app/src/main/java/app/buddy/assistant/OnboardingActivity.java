@@ -61,7 +61,7 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         }
 
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Hud.page(root);
         root.setFitsSystemWindows(true);
 
         LinearLayout top = row(this);
