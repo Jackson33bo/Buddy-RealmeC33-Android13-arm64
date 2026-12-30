@@ -142,7 +142,7 @@ final class LiveOrder {
         for (String a : apps) {
             String n = norm(a);
             if (n.equals(what)) return a;
-            if (n.equals(bare)) found = a;
+            if (n.equals(bare) || (n + " app").equals(bare)) found = a; // ("the Settings app")
         }
         return found;
     }
