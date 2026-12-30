@@ -146,8 +146,8 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
                 FrameLayout av = new FrameLayout(this);
                 av.setBackground(oval(ACCENT_SOFT));
                 ImageView face = new ImageView(this);
-                Face.set(face, R.drawable.bubble_face);
-                int fs = dp(this, Face.size(this, 20, 24));
+                Face.set(face, false);
+                int fs = dp(this, Face.size(this, 24, 24));
                 av.addView(face, new FrameLayout.LayoutParams(fs, fs, Gravity.CENTER));
                 LinearLayout.LayoutParams avp = new LinearLayout.LayoutParams(dp(this, 24), dp(this, 24));
                 avp.setMarginEnd(dp(this, 8));

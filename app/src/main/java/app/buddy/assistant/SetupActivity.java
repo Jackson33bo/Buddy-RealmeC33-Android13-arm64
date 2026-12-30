@@ -479,8 +479,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         FrameLayout ft = new FrameLayout(this);
         ft.setBackground(oval(ACCENT_SOFT));
         ImageView fv = new ImageView(this);
-        Face.set(fv, R.drawable.bubble_face);
-        int fs = dp(this, Face.size(this, 30, 36));
+        Face.set(fv, true);
+        int fs = dp(this, Face.size(this, 38, 36));
         ft.addView(fv, new FrameLayout.LayoutParams(fs, fs, Gravity.CENTER));
         fr.addView(ft, new LinearLayout.LayoutParams(dp(this, 38), dp(this, 38)));
         LinearLayout.LayoutParams fp = weight1();

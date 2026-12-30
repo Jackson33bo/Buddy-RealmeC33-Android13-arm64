@@ -173,6 +173,10 @@ los interruptores. Sustituye al aspecto anterior de circuitos (`Hud.java`) y fun
 los modos claro y oscuro. No hay desenfoque en vivo: el fondo se pinta una vez y se reutiliza, para no gastar
 velocidad en el C33. Al arrastrar la burbuja hacia la ✕, las dos se unen como dos gotas en vez de soltar rayos.
 
+Buddy ya no tiene cara: es un núcleo de luz con anillos (`Core.java`), en el color elegido. Los anillos giran mientras
+trabaja, se abren al arrastrarlo, se cierran en rojo sobre la ✕ y en pausa se ve ámbar con dos barras. El icono de la app y
+el de las notificaciones son el mismo dibujo.
+
 Las proporciones del borde y el movimiento de la gota siguen GlassKit (MIT, © 2026 Jungherz GmbH). Visto en capturas
 hechas en el ordenador; sin probar en el teléfono.
 

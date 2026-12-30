@@ -51,7 +51,7 @@ final class RingView extends View {
         for (int i = 0; i < 3; i++) {
             float r = Math.min(cx, cy) - (2.5f + i * 3f) * dp; // all three stay outside Buddy's body
             box.set(cx - r, cy - r, cx + r, cy + r);
-            paint.setStrokeWidth((3.4f - i * 0.7f) * dp);
+            paint.setStrokeWidth((2.2f - i * 0.5f) * dp);
             paint.setColor(Theme.withAlpha(Ui.ACCENT, calm ? alpha[i] * 2 / 5 : alpha[i]));
             float a = (t * speed[i] + i * 120f) % 360f;
             float l = len[i] + 25f * (float) Math.sin(t * 2.6f + i);

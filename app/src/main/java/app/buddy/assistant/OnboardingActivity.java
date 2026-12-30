@@ -250,19 +250,9 @@ public class OnboardingActivity extends Screen implements Account.Listener {
         LinearLayout c = column(this);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.setPaddingRelative(0, dp(this, 40), 0, 0);
-        FrameLayout tile = new FrameLayout(this);
-        tile.setBackgroundResource(R.drawable.ic_launcher_background);
-        tile.setClipToOutline(true);
-        tile.setOutlineProvider(new android.view.ViewOutlineProvider() {
-            @Override
-            public void getOutline(View v, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), dp(OnboardingActivity.this, 24));
-            }
-        });
         ImageView face = new ImageView(this);
-        face.setImageResource(R.drawable.bubble_face);
-        tile.addView(face, new FrameLayout.LayoutParams(dp(this, 64), dp(this, 64), Gravity.CENTER));
-        c.addView(tile, new LinearLayout.LayoutParams(dp(this, 88), dp(this, 88)));
+        face.setImageDrawable(new Core(Core.IDLE, true));
+        c.addView(face, new LinearLayout.LayoutParams(dp(this, 104), dp(this, 104)));
         TextView t = title(this, getString(R.string.onboarding_welcome_title), 28);
         t.setGravity(Gravity.CENTER);
         t.setPaddingRelative(0, dp(this, 20), 0, dp(this, 6));

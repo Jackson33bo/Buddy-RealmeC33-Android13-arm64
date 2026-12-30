@@ -222,7 +222,7 @@ final class Bubble implements ChatHub.Listener {
         face.setScaleType(ImageView.ScaleType.FIT_CENTER);
         face.setBackground(null);
         face.setElevation(dp(5));
-        showFace(R.drawable.bubble_face);
+        showFace(Core.IDLE);
         face.setContentDescription("Buddy");
         // room around the face for the working ring
         bubbleFrame.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
@@ -1033,7 +1033,7 @@ final class Bubble implements ChatHub.Listener {
         LinearLayout col = new LinearLayout(svc);
         col.setOrientation(LinearLayout.VERTICAL);
         ImageView head = new ImageView(svc);
-        Face.set(head, R.drawable.bubble_face);
+        Face.set(head, true);
         head.setContentDescription(svc.getString(R.string.bubble_close));
         head.setOnClickListener(v -> collapse());
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(52), dp(52));
@@ -1217,6 +1217,7 @@ final class Bubble implements ChatHub.Listener {
         pill.setTypeface(Ui.sans(svc, 500));
         pill.setBackground(Glass.sheet(svc, 20));
         thumb.restyle();
+        showFace(faceState); // (drawn in the accent)
         renderedFor = null;
         if (showingList) renderSessionList();
         renderCurrent();
@@ -1419,7 +1420,7 @@ final class Bubble implements ChatHub.Listener {
                     .setInterpolator(new OvershootInterpolator(3f)).setDuration(220).start();
             dismissCircle.setBackground(lens(over));
             dismissCircle.setColorFilter(over ? Ui.ON_ACCENT : Ui.TEXT);
-            showFace(over ? R.drawable.bubble_face_brace : R.drawable.bubble_face_fired);
+            showFace(over ? Core.CLOSING : Core.LIFTED);
             if (over) vibrate(15);
         }
         return over;
@@ -3875,7 +3876,7 @@ final class Bubble implements ChatHub.Listener {
         updateThumb();
     }
 
-    /** Thinking face plus a gentle pulse while Claude is working; smiling face when idle. */
+    /** The rings turn, with a slow breath, while the agent is working; still when idle. */
     private void setWorking(boolean on) {
         setWorking(on, false);
     }
@@ -3884,23 +3885,23 @@ final class Bubble implements ChatHub.Listener {
         return dismissWindow != null && dismissWindow.getVisibility() == View.VISIBLE;
     }
 
-    /** The drawing on the floating face now (thinking, paused, fired up…). */
-    private int faceRes;
+    /** What the floating Buddy shows now (see Core's states). */
+    private int faceState;
 
-    // the drawn face's shadow follows its rounded speech-bubble body (drawable spans 2..54 of 56 units wide, 3..42 tall)
+    // the drawing's shadow follows its round lens (26.4 of 28 units)
     private static final android.view.ViewOutlineProvider BODY = new android.view.ViewOutlineProvider() {
         @Override
         public void getOutline(View v, android.graphics.Outline o) {
-            float u = v.getWidth() / 56f;
-            o.setRoundRect(Math.round(2 * u), Math.round(3 * u), Math.round(54 * u), Math.round(42 * u), 13 * u);
+            int in = Math.round(v.getWidth() * 1.6f / 56);
+            o.setOval(in, in, v.getWidth() - in, v.getHeight() - in);
         }
     };
 
     /** Shows the drawing for this state, or the user's picture (issue #10) in every state, with its own shadow. */
-    private void showFace(int res) {
-        faceRes = res;
+    private void showFace(int state) {
+        faceState = state;
         android.graphics.drawable.Drawable own = Face.bubble(svc);
-        if (own == null) face.setImageResource(res);
+        if (own == null) face.setImageDrawable(new Core(state, true));
         else if (face.getDrawable() != own) {
             face.setImageDrawable(own);
             // an animated picture (issue #68) plays as it comes on: once, or for good (Settings)
@@ -3921,19 +3922,19 @@ final class Bubble implements ChatHub.Listener {
 
     /** Buddy's look changed in Settings: the new face now, and in the chat panel's replies. */
     void applyFace() {
-        showFace(faceRes);
+        showFace(faceState);
         replayFace(); // (a new picture, or how it plays: from its start)
         if (!expanded && !showingList) renderCurrent();
     }
 
     private void setWorking(boolean on, boolean force) {
         ring.setSpinning(on);
-        // keep the fired-up / bracing face while the bubble is being dragged
-        if (force || !faceDragging()) showFace(on ? R.drawable.bubble_face_thinking
-                : svc.paused() ? R.drawable.bubble_face_paused : R.drawable.bubble_face);
+        // keep the look of being held while the bubble is being dragged
+        if (force || !faceDragging()) showFace(on ? Core.THINKING
+                : svc.paused() ? Core.PAUSED : Core.IDLE);
         if (on && breathing == null) {
-            breathing = ValueAnimator.ofFloat(1f, 0.9f);
-            breathing.setDuration(750);
+            breathing = ValueAnimator.ofFloat(1f, 0.95f);
+            breathing.setDuration(1300);
             breathing.setRepeatMode(ValueAnimator.REVERSE);
             breathing.setRepeatCount(ValueAnimator.INFINITE);
             breathing.addUpdateListener(a -> {
@@ -4629,7 +4630,7 @@ final class Bubble implements ChatHub.Listener {
                         startX = loc[0] - faceLeft;
                         lpToScreenY = rootLoc[1] - startY; // window y vs screen y (status bar, insets)
                         if (windowAnim != null) windowAnim.cancel();
-                        showFace(R.drawable.bubble_face_fired);
+                        showFace(Core.LIFTED);
                         ((View) face.getParent()).animate().scaleX(1.14f).scaleY(1.14f)
                                 .setInterpolator(new OvershootInterpolator(3f)).setDuration(220).start();
                     }
