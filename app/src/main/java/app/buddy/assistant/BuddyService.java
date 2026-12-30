@@ -612,6 +612,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     void applyTheme() {
         main.post(() -> {
             if (bubble != null) bubble.applyTheme();
+            if (panel != null) panel.onScreenChanged();
         });
     }
 

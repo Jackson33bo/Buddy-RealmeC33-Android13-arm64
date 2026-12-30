@@ -2,7 +2,6 @@ package app.buddy.assistant;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -437,29 +436,27 @@ final class TakeOver {
         hideBar(svc);
         LinearLayout box = new LinearLayout(svc);
         box.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF21F1B17);
-        bg.setCornerRadius(dp(svc, 22));
-        box.setBackground(bg);
+        box.setBackground(Glass.sheet(svc, 28));
         box.setPadding(dp(svc, 16), dp(svc, 14), dp(svc, 16), dp(svc, 14));
         box.setElevation(dp(svc, 8));
         TextView t = new TextView(svc);
         t.setText(svc.getString(R.string.takeover_bar_title, s.name));
-        t.setTextColor(0xFFFFFFFF);
+        t.setTextColor(Ui.TEXT);
         t.setTextSize(15);
-        t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        t.setTypeface(Ui.sans(svc, 600));
         box.addView(t);
         TextView sub = new TextView(svc);
         sub.setText(svc.getString(R.string.takeover_bar_paused, s.name));
-        sub.setTextColor(0xFFCFC6BA);
+        sub.setTextColor(Ui.TEXT2);
+        sub.setTypeface(Ui.sans(svc, 400));
         sub.setTextSize(13);
         sub.setPadding(0, dp(svc, 2), 0, dp(svc, 10));
         box.addView(sub);
         LinearLayout row = new LinearLayout(svc);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        Button keep = barButton(svc, svc.getString(R.string.takeover_keep), 0xFF3A332C, 0xFFFFFFFF);
+        Button keep = barButton(svc, svc.getString(R.string.takeover_keep), false);
         keep.setOnClickListener(v -> hideBar(svc)); // (it stays paused: the one-minute card still asks)
-        Button back = barButton(svc, svc.getString(R.string.takeover_give_back), 0xFF7FA8FF, 0xFF10151F);
+        Button back = barButton(svc, svc.getString(R.string.takeover_give_back), true);
         back.setOnClickListener(v -> {
             hideBar(svc);
             new Thread(() -> {
@@ -492,17 +489,8 @@ final class TakeOver {
         }
     }
 
-    private static Button barButton(Context c, String label, int fill, int ink) {
-        Button b = new Button(c);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextColor(ink);
-        b.setTextSize(14);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        g.setCornerRadius(dp(c, 14));
-        b.setBackground(g);
-        return b;
+    private static Button barButton(Context c, String label, boolean main) {
+        return Ui.button(c, label, main);
     }
 
     private static void hideBar(Context c) {
