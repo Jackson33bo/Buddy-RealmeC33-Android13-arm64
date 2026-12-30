@@ -277,10 +277,12 @@ final class ManualMic {
     /** Resume after Pause: a new recording, its words after the box's. */
     private void resume() {
         if (!paused) return;
-        takes.add(new Take(plain().trim(), host.bar().elapsed(), host.bar().waveSnapshot()));
+        String from = carried();
+        takes.add(new Take(from, host.bar().elapsed(), host.bar().waveSnapshot()));
         host.bar().setUndo(true);
         paused = false;
         host.bar().paused(false);
+        if (!from.equals(plain().trim())) put(from);
         if (!listen()) {
             takes.remove(takes.size() - 1);
             refreshUndo();
@@ -359,9 +361,11 @@ final class ManualMic {
             undo();
             return;
         }
-        put(join(before, words));
+        String fixed = Voice.spelled(host.context(), words, before, !DRAFT.equals(how));
+        put(join(before, fixed));
         if (PAUSE.equals(how)) { // the bar stays, with Resume
             paused = true;
+            corrected(join(before, words));
             Voice.setHeld(false);
             host.bar().paused(true);
             if (resumeWanted) {
@@ -372,6 +376,28 @@ final class ManualMic {
         }
         if (SEND.equals(how)) finish(SEND);
         else done();
+    }
+
+    /** The box as Buddy corrected it last, while the user hasn't changed it. */
+    private String fixedBox;
+
+    /** The words just written were corrected: Undo first puts them back as they were heard. */
+    private void corrected(String heardBox) {
+        String now = plain().trim();
+        fixedBox = now;
+        if (heardBox.equals(now)) return;
+        clearRedos();
+        edits.add(new Edit(heardBox, heardBox.length(), takes.size(), false));
+        refreshUndo();
+    }
+
+    /** The box to go on from after Resume: the full stop Buddy put at the pause goes, the sentence may go on. */
+    private String carried() {
+        String now = plain().trim();
+        boolean mine = now.equals(fixedBox) && now.endsWith(".") && Prefs.voiceSpelling(host.context())
+                && !edits.isEmpty() && edits.get(edits.size() - 1).afterTakes == takes.size()
+                && !edits.get(edits.size() - 1).before.trim().endsWith(".");
+        return mine ? now.substring(0, now.length() - 1) : now;
     }
 
     /** The bar goes: deleted (the box as before it came up) or sent (if the box has anything; else a hint). */
@@ -468,7 +494,7 @@ final class ManualMic {
     private void resumeQ() {
         if (!paused) return;
         // nothing being written: after the box as it is (the user may have changed it); else after their words
-        Take t = new Take(anyPending() ? null : plain().trim(), host.bar().elapsed(), host.bar().waveSnapshot());
+        Take t = new Take(anyPending() ? null : carried(), host.bar().elapsed(), host.bar().waveSnapshot());
         takes.add(t);
         host.bar().setUndo(true);
         paused = false;
@@ -697,7 +723,14 @@ final class ManualMic {
             if (!mine()) return;
             Voice.takeInterrupted(); // (consumed: the queue doesn't need it)
             t.words = text == null ? "" : text.trim();
+            String said = t.words;
+            int at = takes.indexOf(t);
+            boolean last = at == takes.size() - 1;
+            String from = t.before != null ? t.before : upTo(at);
+            t.words = Voice.spelled(host.context(), said, from, last);
             settle(false, null);
+            // (paused with every word in: the correction can be undone)
+            if (last && tracking() && takes.contains(t)) corrected(join(from, said));
         }
 
         @Override

@@ -4,11 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 S=app/src/main/java/app/buddy/assistant
 OUT=$(mktemp -d)
-javac -encoding UTF-8 -d "$OUT" $S/UiSignal.java $S/ActionQueue.java $S/FrameDiff.java $S/StrokeHit.java $S/QuickOpen.java $S/ProjectZip.java tests/ProjectZipTests.java $S/Lessons.java tests/LessonsTests.java $S/ScreenMarks.java tests/ScreenMarksTests.java $S/Insist.java tests/InsistTests.java $S/AccountRules.java tests/AccountRulesTests.java $S/Facts.java $S/Shortcuts.java tests/FactsTests.java $S/Memory.java tests/MemoryTests.java $S/AutoRules.java tests/AutoRulesTests.java tests/SpeedTests.java tests/QuickOpenTests.java $S/LocalOrder.java tests/LocalOrderTests.java $S/WaitPhrase.java tests/WaitPhraseTests.java
+javac -encoding UTF-8 -d "$OUT" $S/UiSignal.java $S/ActionQueue.java $S/FrameDiff.java $S/StrokeHit.java $S/QuickOpen.java $S/ProjectZip.java tests/ProjectZipTests.java $S/Lessons.java tests/LessonsTests.java $S/ScreenMarks.java tests/ScreenMarksTests.java $S/Insist.java tests/InsistTests.java $S/AccountRules.java tests/AccountRulesTests.java $S/Facts.java $S/Shortcuts.java tests/FactsTests.java $S/Memory.java tests/MemoryTests.java $S/AutoRules.java tests/AutoRulesTests.java tests/SpeedTests.java tests/QuickOpenTests.java $S/LocalOrder.java tests/LocalOrderTests.java $S/WaitPhrase.java tests/WaitPhraseTests.java $S/Spelling.java tests/SpellingTests.java
 java -cp "$OUT" app.buddy.assistant.SpeedTests
 java -cp "$OUT" app.buddy.assistant.QuickOpenTests
 java -cp "$OUT" app.buddy.assistant.LocalOrderTests
 java -cp "$OUT" app.buddy.assistant.WaitPhraseTests
+java -cp "$OUT" app.buddy.assistant.SpellingTests
 java -cp "$OUT" app.buddy.assistant.ProjectZipTests
 java -cp "$OUT" app.buddy.assistant.LessonsTests
 java -cp "$OUT" app.buddy.assistant.ScreenMarksTests

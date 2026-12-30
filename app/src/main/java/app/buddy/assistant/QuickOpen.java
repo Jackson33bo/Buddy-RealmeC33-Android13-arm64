@@ -40,6 +40,10 @@ final class QuickOpen {
         return new HashSet<>(Arrays.asList(s.split(" ")));
     }
 
+    static String unaccented(String s) {
+        return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+    }
+
     private static String plain(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
                 .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");

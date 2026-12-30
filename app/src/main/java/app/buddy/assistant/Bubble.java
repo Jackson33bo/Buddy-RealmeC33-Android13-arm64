@@ -1750,7 +1750,7 @@ final class Bubble implements ChatHub.Listener {
                     keepInBox(text);
                     return;
                 }
-                String e = hub.addNote(ses, text);
+                String e = hub.addNote(ses, Voice.spelled(svc, text, "", true));
                 toast(e != null ? e : svc.getString(R.string.bubble_note_added, ses.brainName()));
             }
 
@@ -1929,7 +1929,8 @@ final class Bubble implements ChatHub.Listener {
     }
 
     /** Talk's words go to the current chat (a new one if there is none). */
-    private void sendTalk(String text, boolean assist) {
+    private void sendTalk(String heard, boolean assist) {
+        String text = Voice.spelled(svc, heard, "", true);
         Sessions.Session ses = sessions.current;
         if (ses == null) {
             ses = hub.create(Prefs.backend(svc));
@@ -2160,7 +2161,8 @@ final class Bubble implements ChatHub.Listener {
 
             @Override
             public void onFinal(String text) {
-                input.setText(before.isEmpty() ? text : before + " " + text);
+                String words = Voice.spelled(svc, text, before, true);
+                input.setText(before.isEmpty() ? words : before + " " + words);
                 micIdle();
                 if (!Voice.takeInterrupted()) send(); // Interrupted, it stays a draft
             }

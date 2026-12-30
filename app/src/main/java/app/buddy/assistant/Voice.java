@@ -127,6 +127,17 @@ final class Voice {
         return ("claude".equals(e) && !ClaudeDictation.supports(tag)) || ("parakeet".equals(e) && !Parakeet.supports(tag));
     }
 
+    /** Dictated words, corrected as a keyboard would (see Spelling); before: what they're written after. */
+    static String spelled(Context c, String words, String before, boolean close) {
+        if (words == null || !Prefs.voiceSpelling(c)) return words;
+        try {
+            return Spelling.fix(words, before, Prefs.voiceLang(c), AppNames.known(), close);
+        } catch (RuntimeException | LinkageError e) { // (the words as heard are always good enough)
+            android.util.Log.w("BuddyVoice", "spelling", e);
+            return words;
+        }
+    }
+
     /** Start listening. Returns an error message, or null when started. */
     static String listen(Context c, Listener given) {
         return listen(c, given, false);

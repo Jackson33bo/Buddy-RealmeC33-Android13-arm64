@@ -829,6 +829,8 @@
     <string name="local_timer">Timer: %1$s.</string>
     <string name="local_opened">Opened %1$s.</string>
     <string name="local_done">Done.</string>
+    <string name="setup_voice_spelling">Correct what I dictate</string>
+    <string name="setup_voice_spelling_info">Puts accents, capitals, punctuation and names such as WhatsApp right in what you say, on the phone and at once, in Spanish and English. It takes no words away, and leaves what it isn\'t sure of. To get your words back, tap Pause and then Undo before sending.</string>
     <string name="setup_voice_early">Act while I\'m talking</string>
     <string name="setup_voice_early_info">When you talk to the bubble or in live voice, Buddy opens the app you name before you finish the sentence, and with the pause on Auto it sends short orders such as \"turn up the volume\" sooner. Sending, buying and deleting still ask you first. Needs a voice engine that shows the words as you speak (not Parakeet).</string>
     <string name="setup_voice_max">Longest recording</string>

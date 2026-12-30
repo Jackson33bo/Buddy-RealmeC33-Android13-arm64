@@ -138,6 +138,11 @@ Si el chat no está delante al acabar un trabajo, sale una notificación con son
 salía con el teléfono bloqueado, en tareas largas o programadas, y sin sonido. Si la voz del teléfono no funciona, lo dice.
 Sin probar en BlissOS.
 
+## Corrector de lo dictado
+`Spelling.java` corrige lo que dictas en español e inglés, en el móvil y sin modelo: tildes, mayúsculas, signos y nombres
+como WhatsApp. No quita palabras y deja lo dudoso. Pausa → Deshacer recupera lo que se oyó. Ajustes → Voz lo apaga.
+Pruebas: `tests/SpellingTests.java`. Sin probar en el teléfono.
+
 ## Memoria
 Por cada mensaje respondido guarda la petición, los pasos que funcionaron, los que fallaron, la respuesta, las apps usadas
 con su versión y si dijiste que estaba mal (500 como mucho; no guarda lo tecleado ni números largos, ni chats de incógnito).
@@ -165,5 +170,5 @@ Si falla, copia el error del registro: es la primera compilación real de estos 
 5. Pulsar Stop y tocar la pantalla mientras Buddy trabaja.
 6. Modo Live con LiveVision.
 
-Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 200 ms).
+Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 120 ms).
 

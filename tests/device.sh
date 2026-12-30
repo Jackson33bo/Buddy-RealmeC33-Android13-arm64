@@ -231,6 +231,12 @@ if [[ -n ${TEST_EYE:-} ]]; then
   echo "RESULT info volume now: $VOL"
   echo "$VOL" | grep -qE "volume is 15 in range"
   check $? "the volume order really changed the volume"
+  # the corrector for dictated text, on Android's own regular expressions
+  adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --ez spelling true >/dev/null
+  await "BuddyEye.*spelling wrong=0 " 30
+  check $? "dictated text is corrected"
+  logs | grep "spelling" | cut -c1-200 | sed "s/^/RESULT info /"
   # the direct engine: a chat on a service works the phone with no Linux installed (a stand-in service on the runner)
   python3 "$(dirname "$0")/stand_in_model.py" 8099 > "$OUT/stand-in.txt" 2>&1 &
   STAND_IN=$!

@@ -30,6 +30,11 @@ final class AppNames {
         return name;
     }
 
+    /** The names read so far (none is read now: see {@link #warmUp}). */
+    static java.util.List<String> known() {
+        return new java.util.ArrayList<>(CACHE.values());
+    }
+
     /** Reads every name once, in the background, so the first "open X" doesn't pay for it. */
     static void warmUp(PackageManager pm) {
         Thread t = new Thread(() -> {

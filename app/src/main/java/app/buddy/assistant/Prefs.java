@@ -658,6 +658,15 @@ final class Prefs {
         sp(c).edit().putBoolean("direct_setup", on).apply();
     }
 
+    /** What is dictated gets its accents, capitals and punctuation (see Spelling). On unless switched off. */
+    static boolean voiceSpelling(Context c) {
+        return sp(c).getBoolean("voice_spelling", true);
+    }
+
+    static void setVoiceSpelling(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_spelling", on).apply();
+    }
+
     /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
     static boolean voiceEarly(Context c) {
         return sp(c).getBoolean("voice_early", true);

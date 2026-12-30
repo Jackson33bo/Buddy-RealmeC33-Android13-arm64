@@ -42,6 +42,30 @@ public class VisionCheckActivity extends Activity {
         int watch = getIntent().getIntExtra("watch", 0);
         String gemini = getIntent().getStringExtra("gemini");
         String say = getIntent().getStringExtra("say");
+        if (getIntent().getBooleanExtra("spelling", false)) { // Android's own regular expressions, not the JDK's
+            String[][] all = {{"que hora es", "¿Qué hora es?"}, {"manda un guasap a Ana manana", "Manda un WhatsApp a Ana mañana."},
+                    {"hola qué tal", "Hola, ¿qué tal?"}, {"donde esta la estacion", "¿Dónde está la estación?"},
+                    {"haber si llega", "A ver si llega."}, {"escribe a ana@correo.es", "Escribe a ana@correo.es"},
+                    {"quiero ir pero no puedo salir", "Quiero ir, pero no puedo salir."}, {"abre calculadora", "Abre Calculadora"}};
+            int bad = 0;
+            long start = android.os.SystemClock.elapsedRealtime();
+            for (String[] t : all) {
+                String got;
+                try {
+                    got = Spelling.fix(t[0], "", "es-ES", java.util.Collections.singletonList("Calculadora"), true);
+                } catch (RuntimeException | LinkageError e) {
+                    got = String.valueOf(e);
+                }
+                if (!got.equals(t[1])) {
+                    bad++;
+                    Log.w("BuddyEye", "spelling: " + t[0] + " -> " + got);
+                }
+            }
+            Log.i("BuddyEye", "spelling wrong=" + bad + " of " + all.length + " in "
+                    + (android.os.SystemClock.elapsedRealtime() - start) + " ms");
+            finish();
+            return;
+        }
         if (say != null) {
             ChatHub hub = ChatHub.get(this);
             String direct = getIntent().getStringExtra("direct");

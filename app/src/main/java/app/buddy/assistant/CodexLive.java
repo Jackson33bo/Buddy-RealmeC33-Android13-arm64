@@ -723,7 +723,7 @@ final class CodexLive {
                     if (!Voice.speaking()) main.post(() -> listenLocal());
                     return;
                 }
-                String err = sendToChat(s, words);
+                String err = sendToChat(s, Voice.spelled(app, words, "", true));
                 if (err != null) {
                     awaiting = false;
                     log("to chat failed: " + err);
