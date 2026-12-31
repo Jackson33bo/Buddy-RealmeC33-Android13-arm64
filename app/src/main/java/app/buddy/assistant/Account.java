@@ -767,7 +767,7 @@ final class Account {
                     String o = Linux.exec(app, Linux.apk(240) + "update -q && " + Linux.apk(240) + "add -q bash curl jq libgcc libstdc++ ripgrep git "
                             + "ca-certificates procps coreutils findutils"
                             + (claude() || agy() || grok() || vibe() || muse() ? "" : " nodejs npm")
-                            + (agy() ? " util-linux-misc" : "") // script: Antigravity's sign-in needs a terminal
+                            + (agy() ? " util-linux-misc zstd" : "") // script: Antigravity's sign-in needs a terminal; zstd: its glibc
                             + (vibe() ? " python3 zstd" : "") // Vibe's Python side, and zstd for the glibc it runs on
                             + " && echo TOOLS_OK", 1200);
                     if (!o.contains("TOOLS_OK")) throw new IOException(Linux.lockNote(app, tail(o)));
@@ -779,9 +779,8 @@ final class Account {
                     if (!o.contains("AGENT_OK")) throw new IOException(tail(o));
                 } else if (agy()) {
                     set(Step.INSTALLING, app.getString(R.string.account_downloading, name()));
-                    // Google's installer picks the Alpine (musl) build and puts agy in ~/.local/bin
-                    String o = Linux.exec(app, "curl -fsSL https://antigravity.google/cli/install.sh -o /tmp/agy-install.sh"
-                            + " && bash /tmp/agy-install.sh 2>&1 | tail -5 && " + AGY_BIN + " --version && echo AGENT_OK", 1800);
+                    // Buddy's script (linux/buddy-agy): Google's own installer refuses Alpine, its build is for glibc
+                    String o = Linux.exec(app, "/root/bin/buddy-agy 2>&1 | tail -5 && " + AGY_BIN + " --version && echo AGENT_OK", 1800);
                     if (!o.contains("AGENT_OK")) throw new IOException(tail(o));
                 } else if (grok()) {
                     set(Step.INSTALLING, app.getString(R.string.account_downloading, name()));
@@ -982,7 +981,7 @@ final class Account {
                 if (claude()) {
                     o = Linux.exec(app, "/root/.local/bin/claude update 2>&1 | tail -3; echo VER=$(/root/.local/bin/claude --version)", 900);
                 } else if (agy()) {
-                    o = Linux.exec(app, AGY_BIN + " update 2>&1 | tail -3; echo VER=$(" + AGY_BIN + " --version)", 900);
+                    o = Linux.exec(app, "/root/bin/buddy-agy 2>&1 | tail -3; echo VER=$(" + AGY_BIN + " --version)", 900);
                 } else if (grok()) {
                     o = Linux.exec(app, GROK_BIN + " update 2>&1 | tail -3; echo VER=$(" + GROK_BIN + " --version)", 900);
                 } else if (pi()) {

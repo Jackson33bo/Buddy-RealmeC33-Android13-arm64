@@ -1,0 +1,67 @@
+#!/bin/sh
+# Google's Antigravity CLI in Vexa's Linux: installs it as ~/.local/bin/agy, or brings it to the newest version.
+# Google builds it for glibc only, and since 1.6 its own installer refuses Alpine (musl), which Vexa's Linux is. So this
+# puts Ubuntu's glibc where the program looks for it, and fetches the program from Google's release list as Google's
+# installer does, checked against the hash given there. glibc goes in the system folders of its own names (Alpine has
+# nothing there, and its own programs never look there): agy starts itself again, so naming a loader for it, as
+# buddy-vibe does, would start the loader without it.
+RELEASES=https://antigravity-cli-auto-updater-974169037036.us-central1.run.app
+BIN=/root/.local/bin/agy
+# Ubuntu 24.04's glibc, from the release itself (these files never change), checked against their hashes
+case "$(uname -m)" in
+  x86_64) arch=amd64 lib=/lib/x86_64-linux-gnu ld=/lib64/ld-linux-x86-64.so.2
+    glibc=https://archive.ubuntu.com/ubuntu/pool/main/g/glibc/libc6_2.39-0ubuntu8_amd64.deb
+    sum=af36c7ac770770fe3d3c10e85d6bc538e76e57570ba7db7d397fb9f654783ef3 ;;
+  aarch64) arch=arm64 lib=/lib/aarch64-linux-gnu ld=/lib/ld-linux-aarch64.so.1
+    glibc=https://ports.ubuntu.com/ubuntu-ports/pool/main/g/glibc/libc6_2.39-0ubuntu8_arm64.deb
+    sum=04d7cb73e608b41713b63ef915577f7f5d75e95b1b33174e82e05687fdb6cfaf ;;
+  *) echo "Antigravity has no build for $(uname -m)." >&2; exit 1 ;;
+esac
+
+say() { printf '%s\n' "$*" >&2; }
+t=$(mktemp -d) || exit 1
+trap 'rm -rf "$t"' EXIT
+
+install_glibc() {
+  [ -x "$ld" ] && [ -s "$lib/libc.so.6" ] && [ -s "$lib/libresolv.so.2" ] && return 0
+  command -v zstd >/dev/null || apk add -q zstd || { say "zstd is missing."; return 1; }
+  curl -fsSL --retry 2 "$glibc" -o "$t/libc6.deb" || { say "Couldn't download glibc from $glibc"; return 1; }
+  [ "$(sha256sum "$t/libc6.deb" | cut -d' ' -f1)" = "$sum" ] || { say "The glibc download isn't the expected file."; return 1; }
+  # a .deb is an ar archive: a 60-byte header before each file, its name first and its size at byte 48
+  at=8 end=$(wc -c < "$t/libc6.deb") data=
+  while [ "$at" -lt "$end" ]; do
+    head=$(tail -c +$((at + 1)) "$t/libc6.deb" | head -c 58 | tr -d '\n')
+    size=$(printf '%s' "$head" | cut -c49-58 | tr -d ' ')
+    case "$size" in ''|*[!0-9]*) break ;; esac
+    case "$head" in data.tar.zst*) data=1; break ;; esac
+    at=$((at + 60 + size + size % 2))
+  done
+  [ -n "$data" ] || { say "Couldn't read the glibc package."; return 1; }
+  mkdir -p "$t/x" "$lib" "${ld%/*}"
+  tail -c +$((at + 61)) "$t/libc6.deb" | head -c "$size" | zstd -qdc | tar xf - -C "$t/x" || { say "Couldn't unpack glibc."; return 1; }
+  from=$t/x/usr$lib
+  for f in "${ld##*/}" libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 libresolv.so.2 libnss_dns.so.2 libnss_files.so.2 libc.so.6; do
+    cp -L "$from/$f" "$lib/$f.new" && chmod 755 "$lib/$f.new" && mv -f "$lib/$f.new" "$lib/$f" || { say "Couldn't put glibc in place."; return 1; }
+  done
+  cp "$lib/${ld##*/}" "$ld.new" && mv -f "$ld.new" "$ld"
+}
+
+value() { printf '%s' "$list" | tr -d '\n' | sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'; }
+
+install_agy() {
+  list=$(curl -fsSL --retry 2 "$RELEASES/manifests/linux_$arch.json") || { say "Couldn't reach Google's releases of Antigravity."; return 1; }
+  version=$(value version) url=$(value url) hash=$(value sha512)
+  [ -n "$url" ] && [ -n "$hash" ] || { say "Google's release list of Antigravity isn't as expected."; return 1; }
+  [ -x "$BIN" ] && [ -n "$version" ] && [ "$("$BIN" --version 2>/dev/null)" = "$version" ] && return 0
+  curl -fsSL --retry 2 "$url" -o "$t/agy.download" || { say "Couldn't download Antigravity."; return 1; }
+  [ "$(sha512sum "$t/agy.download" | cut -d' ' -f1)" = "$hash" ] || { say "The Antigravity download doesn't match Google's hash."; return 1; }
+  new=$t/agy.download
+  case "$url" in *.tar.gz*) tar xzf "$t/agy.download" -C "$t" antigravity && rm -f "$t/agy.download" || { say "Couldn't unpack Antigravity."; return 1; }
+    new=$t/antigravity ;; esac
+  chmod 755 "$new" && mkdir -p "${BIN%/*}" && cp "$new" "$BIN.new" || { say "Couldn't save Antigravity: is there enough room?"; rm -f "$BIN.new"; return 1; }
+  # only one that runs here takes the place of the one there is
+  out=$("$BIN.new" --version 2>&1) || { say "Antigravity $version doesn't run on this device: $(printf '%s' "$out" | tail -3)"; rm -f "$BIN.new"; return 1; }
+  mv -f "$BIN.new" "$BIN"
+}
+
+install_glibc && install_agy && "$BIN" --version

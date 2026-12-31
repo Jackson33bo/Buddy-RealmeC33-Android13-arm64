@@ -1,10 +1,11 @@
-name: Antigravity on x86_64
+name: Antigravity in Vexa's Linux
 
-# Installs Antigravity in the x86_64 APK's Linux on an emulator, as Vexa does on BlissOS (tests/agy_x86.sh).
+# Installs Antigravity with linux/buddy-agy: in a plain Alpine on both processors, and in the x86_64 APK's Linux on an
+# emulator, as Vexa does on BlissOS (tests/agy_x86.sh).
 on:
   push:
     branches-ignore: [main]
-    paths: [tests/agy_x86.sh, .github/workflows/agy-x86.yml]
+    paths: [linux/buddy-agy, tests/agy_docker.sh, tests/agy_x86.sh, .github/workflows/agy-x86.yml]
   workflow_dispatch:
 
 permissions:
@@ -12,20 +13,16 @@ permissions:
   actions: read
 
 jobs:
-  look:
+  alpine:
     strategy:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
-      - run: |
-          curl -fsSL https://antigravity.google/cli/install.sh -o i.sh; cat i.sh
-          export HOME=$PWD/h; mkdir -p h; bash i.sh 2>&1 | tail -20; find h -maxdepth 6 | head -40
-          b=$(readlink -f h/.local/bin/agy); file "$b"; readelf -d "$b" | grep -i 'needed\|rpath\|runpath'; readelf -l "$b" | grep -i interp
-          "$b" --version; "$b" --help | head -60
+      - uses: actions/checkout@v4
+      - run: sh tests/agy_docker.sh
   agy:
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
