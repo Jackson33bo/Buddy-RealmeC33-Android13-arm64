@@ -12,7 +12,20 @@ permissions:
   actions: read
 
 jobs:
+  look:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL https://antigravity.google/cli/install.sh -o i.sh; cat i.sh
+          export HOME=$PWD/h; mkdir -p h; bash i.sh 2>&1 | tail -20; find h -maxdepth 6 | head -40
+          b=$(readlink -f h/.local/bin/agy); file "$b"; readelf -d "$b" | grep -i 'needed\|rpath\|runpath'; readelf -l "$b" | grep -i interp
+          "$b" --version; "$b" --help | head -60
   agy:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
