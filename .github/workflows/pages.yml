@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -36,6 +37,17 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
+      - name: Wait until GitHub lists what was uploaded
+        # (it can take a while, and the deploy fails at once when it isn't there yet)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 60); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq .total_count || echo 0)
+            [ "$n" -ge 1 ] && { echo "listed after $i tries"; sleep 5; exit 0; }
+            sleep 5
+          done
+          echo "not listed after 5 minutes"; exit 1
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
