@@ -53,7 +53,7 @@ X
     open SetupActivity --es page $page; shot $lang-settings-$page
     adb shell input keyevent KEYCODE_BACK
   done
-  for a in MemoryActivity AutomationsActivity BuddyAccountActivity RulesActivity SchedulesActivity RoutinesActivity ToolsActivity SkillsActivity OnPhoneActivity AddConnectionActivity BackgroundActivity OtherDevicesActivity CheckActivity; do
+  for a in MemoryActivity AutomationsActivity RulesActivity SchedulesActivity RoutinesActivity ToolsActivity SkillsActivity OnPhoneActivity AddConnectionActivity BackgroundActivity OtherDevicesActivity CheckActivity; do
     open $a; shot $lang-$a
     adb shell input keyevent KEYCODE_BACK
   done
