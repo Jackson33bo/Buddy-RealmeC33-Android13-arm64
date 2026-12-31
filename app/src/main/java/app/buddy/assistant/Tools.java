@@ -3561,34 +3561,6 @@ final class Tools {
         }
     }
 
-    /** A page with hardly a word on it: its frame, or a small card. */
-    private boolean thin(String print) {
-        return print != null && visibleTexts(false).size() < 4;
-    }
-
-    /**
-     * Until the screen is at rest: no event for QUIET_MS, or it reads the same twice in a row though events go on coming
-     * (a ripple, a progress bar, a clock), once it reads otherwise than before the action.
-     */
-    private void awaitRest(String before, long ms) throws InterruptedException {
-        long end = android.os.SystemClock.elapsedRealtime() + ms;
-        String last = null;
-        while (true) {
-            long mark = svc.ui.mark(), at = android.os.SystemClock.elapsedRealtime();
-            String now = screenPrint();
-            // (a new page that has only its frame so far reads the same twice too: what it holds is still being loaded)
-            boolean bare = now != null && now.equals(last) && thin(now);
-            if (now != null && now.equals(last) && !now.equals(before) && !bare) return;
-            last = now;
-            long left = end - android.os.SystemClock.elapsedRealtime();
-            if (left <= 0) return;
-            // (the time the reading took counts)
-            long pause = Math.min(left, 90 - (android.os.SystemClock.elapsedRealtime() - at));
-            if (pause > 0) Thread.sleep(pause);
-            if (svc.ui.mark() == mark && !svc.ui.awaitAfter(mark, Math.min(bare ? 260 : 30, left)) && (bare || !thin(now))) return;
-        }
-    }
-
     private static String pointsAt(JSONObject step) {
         if (step == null || step.has("element") || step.has("x")) return null;
         String action = step.optString("action");
@@ -3662,7 +3634,9 @@ final class Tools {
                 }
                 part(changed ? "change" : "same");
                 if (changed && (looked || !shown(NEXT.get(), settleMs))) {
-                    if (!looked) awaitRest(before, settleMs);
+                    // (by its events, not by its reading the same twice: a list still loading does that too, and the model
+                    // would take what it is given for the whole page)
+                    if (!looked) svc.ui.awaitQuiet(QUIET_MS, settleMs);
                     // (an event said it changed, yet it still reads as before: a slow phone hasn't drawn the new page yet)
                     long until = Math.min(end, android.os.SystemClock.elapsedRealtime() + LATE_MS);
                     boolean late = false;

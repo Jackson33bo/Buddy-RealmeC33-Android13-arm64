@@ -284,7 +284,7 @@ Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tre
   la burbuja vuelva a su sitio, ni se busca en la pantalla nueva el botón de la anterior.
 
 - **Menos espera tras cada toque** (`Tools.arrives`, `Tools.awaitRest`): en un plan sigue en cuanto aparece y se queda quieto el siguiente botón, sin
-  esperar además a que la pantalla calle. Al final basta con que se lea igual dos veces seguidas, aunque algo siga parpadeando. Si el botón no está
+  esperar además a que la pantalla calle. Cuando la IA va a leer la pantalla sí se espera a que calle (que se lea igual dos veces no basta: una lista a medio cargar también lo hace). Si el botón no está
   y nada se mueve, baja a buscarlo enseguida en vez de esperar 1,5 s.
 
 ## Corregirlo mientras trabaja
