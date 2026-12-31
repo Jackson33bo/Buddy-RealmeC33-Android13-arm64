@@ -3,6 +3,8 @@
 - Buddy se llama ahora **Vexa** en la app, los idiomas, los agentes, la web y la documentación.
 - Se activa diciendo «Vexa», también con pronunciación española («Bexa», «Vixa»). Puedes elegir otra palabra en Ajustes → Voz. Las órdenes que empiezan por «Buddy» se siguen entendiendo.
 - La carpeta `Downloads/Buddy` y los nombres internos no cambian, para no perder tus datos.
+- Los APK se firman siempre con la misma clave (secreto `BUDDY_KEYSTORE`), así que cada uno se instala encima del anterior.
+- Documentación, capturas e icono con el diseño nuevo.
 - Sin probar en un C33.
 
 # Vexa: motor directo, sin Linux (30-12-2026)
