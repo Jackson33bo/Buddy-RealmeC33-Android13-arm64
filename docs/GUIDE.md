@@ -4,7 +4,8 @@ The short version is in the [README](../README.md). This page has the details.
 
 - [Setup in detail](#setup-in-detail)
 - [Updating](#updating)
-- [Using Vexa](#using-buddy)
+- [What Vexa adds](#what-vexa-adds)
+- [Using Vexa](#using-vexa)
 - [Linux tools: building apps](#linux-tools-building-apps)
 - [Security in detail](#security-in-detail)
 - [How it works](#how-it-works)
@@ -23,11 +24,52 @@ The short version is in the [README](../README.md). This page has the details.
 
 ## Updating
 
-**Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first.
+**Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first. Every build is signed with the same key, kept in the repository's `BUDDY_KEYSTORE` secret. **Only the first time**, over an APK from before 31 December 2026, Android says no, as those had another key: make a backup (Settings → Backup and about), uninstall, install Vexa and restore it.
 
-**The built-in update check** still looks at the original project's releases ([Vexa](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
+**The built-in update check** still looks at the original project's releases ([Buddy](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
 
 **The agents** (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) update separately: Settings → the agent → **Check for updates**. An OpenCode 1.x install gets **Update to OpenCode 2** there; your connected providers are kept.
+
+## What Vexa adds
+
+What this version has on top of the original Buddy. Most of it is tested on a computer and on emulators, not yet on a realme C33.
+
+### Faster
+
+- **Direct engine (Settings → Agents and models → Without Linux):** a chat on a service with your own key (Google AI Studio, OpenRouter, Groq…) is worked by Vexa itself: Linux isn't started, and nothing has to be installed. Approvals, app permissions, pause and Stop are the same. Turn on **Use it in new chats** to start with it; in the first-run guide, pick **Without Linux**. Coding with Linux tools, teams and agents with a subscription (Claude Code, Codex…) still run in Linux. The key is billed or limited by its service, apart from those subscriptions. After a task, the chat says how long the model and the phone took.
+- **Lightning mode** (same page, on): the model doesn't stop to think before a simple tap and gets shorter instructions. When a step goes wrong it thinks again. If the service gets stuck, Vexa asks a second time and takes the first answer.
+- **Think ahead while acting** (same page, off): the model thinks of the next move while the phone does this one. **Risk:** it acts before the model has seen the screen, so it can press the wrong button, or send, buy or delete by mistake where you've switched approvals off. It can use up to twice as many requests.
+- **Learned ways** (on): an order that went well is done again without the model, finding each button by its text, with the same approvals. If the screen isn't the same, the model carries on from there. Nothing that sends, buys or deletes is learned. "No, wrong" or Stop makes it forget that way; **Forget what was learned** clears all.
+- **Faster with any agent:** **Early start** opens OpenCode and Codex while you're still talking; **Automatic lite mode** gives OpenCode short instructions for an order that is only about the phone.
+- **Whole plans:** the model can send up to 40 steps in one go, across apps, with steps that only happen if something is there. It stops when a step fails, when you say something, or after 4 minutes. Sending, buying and deleting still ask.
+
+### By voice (Settings → Voice)
+
+- **Wake word** (off until you turn it on): with the screen on and unlocked, say "Vexa" and it listens. Write another word of 3 to 20 letters under **Wake word**. The waiting audio is checked on the phone and isn't kept or sent. It uses some battery. Only an APK built with the voice model has the switch.
+- **Do simple orders without the AI** (on): volume, music, flashlight, timers, Home, Back, screenshots, "open" and an app, a Settings page ("open the bluetooth settings") or a search ("search for cats on YouTube"). Only when that is the whole order; anything more goes to the agent.
+- **Do each order as I say it:** talk to the bubble and go on: "open WhatsApp… go into Ana… type I'm on my way… scroll down… back". Things can be named by place or colour too: "the second one", "top right", "the red button", "here" (where you've just put the pointer). What isn't a simple order goes to the model.
+- **Correct it while it works** (on): after a task you speak, it goes on listening. At "no…" it holds still, and does what you say next; "stop" ends the task. Only with the phone's own speech recognition, and not while music plays or a card waits.
+- **Act while I'm talking** (on): opens the app you name before you finish the sentence. It only opens; everything else waits.
+- **Prepare the answer while I'm talking:** with the direct engine, your words so far go to the model at each short pause. Nothing shows or happens until you finish.
+- **Correct what I dictate:** accents, capitals, punctuation and names, in Spanish and English, on the phone.
+- **Check the microphone and the voice:** says what works and what doesn't.
+
+### Memory and automations
+
+- **Memory (Settings → Memory):** "remember that my mother is Ana" keeps it, "forget…" removes it. Only your own messages count: a web page or a screen can't add anything. Passwords and long numbers aren't kept. Vexa also notes what worked and what failed in earlier tasks (500 at most, 180 days). Look at it and delete it one by one, or erase it all. Incognito chats are left out.
+- **Automations (Settings → Automations):** **When…** a time and days, the charger, the battery's level, headphones, Wi-Fi or an app being opened; **Vexa will…** notify you, open an app, play music or do what you ask (10 times a day at most for each, 10 minutes apart). Or say it in a chat: Vexa shows a card and saves it only if you approve.
+- **Vexa's account (Settings → Vexa's account):** an email made only for Vexa, never your own, and the apps and sites where it may register or sign in by itself. The app writes a password of its own for each site, encrypted on the phone; the model never gets it. Not for banks, payments or betting. At a captcha, a phone number or an ID it stops and tells you. The passwords aren't in a backup: uninstalling loses them.
+- **Insistent mode (a chat's options, off):** when it answers that it can't, Vexa sends it back to try another way, up to 5 times and 40 steps. It doesn't insist after you deny a card or press Stop. It uses more of your quota.
+- **Asks before splitting a task:** when a task has parts that can run at once, Vexa can offer to share it between agents. It does so only if you approve the card.
+- **Finished tasks** notify with a sound when their chat isn't in front.
+
+### On the screen
+
+- **Liquid glass look:** see-through panels in every colour, surface and mode. Vexa is now a core of light in the colour you pick: its rings turn while it works, and it turns amber when paused.
+- **Dynamic Island:** a pill at the top while Vexa listens, works or speaks. Tap it for **Stop** and **Open Vexa**.
+- **Finds things in the picture:** when an app doesn't name its buttons (games, drawn screens), Vexa reads the screen and taps by the text, the number, the place or the colour.
+- **Two fingers:** enlarge, reduce, turn, pan and draw. By voice: "enlarge", "turn left". Not on background mode's hidden screen.
+- **Projects without Linux:** an agent can write a project (a Godot game, for example) as a zip in Downloads.
 
 ## Using Vexa
 

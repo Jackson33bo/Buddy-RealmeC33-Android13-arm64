@@ -2,7 +2,7 @@
 
 *Last updated: 1 December 2026*
 
-Vexa is an open-source Android app (Apache 2.0), a modified version of Vexa by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) use your phone's apps for you. This policy explains what data Vexa handles. The source code is public at https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64, so every statement here can be checked.
+Vexa is an open-source Android app (Apache 2.0), a modified version of Buddy by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) use your phone's apps for you. This policy explains what data Vexa handles. The source code is public at https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64, so every statement here can be checked.
 
 ## Vexa has no servers
 
@@ -38,12 +38,21 @@ The agent runs inside the app and talks directly to its own provider. What you t
 - **Grok:** xAI, under your Grok account. See https://x.ai/legal/privacy-policy
 - **Copilot:** GitHub, under your GitHub account. See https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement
 - **Pi:** the provider you connect to it (for example Anthropic, OpenAI or GitHub), under that account or API key. See that provider's policy, and https://pi.dev
+- **The direct engine (without Linux):** the service whose key you add (for example Google AI Studio, OpenRouter or Groq), under that key. With "Prepare the answer while I'm talking" on, what you've said so far goes to it at each short pause, before you finish the sentence. See that service's policy.
 
 You sign in with these services yourself; Vexa never sees your passwords. Their own privacy policies apply to what they receive.
 
 ## Voice
 
 If you use the microphone, your voice is turned into text by the engine you choose in Settings: your phone's speech recognizer, Parakeet (on your phone itself: the audio never leaves it), Claude's dictation (Anthropic) or ChatGPT's (OpenAI). Replies read aloud use the phone's voice or ChatGPT's voices (OpenAI).
+
+**The wake word** is off until you turn it on. While it waits, with the screen on and unlocked, the sound is checked on your phone and is not kept or sent. **"Correct it while it works"** keeps your phone's speech recognizer listening during a task you spoke; you can switch it off in Settings → Voice.
+
+## Memory, automations and Vexa's account
+
+- **Memory** keeps on your phone what you ask Vexa to remember, and what worked and failed in earlier tasks. What fits a task is sent to that task's AI service with your message. Incognito chats are left out. You can view and delete it in Settings → Memory. It is included in the backups you make.
+- **Automations** watch only what the ones you've turned on need (such as the charger or the headphones). One that asks Vexa sends its text to your AI service.
+- **Vexa's account:** the email you give it and a password it makes for each site are kept encrypted on your phone. They are written into the apps and sites you allow. The passwords are not sent to the AI service and are not in backups.
 
 ## Data stored on your phone
 

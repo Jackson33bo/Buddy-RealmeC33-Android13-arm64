@@ -228,13 +228,13 @@ hechas en el ordenador; sin probar en el teléfono.
 
 ## Compilar el APK con GitHub Actions
 
-1. Los cambios están en la rama `optimizar-velocidad`.
+1. Los cambios están en la rama `main`.
 2. En la pestaña **Actions**, abre *Build Vexa APK* y espera a que termine (o usa *Run workflow*).
 3. Descarga el artefacto `Vexa-RealmeC33-Android13-arm64-APK`.
 
-Si falla, copia el error del registro: es la primera compilación real de estos cambios.
+Si falla, copia el error del registro.
 
-**Antes de instalar:** el workflow firma siempre con la clave original, guardada en los secretos `BUDDY_KEYSTORE_BASE64` y `BUDDY_KEYSTORE_PASSWORD` del repositorio. Si faltan o la clave es otra, la compilación se detiene: un APK con otra clave no se puede instalar encima de la app que ya tienes (Buddy, el nombre anterior de Vexa).
+**Antes de instalar:** GitHub firma siempre con la misma clave, guardada en el secreto `BUDDY_KEYSTORE` del repositorio. Así cada APK nuevo se instala encima del anterior sin perder los datos. Los APK de antes del 31-12-2026 llevaban otra clave: la primera vez hay que hacer una copia (Ajustes → Copia de seguridad), desinstalar e instalar el nuevo.
 
 ## Qué probar en el teléfono
 - Crea una automatización «Conecte auriculares → Abrir una app» y otra a una hora con «Avisarme».

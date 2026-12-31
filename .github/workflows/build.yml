@@ -9,8 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      BUDDY_KEYSTORE_BASE64: ${{ secrets.BUDDY_KEYSTORE_BASE64 }}
-      BUDDY_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_KEYSTORE_PASSWORD }}
       BUDDY_KEY_ALIAS: buddy
     steps:
       - name: Checkout repository
@@ -90,7 +88,8 @@ jobs:
             mkdir -p "$HOME/.buddy-keys" && printf '%s' "$KEYS" | base64 -d | tar -xz -C "$HOME/.buddy-keys"
             echo "Signing with the saved key"
           else
-            echo "::warning::No BUDDY_KEYSTORE secret: this APK has a one-off key and can't update an installed one"
+            echo "::error::No BUDDY_KEYSTORE secret: the APK can't be signed with the saved key"
+            exit 1
           fi
 
       - name: Build APK (arm64-v8a, Android 13 compatible)
@@ -247,6 +246,11 @@ jobs:
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
           # the built-in Linux and speech libraries play no part in this test
           touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so}
+          # a throwaway key: this APK only runs on the emulator
+          mkdir -p "$HOME/.buddy-keys" && printf test1234 > "$HOME/.buddy-keys/password"
+          keytool -genkeypair -keystore "$HOME/.buddy-keys/release.jks" -alias buddy -keyalg RSA -keysize 2048 -validity 30 \
+            -storepass test1234 -keypass test1234 -dname "CN=Vexa test" 2>/dev/null
+          export BUDDY_EXPECTED_CERT_SHA256=$(keytool -exportcert -keystore "$HOME/.buddy-keys/release.jks" -alias buddy -storepass test1234 2>/dev/null | sha256sum | cut -d' ' -f1)
           ABI=x86_64 bash build.sh
           mkdir -p apk && cp build/vexa-release.apk apk/
           bash tests/drawn/build.sh apk/drawn.apk
@@ -276,8 +280,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      BUDDY_KEYSTORE_BASE64: ${{ secrets.BUDDY_KEYSTORE_BASE64 }}
-      BUDDY_KEYSTORE_PASSWORD: ${{ secrets.BUDDY_KEYSTORE_PASSWORD }}
       BUDDY_KEY_ALIAS: buddy
     steps:
       - uses: actions/checkout@v4
@@ -307,7 +309,8 @@ jobs:
             mkdir -p "$HOME/.buddy-keys" && printf '%s' "$KEYS" | base64 -d | tar -xz -C "$HOME/.buddy-keys"
             echo "Signing with the saved key"
           else
-            echo "::warning::No BUDDY_KEYSTORE secret: this APK has a one-off key and can't update an installed one"
+            echo "::error::No BUDDY_KEYSTORE secret: the APK can't be signed with the saved key"
+            exit 1
           fi
 
       - name: Build the APK

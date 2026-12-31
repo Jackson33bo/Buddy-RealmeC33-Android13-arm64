@@ -95,8 +95,8 @@ if [ ! -f "$KEYSTORE" ] && [ -n "${BUDDY_KEYSTORE_BASE64:-}" ]; then
   chmod 600 "$KEYSTORE" "$(dirname "$KEYSTORE")/password"
 fi
 if [ ! -f "$KEYSTORE" ]; then
-  echo "ERROR: release keystore missing. Set KEYSTORE to the original .jks/.keystore or provide BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD." >&2
-  echo "Refusing to generate a different signing key: it would make this APK incompatible with installed Buddy." >&2
+  echo "ERROR: release keystore missing. Set KEYSTORE to the original .jks/.keystore, provide BUDDY_KEYSTORE_BASE64 and BUDDY_KEYSTORE_PASSWORD, or on GitHub the BUDDY_KEYSTORE secret." >&2
+  echo "Refusing to generate a different signing key: it would make this APK incompatible with the installed app." >&2
   exit 1
 fi
 PASSFILE="$(dirname "$KEYSTORE")/password"
@@ -113,11 +113,11 @@ apksigner sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "file:$PASSFILE" \
   --out "$OUT/vexa-release.apk" "$OUT/aligned.apk"
 apksigner verify "$OUT/vexa-release.apk"
-# Pin the certificate used by the currently installed Buddy. A different valid key is still not update-compatible.
-EXPECTED_CERT_SHA256=${BUDDY_EXPECTED_CERT_SHA256:-58c232cb226fa107e7529ef2f830826be2e5416316e5bf653cb91eebcb1b9cd2}
+# Pin the certificate of the key in GitHub's BUDDY_KEYSTORE secret: an APK signed with another can't update this one.
+EXPECTED_CERT_SHA256=${BUDDY_EXPECTED_CERT_SHA256:-52de4fb115f3829e1ecf207f0c3e0079127adde01d1c492f368ed9ef61a6c823}
 ACTUAL_CERT_SHA256=$(apksigner verify --print-certs "$OUT/vexa-release.apk" | sed -n 's/.*certificate SHA-256 digest: //p' | head -n 1 | tr -d ':' | tr '[:upper:]' '[:lower:]')
 if [ "$ACTUAL_CERT_SHA256" != "$EXPECTED_CERT_SHA256" ]; then
-  echo "ERROR: APK signing certificate does not match the installed Buddy certificate." >&2
+  echo "ERROR: APK signing certificate is not the one of the saved Vexa key." >&2
   echo "Expected: $EXPECTED_CERT_SHA256" >&2
   echo "Actual:   ${ACTUAL_CERT_SHA256:-unavailable}" >&2
   rm -f "$OUT/vexa-release.apk"

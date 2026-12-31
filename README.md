@@ -17,14 +17,7 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 
 <p align="center"><a href="https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml"><b>Get the APK (latest build)</b></a> · Android 11+, 64-bit</p>
 
-> Vexa is a modified version of [Vexa](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Vexa, not Vexa. Inside, Vexa keeps Vexa's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Vexa signed with the same key and keeps its data.
-
-<div align="center">
-
-https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
-
-<sub>Codex turns on the lights while OpenCode's free model adds a Switch 2 to the Amazon cart (real recordings of the original Vexa, waiting sped up)</sub>
-</div>
+> Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. Inside, Vexa keeps Buddy's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Buddy signed with the same key and keeps its data.
 
 <table>
   <tr>
@@ -48,6 +41,14 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 | **Shows you how** | "Show me how to turn on dark mode": it points at each step and waits for your tap. |
 | **Acts on notifications** | "When a customer asks on WhatsApp, reply with our opening hours", with your OK, a countdown you can stop, or right away. |
 | **Voice** | Talk to it and have replies read aloud. |
+| **Works without Linux** | Add a service's key (Google AI Studio has a free tier) and Vexa works the phone itself: nothing to install, and it answers sooner. Lightning mode skips the thinking before simple taps. |
+| **Simple orders at once** | Volume, music, flashlight, timers, screenshots, "open WhatsApp", "search for cats on YouTube": done on the phone, with no model and none of your plan. |
+| **Follows you as you talk** | Say one thing after another and each is done as you say it. "No, not there, go into Ana" corrects a task while it runs; "stop" ends it. |
+| **Your own wake word** | Say "Vexa" with the screen on, or choose another word. Checked on the phone; off until you turn it on. |
+| **Memory** | "Remember that…" keeps things about you. It also remembers what worked and what failed, and does an order it has learned again without the model. View and delete all of it in Settings. |
+| **Automations** | "When I connect my headphones, play this song": by time, charger, battery, headphones, Wi-Fi or an app being opened. |
+| **An account of its own** | An email made only for Vexa, to register or sign in on the apps and sites you allow. The model never gets the password. Never for banks or payments. |
+| **Two fingers** | Zooms, turns, pans and draws with two fingers, by the model or by voice. |
 | **Background mode** | The agent works in your apps on a screen of its own that you don't see, while you keep using your phone. Set up once with the phone's own Wireless debugging, no computer; watch it live in the chat. Optional: let it run `adb shell` commands on the phone, each one approved by you. |
 | **Teams** | Several agents in one chat, each on its own agent and model ("Claude Code leads, Codex builds, Pi checks"): pick a shape (leader + workers, pipeline, doer + checker), and the chat's agent leads. Or just ask: "compare this on eBay, Amazon and AliExpress" and it adds members that each work in an app on a hidden screen of their own, at the same time. Each answers in the chat in its own colour; you see every member's screen in the team panel. |
 | **Background browser** | Web pages in a browser inside Vexa, without taking over your screen, even while the phone is locked. Watch and use it live in the chat; it marks what you need to do (sign in, a captcha) and never types your passwords. |
@@ -69,7 +70,7 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
   <sub>Your chats on your computer too (Settings → Other devices)</sub>
 </p>
 
-> **Status: 2.6, early.** It works well day to day but has rough edges. Tested most on a OnePlus 12 (Android 16). Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
+> **Status: 2.13.15, early.** It has rough edges. The original Buddy was tested most on a OnePlus 12 (Android 16); most of what Vexa adds is tested on a computer and on emulators, not yet on a realme C33. Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
 
 ## How it works
 
@@ -97,11 +98,6 @@ You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account fo
 **On the phone itself:** Settings → Agents and models → Add a connection → **This phone**. Download Gemma 4 or Qwen3.5 (1.2–5.2 GB) and Vexa runs it with llama.cpp on the phone's NPU (Snapdragon 8 Gen 2 and newer), GPU or CPU, offline. Chats with it use lite mode: a short prompt and a dozen phone tools, more when needed. On a OnePlus 12, Gemma 4 E2B on the NPU reads about 2,000 tokens/s and writes about 24/s: fine for simple requests like the battery or a timer, not reliable for long tasks.
 
 **Qwen4 35B-A3B on the phone:** a much bigger model on Vexa's own engine, which runs it on the phone's GPU and reads most of it from storage as it needs it. It can work through longer tasks offline, such as building and installing an app. It's a 31 GB download, tested only on a Snapdragon 8 Gen 3 with 16 GB of memory, where it reads about 41 tokens/s on average (50 at best) and writes 9 (13 at best). **[How to set it up](docs/QWEN4.md)**. (F-Droid's version of Vexa comes without it.)
-
-<p align="center">
-  <a href="https://youtu.be/-6bVJiMW05o"><img src="docs/images/qwen4-offline.gif" alt="Qwen4 on the phone turns on airplane mode, then builds, installs and tests a dice app" width="320"></a><br>
-  <sub>Qwen4 on the phone turns on airplane mode, then builds, installs and tests an app. Waiting sped up, as marked: <a href="https://youtu.be/-6bVJiMW05o">the uncut version</a></sub>
-</p>
 
 **On your computer:** Run the model on your own computer and nothing goes to an AI company. Start [Ollama](https://ollama.com), LM Studio or llama.cpp's server on a PC (for Ollama, set `OLLAMA_HOST=0.0.0.0` and a context of at least 48k tokens, e.g. `OLLAMA_CONTEXT_LENGTH=49152`; OpenCode keeps a big part of the context free for the answer, and with less it fails before the first one). In Vexa, pick **Local model** in the setup guide (Settings → the setup card → *Open the step-by-step guide* opens it again later): it sets up OpenCode, asks for your server and makes it the default for OpenCode's chats. Or add it by hand: Settings → Agents and models → Add a connection → **Servers**, then **Ollama**, **LM Studio** or **llama.cpp** for a sheet with its usual address filled in (**Add a server** opens the same sheet; its Service menu switches to another). Either way, put the PC's address on your Wi-Fi instead of `localhost` and leave the key empty. Plain `http://` works on your own network and over Tailscale.
 
@@ -139,7 +135,7 @@ More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem?
 - [Benchmark](benchmark/README.md): which model uses a phone best
 - [Privacy policy](docs/PRIVACY.md)
 
-**In the press (about the original Vexa):** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
+**In the press (about the original Buddy):** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
 
 ## Linux Desktop (port)
 

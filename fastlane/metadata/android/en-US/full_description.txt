@@ -2,7 +2,7 @@ Vexa lets AI coding agents use your Android phone: Claude Code with your Claude 
 
 Type or say what you want in the floating chat bubble. Vexa reads the screen, taps and types to get it done, and asks you before anything is sent, posted, bought or deleted. Passwords and payment details are handed to you.
 
-How it works: the agent runs in a small Alpine Linux inside the app (via proot), and Vexa gives it phone tools through its accessibility service and a local MCP server on 127.0.0.1. No root, no adb, no PC, no API keys.
+How it works: the agent runs in a small Alpine Linux inside the app (via proot), and Vexa gives it phone tools through its accessibility service and a local MCP server on 127.0.0.1. No root, no adb, no PC, no API keys. Or, without Linux, Vexa works the phone itself with a service's key.
 
 Also:
 • acts on your notifications with rules you write
@@ -11,6 +11,10 @@ Also:
 • a background browser for web pages
 • live voice and scheduled tasks
 • its phone tools work from your own Claude Code or Codex sessions in Termux
+• simple orders done at once on the phone, without the AI
+• corrects itself while you talk: "no, not there"
+• remembers what you tell it, and learns orders that went well
+• automations: by time, charger, battery, headphones, Wi-Fi or app
 • 19 languages
 
 What Vexa downloads: Alpine Linux (from alpinelinux.org, checked by SHA-256) when you set it up, and each agent's official CLI when you pick it. Chromium for the background browser only if you turn it on.
