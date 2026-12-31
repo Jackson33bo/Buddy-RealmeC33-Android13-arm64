@@ -102,7 +102,7 @@ class Service(BaseHTTPRequestHandler):
                 row = re.search(r"\[(\d+)\] \S+ \"%s\"" % want, results[-1]["content"])
                 delta = call("phone_tap", {"element": int(row.group(1))}) if row else {"content": "No veo " + want}
                 if not row:
-                    print("not there: " + results[-1]["content"][-1500:].replace("\n", " | "), flush=True)
+                    print("not there: " + " | ".join(re.findall(r'"([^"]+)"', results[-1]["content"].split("com.android.systemui]")[0] + results[-1]["content"].split("## ")[-1]))[:1500], flush=True)
             else:
                 delta = {"content": "?" if guess else "Listo, estoy en Conexiones"}
         elif not results:

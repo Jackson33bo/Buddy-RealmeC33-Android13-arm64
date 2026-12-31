@@ -3561,6 +3561,15 @@ final class Tools {
         }
     }
 
+    /**
+     * Is what the action brings still on its way? It reads as before but for where the focus is (the touch alone moves
+     * it), or the page has gone and the new one has hardly more than its title.
+     */
+    private static boolean unfinished(String before, String now) {
+        if (now == null) return true; // (between two windows)
+        return ScreenPrint.same(before, now) || ScreenPrint.bare(before, now);
+    }
+
     private static String pointsAt(JSONObject step) {
         if (step == null || step.has("element") || step.has("x")) return null;
         String action = step.optString("action");
@@ -3640,7 +3649,7 @@ final class Tools {
                     // (an event said it changed, yet it still reads as before: a slow phone hasn't drawn the new page yet)
                     long until = Math.min(end, android.os.SystemClock.elapsedRealtime() + LATE_MS);
                     boolean late = false;
-                    while (!hidden && before.equals(screenPrint())) {
+                    while (!hidden && unfinished(before, screenPrint())) {
                         late = true;
                         long mark = svc.ui.mark(), left = until - android.os.SystemClock.elapsedRealtime();
                         if (left <= 0) break;

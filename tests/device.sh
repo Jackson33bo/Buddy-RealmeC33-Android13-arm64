@@ -418,7 +418,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   check $? "one finger holds while the other draws"
   logs | grep -E "BuddyDrawn|voice order|BuddyEye.*(hands|voice control)" | cut -c1-200 | sed "s/^/RESULT info hands: /"
   adb shell am force-stop app.buddy.drawn
-  sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-300 | head -30
+  sed "s/^/RESULT info service: /" "$OUT/stand-in.txt" | cut -c1-900 | head -30
   kill $STAND_IN
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one
   for n in 1 2 3; do

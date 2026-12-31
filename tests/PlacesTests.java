@@ -74,6 +74,15 @@ public final class PlacesTests {
         for (String s : new String[]{"para", "no, para ya", "Buddy, para", "no no stop", "déjalo", "cancela eso"}) fix(s, "stop");
         for (String s : new String[]{"espera", "no", "no, no", "espera un momento"}) fix(s, "wait");
         for (String s : new String[]{"y entonces me dijo que no", "la noche es joven", "vale", "gracias", "", "hoy no entra nadie", "noviembre"}) fix(s, "nothing");
+        // a page on its way
+        String home = "window 7\n0,0,720,1600 null|null|null\n", row = "";
+        for (int i = 0; i < 12; i++) row += "0," + i + ",9,9 Row " + i + "|null|null\n";
+        String title = "window 8\n0,0,720,1600 null|null|null\n0,0,9,9 null|Navigate up|null\n0,0,9,9 Connected devices|null|null\n";
+        check(ScreenPrint.texts(home + row) == 12 && ScreenPrint.texts(title) == 2, "what a page says is counted");
+        check(ScreenPrint.same(home + row, home + row.replace("0,3,9,9 ", "0,3,9,9 f ")), "a touch that only moved the focus: not there yet");
+        check(!ScreenPrint.same(home + row, home + row.replace("0,3,9,9 ", "0,3,9,9 c ")), "a switch that turned is a change");
+        check(ScreenPrint.bare(home + row, title) && !ScreenPrint.bare(home + row, title + row), "only its title so far");
+        check(!ScreenPrint.bare(title, title) && !ScreenPrint.bare(home + row, home + row + "window 9\n0,0,9,9 OK|null|null\n"), "a page that has little, or a card over one, isn't waited for");
         System.out.println("place failures: " + failures);
         if (failures > 0) System.exit(1);
     }
