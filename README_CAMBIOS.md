@@ -271,3 +271,9 @@ Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tre
 - **Modo ligero automático** (`Lite.auto`, `Lite.order`): una orden solo del móvil va a OpenCode con instrucciones cortas y pocas herramientas. No
   se usa con herramientas de Linux, equipos ni servidores MCP propios, ni si el usuario eligió el modo a mano.
 - Prueba nueva: `tests/agents.sh` instala el Linux de Buddy y el OpenCode real en un Android simulado.
+
+## Codex termina las tareas del móvil
+
+Codex 0.180 esconde al modelo las herramientas MCP («deferred»): Luna no veía ninguna de las 44 del móvil, abría la app o la web y se paraba.
+Con `mcp_servers.phone.omit_tools_from=["deferred"]` las lee todas, y sus instrucciones dicen cómo llamarlas y que siga hasta acabar.
+Además, si el móvil tardaba más de un segundo en contestar, Codex empezaba sin ninguna herramienta: `required=true` hace que las espere.

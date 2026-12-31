@@ -20,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=52
+HELPER_VERSION=53
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -689,6 +689,14 @@ The workspace's instructions ($W/AGENTS.md; \"this folder\" in them is $W), whic
 $(head -c 32768 "$W/AGENTS.md")" ;;
   esac
 fi
+# Codex's newer models call tools from a script (its exec tool) and are inclined to stop after the first step
+[ "$BACKEND" = codex ] && SYSTEM="$SYSTEM
+
+## Working the phone from Codex
+
+The phone tools are named mcp__phone__<tool> (mcp__phone__read_screen, mcp__phone__tap, mcp__phone__do_steps…). If you have an exec tool, call them inside it, and show yourself each result: const r = await tools.mcp__phone__open_app({app: \"Settings\"}); for (const c of r.content) c.type === \"image\" ? image(c) : text(c.text);
+Read the screen a step returns before you choose the next one: element ids change with every action, so never chain taps on ids you haven't seen. Several steps you already know go in one do_steps.
+Opening the app or the page is only the beginning. Go on, step after step, until the whole of what the user asked is done and checked on the screen; don't end your turn telling them what they could do next. The phone is worked with these tools, not with shell commands."
 PERMS=$(cat "$D/permissions.md" 2>/dev/null)
 [ -n "$PERMS" ] && SYSTEM="$SYSTEM
 
@@ -847,7 +855,12 @@ run_codex() {
   local cfg=(-c 'mcp_servers.phone.url="'"$URL"'/mcp?chat='"$SID"'"'
     -c 'mcp_servers.phone.bearer_token_env_var="BUDDY_TOKEN"'
     -c 'mcp_servers.phone.default_tools_approval_mode="approve"'
-    -c 'mcp_servers.phone.tool_timeout_sec=600')
+    -c 'mcp_servers.phone.tool_timeout_sec=600'
+    # Codex keeps every MCP tool out of what the model reads ("deferred": it has to search for them). Luna, seeing none
+    # of the phone's (measured with 0.180: 0 of 44), opened an app or a page and stopped there. Now it reads them all.
+    -c 'mcp_servers.phone.omit_tools_from=["deferred"]'
+    # and it waits for them: else a phone that takes over a second to answer is left out of the turn (measured with 0.180)
+    -c 'mcp_servers.phone.required=true' -c 'mcp_servers.phone.startup_timeout_sec=60')
   local n
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do
     cfg+=(-c 'mcp_servers.'"$n"'.url="'"$URL"'/mcpx/'"$n"'"'

@@ -340,6 +340,7 @@ muse_model muse-picked $'muse-spark-1.3\nmuse-wonder-1.0\n' muse-wonder-1.0 muse
 cat > "$H/.local/bin/codex" <<EOF
 #!$H/bin/bash
 model=-
+printf '%s\n' "\$@" > "$H/codex-args"
 while [ \$# -gt 0 ]; do [ "\$1" = -m ] && model=\$2; shift; done
 jq -cn --arg m "\$model" '{type:"item.completed", item:{type:"agent_message", text:\$m}}, {type:"turn.completed"}'
 EOF
@@ -362,6 +363,9 @@ codex_model codex-free-listed free 'gpt-9-sol gpt-9-luna gpt-6-luna' '' gpt-9-lu
 codex_model codex-free-no-luna go 'gpt-9-terra gpt-9-sol' '' gpt-9-terra
 codex_model codex-free-picked free 'gpt-9-sol gpt-9-luna' gpt-9-sol gpt-9-sol
 codex_model codex-plus plus 'gpt-9-sol gpt-9-luna' '' -
+n=$((n + 1)) # the model reads the phone's tools instead of having to search for them, and how to use them
+if grep -qxF 'mcp_servers.phone.omit_tools_from=["deferred"]' "$H/codex-args" && grep -qxF 'mcp_servers.phone.required=true' "$H/codex-args" && grep -q 'tools.mcp__phone__open_app({app: "Settings"})' "$H/codex-args"
+then echo "ok   run codex-phone-tools"; else echo "FAIL run codex-phone-tools"; failed=$((failed + 1)); fi
 rm -rf "$H/.codex"
 n=$((n + 1))
 if command -v javac >/dev/null && command -v java >/dev/null; then bash ../../tools/limits-test.sh || failed=$((failed + 1))
