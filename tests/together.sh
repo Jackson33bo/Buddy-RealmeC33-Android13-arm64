@@ -8,7 +8,11 @@ CLS=app.buddy.assistant A=app.vexa.assistant B=app.buddy.assistant FAILS=0
 mkdir -p "$OUT"
 adb() { timeout -k 5 "${LONG:-60}" adb "$@"; }
 check() { if [[ $1 == 0 ]]; then echo "RESULT ok   $2"; else echo "RESULT FAIL $2"; FAILS=$((FAILS + 1)); fi; }
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
+shot() { # a picture, and its words in the log
+  adb exec-out screencap -p > "$OUT/$1.png"
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  echo "SCREEN $1: $(adb exec-out cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | cut -d'"' -f2 | cut -c1-90 | paste -sd'|')"
+}
 at() { # where the thing whose text matches $1 is
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
   adb exec-out cat /sdcard/u.xml | python3 -c '
@@ -34,7 +38,8 @@ J
   adb shell "d=/data/data/$B; o=\$(stat -c %u:%g \$d); mkdir -p \$d/files/chats \$d/shared_prefs; cp /data/local/tmp/c.json \$d/files/chats/abc123def456.json; cp /data/local/tmp/p.xml \$d/shared_prefs/buddy.xml; chown -R \$o \$d/files/chats \$d/shared_prefs; restorecon -R \$d"
   adb shell am start -W -n $B/$CLS.BackupActivity >/dev/null; sleep 3
   tap '^Back up now$'; sleep 12; shot 1-backup
-  adb shell ls /sdcard/Download/Buddy | tee /dev/stderr | grep -q 'buddy-backup.*zip'; check $? "the old Vexa makes a backup"
+  made=$(adb shell ls -l /sdcard/Download/Buddy 2>&1); echo "SCREEN files: $made"
+  grep -q 'buddy-backup.*zip' <<<"$made"; check $? "the old Vexa makes a backup"
 fi
 LONG=300 adb install -r -g "$NEW"; check $? "Vexa installs beside it"
 [[ $(adb shell pm list packages | tr -d '\r' | grep -cxE "package:($A|$B)") == 2 ]]; check $? "both are installed"
