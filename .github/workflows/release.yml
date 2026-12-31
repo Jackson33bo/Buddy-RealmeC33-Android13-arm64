@@ -48,4 +48,7 @@ jobs:
           done
           (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
           sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .head_sha)
-          gh release create "v$VERSION" out/* --target "$sha" --title "Vexa $VERSION" --notes-file ".github/releases/$VERSION.md"
+          # (the tag goes on main, as GitHub refuses this job an older commit; so what the APKs are made of must be the same)
+          git fetch -q --depth 1 origin "$sha"
+          git diff --quiet "$sha" HEAD -- app linux native build.sh || { echo "main's app isn't the one of run $RUN"; exit 1; }
+          gh release create "v$VERSION" out/* --target "$GITHUB_SHA" --title "Vexa $VERSION" --notes-file ".github/releases/$VERSION.md"
