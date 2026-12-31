@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'web/**'
+      - 'docs/video/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -24,10 +26,16 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+      - name: Only what the page uses
+        run: |
+          mkdir -p site/docs/screens/vexa
+          cp -r index.html web site/
+          cp -r docs/video docs/banner.png site/docs/
+          cp docs/screens/vexa/es-guide.jpg site/docs/screens/vexa/
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

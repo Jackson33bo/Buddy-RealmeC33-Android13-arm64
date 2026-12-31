@@ -1,28 +1,296 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070b16">
-<meta name="description" content="Vexa is an AI assistant project for Android by Vortexia Technologies. Explore the project, its capabilities and development status.">
-<title>Vexa — AI assistant for Android | Vortexia Technologies</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vexa: tu móvil hace lo que le pides</title>
+<meta name="description" content="Vexa es una burbuja para Android: le pides algo con tus palabras y una IA toca la pantalla por ti. Gratis y de código abierto, para móviles y para PC con BlissOS.">
+<meta name="theme-color" content="#0f3b4e">
+<meta property="og:title" content="Vexa: tu móvil hace lo que le pides">
+<meta property="og:description" content="Le pides algo con tus palabras y una IA toca la pantalla por ti. Míralo poner una alarma.">
+<meta property="og:image" content="https://jackson33bo.github.io/vexa/docs/banner.png">
+<link rel="icon" href="web/icon.svg" type="image/svg+xml">
+<link rel="preload" href="web/geist.woff2" as="font" type="font/woff2" crossorigin>
 <style>
-:root{color-scheme:dark;--bg:#070b16;--panel:#101a2d;--line:#243653;--text:#eef5ff;--muted:#a6b6cc;--cyan:#5ce1e6;--blue:#6597ff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 80% 0%,#15345a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}a{color:inherit}.wrap{width:min(1080px,92%);margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid #ffffff16}.brand{font-weight:800;letter-spacing:.13em}.brand span{color:var(--cyan)}nav{display:flex;gap:22px;flex-wrap:wrap}nav a{text-decoration:none;color:var(--muted);font-size:.92rem}.hero{padding:90px 0 76px;display:grid;grid-template-columns:1.2fr .8fr;gap:38px;align-items:center}.eyebrow{color:var(--cyan);font-weight:700;letter-spacing:.18em;text-transform:uppercase;font-size:.78rem}h1{font-size:clamp(3rem,8vw,5.8rem);line-height:.98;letter-spacing:-.06em;margin:16px 0}h1 em{font-style:normal;color:var(--cyan)}.lead{font-size:1.16rem;color:var(--muted);max-width:620px}.actions{display:flex;gap:13px;flex-wrap:wrap;margin-top:28px}.btn{display:inline-block;padding:12px 19px;border-radius:12px;text-decoration:none;font-weight:750;border:1px solid var(--line)}.primary{background:linear-gradient(110deg,#5ce1e6,#6597ff);color:#06101c;border:0}.orb{min-height:290px;display:grid;place-items:center;position:relative}.orb:before{content:"";width:min(270px,65vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9effff,#3d82df 35%,#162b54 68%,#0b1121);box-shadow:0 0 80px #48d8ed55, inset -20px -20px 50px #030817;}.orb:after{content:"B";position:absolute;font-size:8rem;font-weight:900;color:#061326;text-shadow:0 2px 12px #bfffff88}.section{padding:62px 0;border-top:1px solid #ffffff16}h2{font-size:clamp(1.8rem,4vw,2.7rem);margin:0 0 12px}.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:26px}.card{background:linear-gradient(145deg,#13213a,#0d1526);border:1px solid var(--line);border-radius:18px;padding:22px}.card h3{margin:8px 0}.icon{font-size:1.6rem;color:var(--cyan)}.tag{display:inline-block;border:1px solid #3c617b;border-radius:999px;padding:5px 10px;color:var(--cyan);font-size:.8rem}.notice{border-left:3px solid var(--cyan);padding:14px 18px;background:#102139;border-radius:0 12px 12px 0;color:var(--muted)}footer{padding:30px 0;color:var(--muted);border-top:1px solid #ffffff16;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}.small{font-size:.9rem}
-@media(max-width:720px){.hero{grid-template-columns:1fr;padding:64px 0 50px}.orb{min-height:220px}.grid{grid-template-columns:1fr}nav{gap:12px}header{align-items:flex-start;flex-direction:column;gap:12px}}
+@font-face{font-family:Geist;src:url(web/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  color-scheme:dark;
+  --deep:#082633; --water:#14566c; --ice:#54dfff; --warm:#ffd2b8; --text:#f0fbff; --soft:#b9d8e2;
+  --rim:linear-gradient(135deg,rgba(235,252,255,.85),rgba(160,235,255,.22) 28%,rgba(255,255,255,.06) 55%,rgba(255,210,184,.5));
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:96px;background:var(--deep)}
+body{margin:0;color:var(--text);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;overflow-x:hidden}
+#water{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(170deg,#1b6076,#0d3a4c 45%,#082633)}
+a{color:inherit;text-underline-offset:.2em;text-decoration-color:rgba(84,223,255,.6)}
+:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+.wide{width:min(1120px,100% - 40px);margin-inline:auto}
+
+/* the glass: a clear body, brighter where its edge bends the light, and a rim that goes from cool to warm */
+.glass{position:relative;background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 45%,rgba(255,255,255,.09));
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  box-shadow:inset 0 1px 14px rgba(200,245,255,.16),0 22px 50px -24px rgba(0,18,28,.75)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--rim);pointer-events:none;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+.bar{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:min(1120px,100% - 24px);display:flex;align-items:center;gap:4px;padding:7px 8px 7px 12px;border-radius:99px}
+.bar .name{display:flex;align-items:center;gap:9px;margin-right:auto;font-weight:650;font-size:1.15rem;letter-spacing:-.02em;text-decoration:none}
+.bar img{width:32px;height:32px}
+.bar nav{display:flex;gap:2px}
+.bar nav a{padding:9px 15px;border-radius:99px;text-decoration:none;font-size:.96rem;font-weight:500}
+.bar nav a:hover{background:rgba(255,255,255,.13)}
+.bar nav .get{background:var(--ice);color:#04222d;font-weight:650}
+.bar nav .get:hover{background:#8aeaff}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px 84px;align-items:center;min-height:100svh;padding:112px 0 56px}
+h1{font-weight:640;font-size:clamp(2.75rem,6.5vw,5.15rem);line-height:.98;letter-spacing:-.052em;text-wrap:balance}
+.lead{margin-top:22px;font-size:1.2rem;line-height:1.5;color:var(--soft);max-width:34em}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:58px;padding:9px 26px;border-radius:99px;text-decoration:none;font-weight:650;line-height:1.25}
+.btn small{font-weight:450;font-size:.85rem;opacity:.82}
+.btn.main{background:linear-gradient(170deg,#a5efff,var(--ice) 40%,#2fc3e8);color:#04222d;box-shadow:inset 0 1px 1px #fff,inset 0 -8px 16px -8px rgba(255,255,255,.55),0 16px 34px -16px rgba(84,223,255,.8)}
+.btn.main:hover{filter:brightness(1.07)}
+.btn.glass:hover{background-color:rgba(255,255,255,.1)}
+
+.show{display:grid;grid-template-columns:270px;justify-items:center;gap:14px}
+.phone{padding:9px;border-radius:44px;width:270px}
+.phone video{display:block;width:100%;aspect-ratio:540/1200;border-radius:35px;background:#17191d;object-fit:cover}
+.play{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
+.did{margin-top:38px;max-width:31em}
+.did .ask{font-weight:600;margin-bottom:10px}
+.did ol{list-style:none;padding:0}
+.did button{all:unset;box-sizing:border-box;display:flex;gap:14px;width:100%;padding:4px 0;cursor:pointer;color:#a5c9d5;transition:color .3s}
+.did button:focus-visible{outline:3px solid var(--ice);border-radius:8px}
+.did time{font-variant-numeric:tabular-nums;min-width:2.9em}
+.did button:hover,.did .on button{color:var(--text)}
+.did .on button{font-weight:600}
+.did .on time{color:var(--ice)}
+.note{font-size:.92rem;color:var(--soft);margin-top:12px}
+
+section{padding:88px 0}
+h2{font-weight:630;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.05;letter-spacing:-.042em;text-wrap:balance}
+.under{margin-top:16px;color:var(--soft);font-size:1.12rem;max-width:38em}
+
+.asks{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:40px;align-items:stretch}
+.list{position:relative;padding:9px;border-radius:34px}
+.list button{position:relative;display:block;width:100%;border:0;background:none;color:var(--soft);font:500 1.07rem/1.35 Geist,system-ui,sans-serif;text-align:left;padding:16px 20px;border-radius:26px;cursor:pointer;transition:color .25s}
+.list button:hover,.list button[aria-selected=true]{color:var(--text)}
+.drop{position:absolute;left:9px;right:9px;top:0;height:56px;border-radius:26px;background:linear-gradient(160deg,rgba(84,223,255,.5),rgba(84,223,255,.2));box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -10px 18px -10px rgba(255,255,255,.4),0 10px 22px -12px rgba(0,20,30,.8);transition:transform .5s cubic-bezier(.3,1.35,.45,1),height .3s}
+.tell{padding:20px 12px;display:grid;align-content:center}
+.tell h3{font-weight:620;font-size:1.65rem;line-height:1.15;letter-spacing:-.03em}
+.tell p{margin-top:12px;color:var(--soft);font-size:1.1rem;max-width:32em}
+.tell [hidden]{display:none}
+
+.rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px 76px;align-items:center}
+.rule img{display:block;width:250px;height:470px;object-fit:cover;object-position:top;border-radius:32px}
+.frame{padding:8px;border-radius:40px}
+.rule dl{margin-top:26px;display:grid;gap:18px;max-width:36em}
+.rule dt{font-weight:620;font-size:1.12rem}
+.rule dd{color:var(--soft)}
+
+.files{display:grid;grid-template-columns:1fr 1fr;border-radius:40px;margin-top:38px}
+.files>div{padding:34px 36px;display:flex;flex-direction:column;align-items:flex-start}
+.files .btn{margin-top:auto}
+.files>div+div{border-left:1px solid rgba(255,255,255,.14)}
+.files h3{font-size:1.5rem;font-weight:620;letter-spacing:-.03em}
+.files p{margin:8px 0 22px;color:var(--soft)}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:32px 72px;margin-top:52px}
+.how h3{font-size:1.2rem;font-weight:620;margin-bottom:10px}
+.how ol,.how ul{padding-left:1.25em;display:grid;gap:9px;color:var(--soft)}
+.how li::marker{color:var(--ice);font-weight:600}
+
+footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:8px}
+
+/* the bubble: the app's own, a drop you can carry over the page */
+#bubble{position:fixed;z-index:30;left:0;top:0;width:104px;height:104px;border:0;padding:0;border-radius:50%;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.42),rgba(255,255,255,.04) 42%,rgba(84,223,255,.1));
+  box-shadow:inset 0 0 16px rgba(190,244,255,.5),inset -5px -7px 14px -5px rgba(255,210,184,.42),0 18px 34px -12px rgba(0,16,26,.7)}
+#bubble.lens{-webkit-backdrop-filter:url(#bend);backdrop-filter:url(#bend)}
+#bubble:active{cursor:grabbing}
+#bubble img{position:absolute;inset:27px;width:50px;height:50px;pointer-events:none}
+#bubble.home{transition:transform .55s cubic-bezier(.3,1.3,.45,1)}
+
+@media(max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:46px;min-height:0;padding-bottom:30px}
+  .hero>div:first-child{display:contents}
+  .top{order:0}.show{order:1;justify-self:center}.did{order:2;margin-top:0}
+  .asks,.rule,.files,.how{grid-template-columns:minmax(0,1fr)}
+  .rule .frame{justify-self:center;order:1}
+  .files>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.14)}
+  .files>div{padding:28px 26px}
+  section{padding:60px 0}
+}
+@media(max-width:560px){
+  .bar nav a:not(.get){display:none}
+  .go .btn{width:100%;align-items:center}
+  #bubble{width:64px;height:64px}
+  #bubble img{inset:15px;width:34px;height:34px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.glass{background:#164557;-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
-<body><div class="wrap">
-<header><div class="brand">VORTEXIA <span>TECHNOLOGIES</span></div><nav><a href="#about">About</a><a href="#features">Features</a><a href="#technology">Technology</a><a href="#project">Project</a></nav></header>
+<body>
+<canvas id="water" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="map" result="map" x="0" y="0" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".7"/></filter></svg>
+
+<header class="bar glass">
+  <a class="name" href="#inicio"><img src="web/core.svg" alt="">Vexa</a>
+  <nav aria-label="Principal">
+    <a href="#pide">Qué hace</a>
+    <a href="#control">Tú decides</a>
+    <a href="https://github.com/Jackson33bo/vexa">GitHub</a>
+    <a class="get" href="#descargar">Descargar</a>
+  </nav>
+</header>
+
 <main>
-<section class="hero"><div><div class="eyebrow">An Android AI assistant project</div><h1>Meet <em>Vexa.</em></h1><p class="lead">A mobile assistant project exploring how AI can make everyday Android interactions more useful, accessible and intuitive.</p><div class="actions"><a class="btn primary" href="https://github.com/Jackson33bo/vexa" target="_blank" rel="noopener">Explore the project ↗</a><a class="btn" href="#features">Discover Vexa</a></div><p class="small muted">Independent software project · Development status may change</p></div><div class="orb" aria-label="Abstract Vexa B logo"></div></section>
-<section class="section" id="about"><span class="tag">THE PRODUCT</span><h2>An assistant designed around your phone.</h2><p class="muted">Vexa is being developed as an Android-focused AI assistant. The project brings together a mobile interface and experiments with AI-powered assistance. Available functions depend on the current app build and configured providers.</p></section>
-<section class="section" id="features"><h2>Built for mobile assistance.</h2><p class="muted">A clear overview of the project's intended areas of work.</p><div class="grid">
-<article class="card"><div class="icon">✦</div><h3>AI conversations</h3><p class="muted">A conversational interface for interacting with supported AI providers.</p></article>
-<article class="card"><div class="icon">⌁</div><h3>Provider flexibility</h3><p class="muted">The project is designed to work with configurable AI service providers. Availability depends on setup and provider access.</p></article>
-<article class="card"><div class="icon">▣</div><h3>Android-first</h3><p class="muted">A mobile-focused experience, with compatibility determined by each published build.</p></article>
+<div class="wide hero" id="inicio">
+  <div>
+    <div class="top">
+      <h1>Tu móvil hace lo que le pides</h1>
+      <p class="lead">Vexa es una burbuja para Android. Le hablas o le escribes, y una IA lee la pantalla, toca y escribe por ti. Es gratis y de código abierto.</p>
+      <div class="go">
+        <a class="btn main" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk">Descargar para móvil<small>Android 11 o posterior, 50 MB</small></a>
+        <a class="btn glass" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk">Descargar para BlissOS<small>PC de 64 bits, 61 MB</small></a>
+      </div>
+    </div>
+    <div class="did">
+      <p class="ask">«Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio»</p>
+      <ol id="steps">
+        <li><button data-t="4"><time>0:04</time>Abre el Reloj</button></li>
+        <li><button data-t="26"><time>0:26</time>Lee la pantalla</button></li>
+        <li><button data-t="32"><time>0:32</time>Entra en Alarma y añade una</button></li>
+        <li><button data-t="43"><time>0:43</time>Elige las 7 y luego los 30 minutos</button></li>
+        <li><button data-t="55"><time>0:55</time>Escribe «Gimnasio» en la etiqueta</button></li>
+        <li><button data-t="68"><time>1:08</time>Te dice que ya está</button></li>
+      </ol>
+      <p class="note">Grabado en un Android simulado con el modelo gratis de OpenCode, a velocidad real. Solo se ha cortado la espera del final.</p>
+    </div>
+  </div>
+  <div class="show">
+    <div class="phone glass"><video id="film" src="docs/video/vexa-alarm.mp4" poster="web/alarm.jpg" muted loop playsinline preload="metadata" aria-label="Vexa pone una alarma a las 7:30 en el Reloj de Android"></video></div>
+    <button class="play glass" id="play" type="button">Reproducir</button>
+  </div>
+</div>
+
+<section id="pide"><div class="wide">
+  <h2>Pídelo como se lo dirías a alguien</h2>
+  <p class="under">Elige una frase para ver qué hace Vexa con ella.</p>
+  <div class="asks">
+    <div class="list glass" role="tablist" aria-label="Ejemplos" aria-orientation="vertical">
+      <span class="drop" aria-hidden="true"></span>
+      <button role="tab" id="t0" aria-controls="p0" aria-selected="true">«Responde a Sam que llego tarde»</button>
+      <button role="tab" id="t1" aria-controls="p1" aria-selected="false" tabindex="-1">«Sube el volumen»</button>
+      <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">«Enséñame a activar el tema oscuro»</button>
+      <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">«Cuando conecte los auriculares, pon esta canción»</button>
+      <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">«Compara este precio en eBay y Amazon»</button>
+    </div>
+    <div class="tell">
+      <div role="tabpanel" id="p0" aria-labelledby="t0"><h3>Escribe el mensaje y espera tu permiso</h3><p>Abre la conversación y prepara la respuesta. Antes de enviarla te enseña una tarjeta para aprobarla, rechazarla o cambiarla.</p></div>
+      <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><h3>Lo hace al momento, sin IA</h3><p>Volumen, música, linterna, temporizadores o abrir una app: el propio móvil resuelve las órdenes sencillas y no gastas nada de tu plan.</p></div>
+      <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><h3>Te señala dónde tocar</h3><p>Marca cada paso en la pantalla y espera a que lo toques tú. Sirve para aprender, o para enseñar a otra persona.</p></div>
+      <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><h3>Lo recuerda y lo hace cada vez</h3><p>Crea una automatización que salta por la hora, el cargador, la batería, los auriculares, el wifi o al abrir una app.</p></div>
+      <div role="tabpanel" id="p4" aria-labelledby="t4" hidden><h3>Reparte el trabajo entre varias IA</h3><p>Un equipo de agentes busca a la vez, cada uno por su lado, y uno de ellos te junta las respuestas.</p></div>
+    </div>
+  </div>
 </div></section>
-<section class="section" id="technology"><h2>Technology & transparency</h2><p class="muted">Vexa is an evolving software project. AI features may require a compatible provider and the user's own credentials. Provider fees, usage limits and permissions are determined by those providers and Android. No claim is made that every planned capability is available in every build.</p><div class="notice">This website is an informational product page. It does not collect API keys, run AI requests or provide remote phone control.</div></section>
-<section class="section" id="project"><h2>Explore the project</h2><p class="muted">Review the source repository for current code, releases, build information and development progress.</p><div class="actions"><a class="btn primary" href="https://github.com/Jackson33bo/vexa" target="_blank" rel="noopener">View Vexa on GitHub ↗</a></div><p class="small muted">No Google Play listing is claimed here. Download availability is shown only in the repository when a release is published.</p></section>
+
+<section id="control"><div class="wide rule">
+  <div class="frame glass"><img src="docs/screens/vexa/es-guide.jpg" alt="Primera pantalla de Vexa, con la explicación de que siempre pide aprobación" width="720" height="1584" loading="lazy"></div>
+  <div>
+    <h2>La IA trabaja. Tú decides.</h2>
+    <dl>
+      <div><dt>Pide permiso para lo importante</dt><dd>Te pregunta antes de enviar, publicar, comprar o borrar algo.</dd></div>
+      <div><dt>Usas la IA que prefieras</dt><dd>Claude Code, Codex, Antigravity, Grok, Copilot o Pi con tu propia cuenta. OpenCode trae modelos gratis, con un límite de uso que pone OpenCode.</dd></div>
+      <div><dt>El código está a la vista</dt><dd>Cualquiera puede leerlo, probarlo y proponer cambios. Aquí tienes <a href="https://github.com/Jackson33bo/vexa/blob/main/docs/PRIVACY.md">qué pasa con tus datos</a> (en inglés).</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section id="descargar"><div class="wide">
+  <h2>Descarga Vexa</h2>
+  <p class="under">Es una versión temprana, probada sobre todo en Android simulados. Encontrarás fallos: cuéntalos en <a href="https://github.com/Jackson33bo/vexa/issues">GitHub</a>.</p>
+  <div class="files glass">
+    <div><h3>Móvil</h3><p>Android 11 o posterior, ARM de 64 bits. Pensada para el realme C33.</p><a class="btn main" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk">Descargar para móvil<small>APK, 50 MB</small></a></div>
+    <div><h3>PC con BlissOS</h3><p>Para un ordenador de 64 bits que ya tenga BlissOS instalado.</p><a class="btn main" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk">Descargar para BlissOS<small>APK, 61 MB</small></a></div>
+  </div>
+  <div class="how">
+    <div><h3>Cómo se instala</h3><ol><li>Abre el APK. Si Android lo pide, permite instalar desde tu navegador.</li><li>Sigue la guía del primer inicio: elige una IA y activa el permiso de accesibilidad, con el que Vexa lee y toca la pantalla.</li><li>Pídele algo sencillo, como poner una alarma.</li></ol></div>
+    <div><h3>Antes de instalar</h3><ul><li>No puede estar junto a Buddy, la app de la que nace. Tendrías que desinstalar Buddy, y se borrarían sus datos.</li><li>La versión 2.13.17 puede ofrecerte actualizar a Buddy. No lo aceptes: las versiones de Vexa se publican en <a href="https://github.com/Jackson33bo/vexa/releases">su propia página</a>.</li></ul></div>
+  </div>
+</div></section>
 </main>
-<footer><span>© <span id="year"></span> Vortexia Technologies · Vexa</span><span class="small">Independent project presentation</span></footer>
-</div><script>document.getElementById('year').textContent=new Date().getFullYear();</script></body></html>
+
+<footer class="wide">
+  <p>Vexa es una versión modificada de <a href="https://github.com/ghorbelhamdi/buddy-android">Buddy</a>, de Hamdi Ghorbel, con licencia Apache 2.0. Es un proyecto independiente, sin relación con Google, OpenAI, Anthropic ni las demás marcas citadas.</p>
+  <p>Vortexia Technologies</p>
+</footer>
+
+<button id="bubble" type="button" aria-label="Burbuja de Vexa: ir a los ejemplos"><img src="web/core.svg" alt=""></button>
+
+<script>
+const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// Light through water, painted once and small, as the app does it: nothing is redrawn while you scroll.
+(() => {
+  const c = $('#water'), w = c.width = 240, h = c.height = Math.round(240 * Math.min(2.2, Math.max(.6, innerHeight / innerWidth)));
+  const g = c.getContext('2d'), im = g.createImageData(w, h), k = 7 / Math.max(w, h);
+  const vein = (x, y) => { // the bright folds of light on the floor of a pool
+    for (let n = 1; n < 4; n++) { const a = x; x += .62 / n * Math.sin(n * 1.7 * y + n * 1.3); y += .62 / n * Math.cos(n * 1.5 * a + n * 2.1); }
+    return Math.pow(1 - Math.abs(Math.sin(x * 1.25 + y * .7)), 3) + Math.pow(1 - Math.abs(Math.sin(y * 1.15 - x * .6 + 1)), 3);
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = y / h, v = Math.min(1.2, vein(x * k, y * k)) * (1 - .6 * d), i = (y * w + x) * 4;
+    im.data[i] = 20 - 11 * d + 16 * v; im.data[i + 1] = 80 - 42 * d + 40 * v; im.data[i + 2] = 101 - 48 * d + 44 * v; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+})();
+
+// The film, and the step it is at
+const film = $('#film'), play = $('#play'), steps = [...document.querySelectorAll('#steps button')];
+const label = () => play.textContent = film.paused ? 'Reproducir' : 'Pausar';
+film.onplay = film.onpause = label;
+play.onclick = () => film.paused ? film.play() : film.pause();
+film.ontimeupdate = () => { let on = -1; steps.forEach((b, i) => { if (film.currentTime >= b.dataset.t - .2) on = i; });
+  steps.forEach((b, i) => { b.parentNode.classList.toggle('on', i === on); i === on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); };
+steps.forEach(b => b.onclick = () => { film.currentTime = +b.dataset.t; film.play(); });
+let stopped = false; play.addEventListener('click', () => stopped = film.paused);
+if (!calm) new IntersectionObserver(([e]) => { if (!e.isIntersecting) film.pause(); else if (!stopped) film.play().catch(label); }, {threshold: .3}).observe(film);
+
+// The examples: a drop of glass glides to the chosen one
+const tabs = [...document.querySelectorAll('[role=tab]')], drop = $('.drop');
+const put = () => { const t = tabs.find(t => t.getAttribute('aria-selected') === 'true'); drop.style.height = t.offsetHeight + 'px'; drop.style.transform = `translateY(${t.offsetTop}px)`; };
+const pick = t => { tabs.forEach(o => { const y = o === t; o.setAttribute('aria-selected', y); o.tabIndex = y ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !y; }); put(); };
+tabs.forEach((t, i) => { t.onclick = () => pick(t); t.onkeydown = e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });
+addEventListener('resize', put); document.fonts.ready.then(put); put();
+
+// The bubble: a real lens where the browser can bend what is behind (Chromium), clear glass elsewhere
+const bub = $('#bubble'); let bx, by, home = () => { const s = bub.offsetWidth; bx = innerWidth - s - (innerWidth > 560 ? 26 : 12); by = innerHeight - s - 24; };
+const at = () => bub.style.transform = `translate(${bx}px,${by}px)`;
+const lens = () => {
+  if (!/Chrom(e|ium)\//.test(navigator.userAgent) || !CSS.supports('backdrop-filter', 'url(#a)')) return;
+  const s = bub.offsetWidth, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d'), im = g.createImageData(s, s), r = s / 2;
+  for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
+    const dx = (x + .5 - r) / r, dy = (y + .5 - r) / r, d = Math.min(1, Math.hypot(dx, dy)), p = Math.pow(d, 2), i = (y * s + x) * 4; // flat in the middle, steep at the rim
+    im.data[i] = 128 - 127 * p * dx; im.data[i + 1] = 128 - 127 * p * dy; im.data[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const m = $('#map'); m.setAttribute('href', c.toDataURL()); m.setAttribute('width', s); m.setAttribute('height', s);
+  $('#bend feDisplacementMap').setAttribute('scale', s * .5); bub.classList.add('lens');
+};
+home(); at(); lens();
+let grab = null, moved = false;
+bub.onpointerdown = e => { bub.setPointerCapture(e.pointerId); bub.classList.remove('home'); grab = [e.clientX - bx, e.clientY - by, e.clientX, e.clientY]; moved = false; };
+bub.onpointermove = e => { if (!grab) return; if (Math.hypot(e.clientX - grab[2], e.clientY - grab[3]) > 6) moved = true;
+  const s = bub.offsetWidth; bx = Math.max(0, Math.min(innerWidth - s, e.clientX - grab[0])); by = Math.max(0, Math.min(innerHeight - s, e.clientY - grab[1])); at(); };
+bub.onpointerup = bub.onpointercancel = () => { if (!grab) return; grab = null; if (!moved) return; // let go: it slides to the nearest side, as in the app
+  const s = bub.offsetWidth, m = innerWidth > 560 ? 26 : 12; bub.classList.add('home'); bx = bx + s / 2 < innerWidth / 2 ? m : innerWidth - s - m; at(); };
+bub.onclick = () => { if (!moved) $('#pide').scrollIntoView(); moved = false; };
+addEventListener('resize', () => { home(); at(); lens(); });
+</script>
+</body>
+</html>
