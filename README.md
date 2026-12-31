@@ -23,14 +23,19 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 
 https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 
-<sub>Codex turns on the lights while OpenCode's free model adds a Switch 2 to the Amazon cart (real recordings, waiting sped up)</sub>
+<sub>Codex turns on the lights while OpenCode's free model adds a Switch 2 to the Amazon cart (real recordings of the original Buddy, waiting sped up)</sub>
 </div>
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="docs/screens/chats.jpg" alt="Chats with different agents"><br><sub>Chats with any agent</sub></td>
-    <td width="33%" align="center"><img src="docs/screens/chat.jpg" alt="A chat with grouped tool calls"><br><sub>Tool calls fold into one line</sub></td>
-    <td width="33%" align="center"><img src="docs/screens/settings.jpg" alt="Settings"><br><sub>Setup guide and themes</sub></td>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-guide.jpg" alt="The first-run guide: Meet Vexa"><br><sub>A short guide sets it up</sub></td>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-bubble.jpg" alt="Vexa's bubble over Android's settings"><br><sub>A bubble over any app</sub></td>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-settings.jpg" alt="Settings, with the setup steps"><br><sub>Settings and setup steps</sub></td>
+  </tr>
+  <tr>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-AddConnectionActivity.jpg" alt="Add a connection: free models, plans, API keys"><br><sub>Free models or your own plan</sub></td>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-ToolsActivity.jpg" alt="The phone tools, each with a switch"><br><sub>You choose what agents may use</sub></td>
+    <td width="33%" align="center"><img src="docs/screens/vexa/en-settings-appearance.jpg" alt="Appearance: mode, accent, surface and look"><br><sub>Colours and look</sub></td>
   </tr>
 </table>
 
@@ -60,8 +65,8 @@ https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 </p>
 
 <p align="center">
-  <a href="docs/images/other-devices-card.png"><img src="docs/images/other-devices-card.png" alt="Vexa's chats in a browser on a computer, with an approval card" width="640"></a><br>
-  <sub>The same chats on your computer (Settings → Other devices)</sub>
+  <a href="docs/screens/vexa/en-OtherDevicesActivity.jpg"><img src="docs/screens/vexa/en-OtherDevicesActivity.jpg" alt="Settings, Other devices: let paired devices in, and computers agents can work on" width="250"></a><br>
+  <sub>Your chats on your computer too (Settings → Other devices)</sub>
 </p>
 
 > **Status: 2.6, early.** It works well day to day but has rough edges. Tested most on a OnePlus 12 (Android 16). Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
