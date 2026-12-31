@@ -2,6 +2,7 @@
 
 - **Arreglado:** las órdenes como «abre el Reloj y pon una alarma» fallaban con «Free usage limit reached» aunque quedara cupo. Iban en el modo ligero, que los modelos gratis de OpenCode rechazan. Ahora solo se usa con tus propios servicios y con modelos en el móvil.
 - Cuando OpenCode llega a su límite gratis, el chat explica de quién es el límite y cómo seguir con otro agente gratuito (modo Auto).
+- **Antigravity se instala otra vez:** el instalador de Google ya no admite el Linux de Vexa (Alpine). Ahora lo instala y actualiza Vexa (`linux/buddy-agy`), en móvil y en BlissOS, y usa su nuevo inicio de sesión.
 - **Modo insistente sin tope:** sigue hasta terminar la tarea. Antes paraba a los 40 pasos o a los 5 intentos. Si falla la conexión o no avanza, espera y vuelve (hasta 30 minutos entre intentos). Para cuando termina, cuando necesita algo tuyo, si rechazas una tarjeta, con Detener o al apagarlo.
 - Vexa no puede ampliar ese límite: lo pone OpenCode y no dice cuánto da.
 - Sin probar en un C33.

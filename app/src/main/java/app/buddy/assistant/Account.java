@@ -1045,7 +1045,8 @@ final class Account {
     }
 
     /** remote = sign in on another device: Codex uses its device code; Claude and Antigravity show their link to open
-     *  elsewhere. Antigravity has no login command: a one-line prompt asks for the sign-in first, then answers. It only
+     *  elsewhere. Antigravity before 1.6 has no login command: a one-line prompt asks for the sign-in first, then answers
+     *  (from 1.6 on a prompt is refused instead, and there is "agy login"). It only
      *  offers the sign-in on a terminal ("no controlling terminal; cannot complete interactive login"), so it runs
      *  under script, which gives it one. Grok always signs in with a device code: its link carries the code, so here
      *  it opens in the browser and the user confirms the code there; remote shows the link and code as for Codex.
@@ -1075,7 +1076,8 @@ final class Account {
                 Process p = (claude()
                         ? Linux.builder(app, "/root/.local/bin/claude", "auth", "login", "--claudeai")
                         : agy() ? Linux.builder(app, "/bin/sh", "-c", "command -v script >/dev/null || " + Linux.apk(120) + "add -q util-linux-misc;"
-                                + " exec script -qec \"" + AGY_BIN + " -p 'Reply with just: ok'\" /dev/null")
+                                + " l=\"login --no-browser\"; " + AGY_BIN + " --help 2>&1 | grep -q '^ *login ' || l=\"-p ok\";"
+                                + " exec script -qec \"" + AGY_BIN + " $l\" /dev/null")
                         : grok() ? Linux.builder(app, GROK_BIN, "login", "--device-auth")
                         // (needs no terminal: it prints the code and the link, and waits for the approval)
                         : opencode() ? Linux.builder(app, "opencode", "auth", "login", "opencode", "--method", "device", "--standalone")

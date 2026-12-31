@@ -22,8 +22,8 @@ sh /tmp/buddy-agy >/tmp/agy.log 2>&1; echo "AGY installer $?"; tail -30 /tmp/agy
 ls -la /root/.local/bin; file -L /root/.local/bin/agy
 /root/.local/bin/agy --version >/tmp/v.log 2>&1; echo "AGY version exit $?"; head -c 3000 /tmp/v.log
 timeout 60 /root/.local/bin/agy models >/tmp/m.log 2>&1; echo "AGY models exit $? (signed out)"; head -c 2000 /tmp/m.log
-timeout 40 script -qec "/root/.local/bin/agy -p 'Reply with just: ok'" /dev/null >/tmp/s.log 2>&1; echo "AGY sign-in exit $?"
-echo "AGY sign-in link: $(grep -c 'accounts.google.com/o/oauth2' /tmp/s.log)"; sed 's/https[^ ]*/<link>/g' /tmp/s.log | head -c 2500
+timeout 40 script -qec "/root/.local/bin/agy login --no-browser" /dev/null >/tmp/s.log 2>&1 </dev/null; echo "AGY sign-in exit $?"
+echo "AGY sign-in link: $(grep -c 'accounts.google.com/o/oauth2' /tmp/s.log)"; sed 's/https:[^ ]*/<link>/g' /tmp/s.log | head -c 2500
 IN
 adb push linux/buddy-agy $D/root/tmp/buddy-agy >/dev/null
 adb push "$w/t.sh" $D/root/tmp/t.sh >/dev/null
