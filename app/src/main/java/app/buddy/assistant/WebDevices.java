@@ -606,7 +606,7 @@ final class WebDevices {
             if (s == null || s.incognito || !s.parent.isEmpty()) return null;
             JSONArray agents = new JSONArray(), models = new JSONArray(), efforts = new JSONArray();
             for (Account a : Account.ALL) {
-                if (a.agent.equals(s.backend) || SetupState.signedIn(c, a.agent)) agents.put(new JSONObject().put("id", a.agent).put("name", a.name()));
+                if (a.agent.equals(s.backend) || SetupState.ready(c, a.agent)) agents.put(new JSONObject().put("id", a.agent).put("name", a.name()));
             }
             for (String[] m : Models.options(s.backend, true)) {
                 models.put(m[0] == null ? new JSONObject().put("heading", m[1]) : new JSONObject().put("id", m[0]).put("name", m[1]));
@@ -631,7 +631,7 @@ final class WebDevices {
             JSONArray agents = new JSONArray(), models = new JSONArray();
             String agent = null;
             for (Account a : Account.ALL) {
-                if (!SetupState.signedIn(c, a.agent)) continue;
+                if (!SetupState.ready(c, a.agent)) continue;
                 agents.put(new JSONObject().put("id", a.agent).put("name", a.name()).put("def", a.agent.equals(def)));
                 if (a.agent.equals(picked) || (agent == null && a.agent.equals(def))) agent = a.agent;
             }
@@ -655,7 +655,7 @@ final class WebDevices {
                 String a = in.optString("agent");
                 if (s.running) return "the chat is working: switch its agent when it's done";
                 boolean known = false;
-                for (Account acc : Account.ALL) known |= acc.agent.equals(a) && SetupState.signedIn(c, a);
+                for (Account acc : Account.ALL) known |= acc.agent.equals(a) && SetupState.ready(c, a);
                 if (!known) return "that agent isn't signed in on the phone";
                 hub.switchAgent(s, a);
             } else if (in.has("model")) {
@@ -923,7 +923,7 @@ final class WebDevices {
             Sessions.Session s;
             if (id == null) { // a new chat, as the page's New chat screen set it up (else as the phone starts one)
                 String agent = in.optString("agent", Prefs.backend(c));
-                if (!SetupState.signedIn(c, agent)) return "that agent isn't signed in on the phone";
+                if (!SetupState.ready(c, agent)) return "that agent isn't signed in on the phone";
                 String model = in.optString("model");
                 boolean offered = model.isEmpty();
                 for (String[] o : Models.options(agent, true)) offered |= model.equals(o[0]);

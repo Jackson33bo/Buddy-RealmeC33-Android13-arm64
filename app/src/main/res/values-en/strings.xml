@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wait_message">OK, getting the message ready.</string>
+    <string name="wait_write">OK, getting the text ready.</string>
+    <string name="wait_call">OK, setting up the call.</string>
+    <string name="wait_alarm">OK, on to the alarm.</string>
+    <string name="wait_music">OK, putting it on.</string>
+    <string name="wait_photo">OK, on to the photo.</string>
+    <string name="wait_shop">OK, looking into that purchase.</string>
+    <string name="wait_search">OK, searching for it.</string>
+    <string name="wait_route">OK, checking the route.</string>
+    <string name="wait_calendar">OK, going to the calendar.</string>
+    <string name="wait_settings">OK, changing that setting.</string>
+    <string name="wait_open">OK, opening that.</string>
+    <string name="wait_read">OK, reading it.</string>
+    <string name="wait_create">OK, preparing that.</string>
+    <string name="wait_question">Let me think about that.</string>
+    <string name="wait_generic">OK, on it.</string>
+    <string name="wait_screen">Looking at the screen.</string>
+    <string name="wait_typing">Typing.</string>
+    <string name="wait_page">Looking at the page.</string>
+    <string name="wait_notifications">Checking your notifications.</string>
+    <string name="wait_location">Checking your location.</string>
+    <string name="wait_files">Working with the files.</string>
+    <string name="wait_app">Opening %1$s.</string>
+    <string name="wake_greeting">Yes? Go ahead.</string>
+</resources>

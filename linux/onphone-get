@@ -70,11 +70,12 @@ case "${1:-}" in
   stt-lib) # only the two libraries Vexa's speech helper loads: the C API and ONNX Runtime
     [[ "${4:-}" =~ ^[0-9.]+$ ]] || { echo "Bad version."; exit 2; }
     mkdir -p "$D/stt/tmp" && cd "$D/stt/tmp" || exit 1
+    case $(uname -m) in x86_64|amd64) ABI=x86_64 ;; *) ABI=arm64-v8a ;; esac # (a PC: BlissOS, PrimeOS)
     fetch "$2" "$3" "$D/stt/tmp/sherpa.tar.bz2" || exit 1
     rm -rf x new && mkdir -p x new
-    tar xjf sherpa.tar.bz2 -C x ./jniLibs/arm64-v8a/libsherpa-onnx-c-api.so ./jniLibs/arm64-v8a/libonnxruntime.so \
+    tar xjf sherpa.tar.bz2 -C x ./jniLibs/$ABI/libsherpa-onnx-c-api.so ./jniLibs/$ABI/libonnxruntime.so \
       || { rm -rf x new; echo "Couldn't unpack sherpa-onnx."; exit 1; }
-    cp x/jniLibs/arm64-v8a/libsherpa-onnx-c-api.so x/jniLibs/arm64-v8a/libonnxruntime.so new/ && chmod 644 new/*.so \
+    cp x/jniLibs/$ABI/libsherpa-onnx-c-api.so x/jniLibs/$ABI/libonnxruntime.so new/ && chmod 644 new/*.so \
       || { rm -rf x new; echo "Couldn't copy sherpa-onnx's libraries."; exit 1; }
     echo "$4" > new/VERSION
     rm -rf "$D/stt/lib" && mv new "$D/stt/lib" || { echo "Couldn't put sherpa-onnx in place."; exit 1; }

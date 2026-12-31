@@ -111,7 +111,7 @@ std::vector<Element> Vision::read(const cv::Mat &gray) {
             const int dy = std::abs((l.box.y + l.box.height / 2) - (w.box.y + w.box.height / 2));
             const int gap = w.box.x - (l.box.x + l.box.width);
             if (dy < h / 2 && gap < h && gap > -h / 2) {
-                l.text += " " + w.text;
+                l.text += (gap * 8 < h ? "" : " ") + w.text; // (a word it cut in two has no space between)
                 l.box |= w.box;
                 l.conf = std::min(l.conf, w.conf);
                 joined = true;
@@ -185,15 +185,17 @@ std::vector<Element> Vision::analyze(const cv::Mat &rgba, bool shapes) {
         if (taken) continue;
         std::string label;
         int conf = 100, lines = 0;
+        bool written = false; // text was read in it already, if not as a button's one label (a row, a card)
         for (const Element &t : found) {
+            written = written || overlap(t.box, r) > 0.5;
             if (overlap(t.box, r) < 0.9 || r.height > t.box.height * 4.5) continue;
             label += (label.empty() ? "" : " ") + t.text;
             conf = std::min(conf, t.conf);
             lines++;
         }
         Element inside;
-        // (at most a dozen extra reads per screen: each costs time and battery)
-        if (lines == 0 && reads < 12 && r.width >= r.height * 1.6) {
+        // (at most a dozen extra reads per screen, of what can be a button: each costs time and battery)
+        if (lines == 0 && !written && reads < 12 && r.height <= 64 * unit && r.width >= r.height * 1.6) {
             reads++;
             if (readBox(gray, r, inside)) {
                 found.push_back(inside);

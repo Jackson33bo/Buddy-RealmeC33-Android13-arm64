@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the APK's x86_64 proot on an emulator, unpacks Buddy's x86_64 Alpine in it and installs OpenCode there.
+# Runs the APK's x86_64 proot on an emulator, unpacks Vexa's x86_64 Alpine in it and installs OpenCode there.
 # Usage: tests/linux_x86.sh app.apk
 set -euo pipefail
 apk=$1

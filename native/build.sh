@@ -56,7 +56,7 @@ clshim() {
     -Wl,--no-undefined -o "$WORK/clshim.so" "$HERE/clshim.c" -ldl
   finish "$WORK/clshim.so" libbuddyopencl.so
 }
-# Local wake word: a tiny sherpa-onnx keyword spotter, kept separate from speech-to-text.
+# the wake word: the same kind of program, over sherpa-onnx's keyword spotter (the libraries are in the APK's assets)
 kws() {
   $CC -O2 -Wall -fPIE -pie $LDPAGE -I"$TP/sherpa-onnx" -o "$WORK/kws" "$HERE/kws.c" -ldl
   finish "$WORK/kws" libbuddykws.so

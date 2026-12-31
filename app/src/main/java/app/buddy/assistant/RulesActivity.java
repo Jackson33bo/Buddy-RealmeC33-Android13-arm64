@@ -61,7 +61,7 @@ public class RulesActivity extends Screen {
             if (isNew) draft.backend = Account.of(Prefs.backend(this)).runsRules() ? Prefs.backend(this) : "claude";
         }
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -79,7 +79,7 @@ public class RulesActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         // agents never change rules (a rule can let them act on their own), even when they may tap Buddy's screens
@@ -206,7 +206,7 @@ public class RulesActivity extends Screen {
                 + (r.countdown() ? getString(R.string.rules_tag_countdown, Rules.Rule.duration(this, r.seconds))
                 : r.now() ? getString(R.string.rules_tag_now) : getString(R.string.rules_tag_ask)) + " · "
                 + (r.limit == 0 ? getString(R.string.rules_tag_no_limit) : getString(R.string.rules_tag_limit, r.limit));
-        TextView tg = monoText(this, tag, 12, r.on ? ACCENT_TEXT : MUTED);
+        TextView tg = text(this, tag, 12, r.on ? ACCENT_TEXT : MUTED);
         tg.setPaddingRelative(0, dp(this, 4), 0, 0);
         col.addView(tg);
         row.addView(col, weight1());
@@ -220,7 +220,7 @@ public class RulesActivity extends Screen {
         LinearLayout col = column(this);
         String when = android.text.format.DateUtils.formatSameDayTime(e.optLong("at"), System.currentTimeMillis(),
                 java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString();
-        col.addView(single(monoText(this, when + " · " + e.optString("who") + " · " + e.optString("app"), 12, MUTED)));
+        col.addView(single(text(this, when + " · " + e.optString("who") + " · " + e.optString("app"), 12, MUTED)));
         String d = e.optString("detail");
         String line;
         switch (e.optString("kind")) {
@@ -304,7 +304,7 @@ public class RulesActivity extends Screen {
         for (Account a : Account.ALL) {
             if (!a.runsRules()) continue;
             runners.add(new String[]{a.agent, a.name()});
-            if (!SetupState.signedIn(this, a.agent)) notReady.add(a.agent);
+            if (!SetupState.ready(this, a.agent)) notReady.add(a.agent);
         }
         String[][] agents = runners.toArray(new String[0][]);
         final FrameLayout agentSlot = new FrameLayout(this);
@@ -325,7 +325,7 @@ public class RulesActivity extends Screen {
             model.setPaddingRelative(dp(this, 12), dp(this, 10), dp(this, 12), dp(this, 10));
             model.setBackground(outlined(this, CARD, 12, OUTLINE, 1));
             model.addView(text(this, getString(R.string.chat_model), 15, MUTED), weight1());
-            model.addView(single(monoText(this, Models.label(draft.backend, draft.model), 13, TEXT)));
+            model.addView(single(text(this, Models.label(draft.backend, draft.model), 13, TEXT)));
             model.addView(icon(this, R.drawable.ms_expand_more, MUTED, 20));
             model.setOnClickListener(v -> modelSheet(this, draft.backend, draft.model, getString(R.string.rules_model_default), m -> {
                 draft.model = m;

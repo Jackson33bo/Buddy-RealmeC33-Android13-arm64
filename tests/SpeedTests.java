@@ -63,6 +63,19 @@ public class SpeedTests {
         s.awaitQuiet(150, 2000);
         check("quiet screen settles after the quiet time", ms(t) >= 145 && ms(t) < 500);
 
+        t = System.nanoTime();
+        s.awaitStill(150, 2000);
+        check("a screen already still isn't waited for", ms(t) < 50);
+        s.ping();
+        t = System.nanoTime();
+        s.awaitStill(150, 2000);
+        check("one that just moved is", ms(t) >= 140 && ms(t) < 500);
+        mark = s.mark();
+        s.ping();
+        check("any event doesn't mean it changed", !s.changedAfter(mark));
+        s.changed();
+        check("a list that moved does", s.changedAfter(mark) && !s.changedAfter(s.mark()));
+
         AtomicBoolean stop = new AtomicBoolean();
         Thread noisy = new Thread(() -> {
             while (!stop.get()) {

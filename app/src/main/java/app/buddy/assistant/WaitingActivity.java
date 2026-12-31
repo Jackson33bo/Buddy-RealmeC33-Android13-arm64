@@ -33,7 +33,7 @@ public class WaitingActivity extends Screen {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -51,7 +51,7 @@ public class WaitingActivity extends Screen {
         sv.addView(body);
         root.addView(sv, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame));
@@ -117,7 +117,7 @@ public class WaitingActivity extends Screen {
             who.setPaddingRelative(dp(a, 10), 0, dp(a, 8), 0);
             head.addView(who, weight1());
         }
-        head.addView(monoText(a, android.text.format.DateUtils.formatSameDayTime(it.at, System.currentTimeMillis(),
+        head.addView(text(a, android.text.format.DateUtils.formatSameDayTime(it.at, System.currentTimeMillis(),
                 java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString(), 12, MUTED));
         card.addView(head, full());
 
@@ -192,7 +192,7 @@ public class WaitingActivity extends Screen {
     }
 
     private static TextView small(android.app.Activity a, String s) {
-        return single(monoText(a, s, 12, MUTED));
+        return single(text(a, s, 12, MUTED));
     }
 
     private static LinearLayout.LayoutParams spaced(android.app.Activity a) {

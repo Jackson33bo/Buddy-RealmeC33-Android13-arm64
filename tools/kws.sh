@@ -23,7 +23,6 @@ lib=$(dirname "$(find build-kws/x -path "*/$ABI/libsherpa-onnx-c-api.so")")
 cp "$lib/libsherpa-onnx-c-api.so" "$lib/libonnxruntime.so" $out/
 for p in encoder decoder joiner; do cp build-kws/x/$M/$p-*.int8.onnx $out/$p.int8.onnx; done
 cp build-kws/x/$M/tokens.txt $out/
-# "Vexa" in the model's word pieces, and the ways its English ear takes it, above all from Spanish speakers (VIXA, BEXA,
-# BIXA, VEXER). Tried on synthetic voices; "EXA" alone hears more, but also "Alexa", "Texas" and "anexa".
-printf '%s\n' '▁ VE X A @VEXA' '▁VI X A @VEXA' '▁BE X A @VEXA' '▁BI X A @VEXA' '▁ VE X ER @VEXA' > $out/keywords.txt
+# "Vexa" in the model's word pieces; the app writes this file again with the user's word (WakeWord.writeKeywords)
+printf '%s\n' '▁ VE X A :2.0 #0.1 @WAKE' > $out/keywords.txt
 ls -l $out

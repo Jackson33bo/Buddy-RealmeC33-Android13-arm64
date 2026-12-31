@@ -31,7 +31,7 @@ public class BrowserActivity extends Screen implements Browser.Listener {
         guided = getIntent().getBooleanExtra("guided", false);
         panel = new BrowserPanel(this, key, true);
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(panel);
         setContentView(frame);

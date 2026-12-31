@@ -137,18 +137,18 @@ final class Face {
     }
 
     /**
-     * The size, in dp, for Buddy's face in an avatar or tile: {@code buddy} for the drawing (it has margins of its
-     * own), {@code picture} for a picture, which is trimmed to its edges and often detailed.
+     * The size, in dp, for Buddy's face in an avatar or tile: {@code buddy} for the drawing, {@code picture} for a
+     * picture, which is trimmed to its edges.
      */
     static int size(Context c, int buddy, int picture) {
         return picture(c) != null ? picture : buddy;
     }
 
-    /** Shows Buddy's face in an avatar or tile: the picked picture, else the drawing {@code res}. */
-    static void set(ImageView v, int res) {
+    /** Shows Buddy in an avatar or tile: the picked picture, else the drawing (see Core). detail: 32 dp or more. */
+    static void set(ImageView v, boolean detail) {
         Bitmap b = picture(v.getContext());
         if (b != null) v.setImageBitmap(b);
-        else v.setImageResource(res);
+        else v.setImageDrawable(new Core(Core.IDLE, detail));
     }
 
     /**

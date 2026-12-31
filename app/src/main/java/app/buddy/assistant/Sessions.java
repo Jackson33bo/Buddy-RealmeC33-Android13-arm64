@@ -158,6 +158,11 @@ final class Sessions {
         boolean interrupted;
         /** Incognito: deleted, with what the agent kept of it, when Buddy starts again (see ChatHub). */
         boolean incognito;
+        /** Insistent mode (see Insist), and for the task in hand: times sent back, phone steps, the user's no. */
+        boolean persist;
+        int persistTries;
+        volatile int persistSteps;
+        volatile boolean persistRefused;
         /** This run may end quietly (a scheduled task's "only tell me when there's news"); quietSaid: it did. Runtime. */
         boolean quietRun, quietSaid;
         /** Linux tools: the agent may run commands and edit files in ~/.buddy/work (buddy-run's dev). Never on Play. */
@@ -186,6 +191,12 @@ final class Sessions {
         boolean background;
         /** Lite mode (see Lite): null = automatic (on for a model on this phone), else the user's pick. */
         Boolean lite;
+        /** Its last message was an order for the phone, which runs in lite mode by itself (see Lite.auto). Not saved. */
+        volatile boolean liteRun;
+        /** This run has said or done something. Not saved. */
+        boolean answered;
+        /** What the agent in Linux does now, when it may be learned from (see Learned.Track); null: not this run. */
+        volatile Learned.Track track;
         /** The tool groups its agent loaded with more_tools in lite mode (kept: a resumed run's history names them). */
         final java.util.Set<String> liteGroups = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
         /** Chat options → Tools: this chat's own on or off for a tool; the rest follow Settings (see ToolSwitch). */
@@ -285,6 +296,8 @@ final class Sessions {
         long lastEventAt;
         int runId;
         /** What the user added while this chat was working, not yet passed to the agent (guarded by itself). */
+        /** Among the notes is a correction: no step thought out before it is done (see ChatHub.correct). */
+        volatile boolean corrected;
         final List<String> notes = new ArrayList<>();
         /** Notes the agent never got because the user stopped it: put back into the message box (main thread). */
         String unsent;
@@ -344,6 +357,14 @@ final class Sessions {
         boolean autoRun, autoHold;
         /** Not saved, this run: its steps (shown), its words and steps in order, its errors, when it began (wall clock). */
         int runSteps;
+        /** The tool of the run's last step, and the app it opens: for what Buddy says meanwhile. Not saved. */
+        String tool;
+        String toolApp = "";
+
+        void tool(String name, org.json.JSONObject in) {
+            tool = name;
+            toolApp = in == null ? "" : in.optString("app");
+        }
         final List<String> runLog = new ArrayList<>(), runErrors = new ArrayList<>(), heldErrors = new ArrayList<>();
         long runStartedAt;
 
@@ -353,6 +374,8 @@ final class Sessions {
         }
 
         String brainName() {
+            String direct = Direct.name(this);
+            if (direct != null) return direct;
             return Account.nameOf(backend);
         }
 
@@ -660,7 +683,7 @@ final class Sessions {
         }
         JSONObject o = new JSONObject().put("id", s.id).put("backend", s.backend).put("title", s.title).put("model", s.model)
                 .put("effort", s.effort).put("actual_model", s.actualModel).put("ctx_used", s.ctxUsed).put("ctx_window", s.ctxWindow)
-                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
+                .put("interrupted", s.interrupted).put("incognito", s.incognito).put("persist", s.persist).put("dev", s.dev).put("awake", s.awake).put("keep_files", s.keepFiles).put("folder", s.folder).put("own_folder", s.ownFolder).put("wants_own", s.wantsOwn).put("made_folder", s.madeFolder).put("edit_copy", s.editCopy).put("background", s.background).put("approvals", s.approvals).put("shell_ask", s.shellAsk).put("handover", s.handover == null ? "" : s.handover).put("reseed", s.reseed)
                 .put("next_agent", s.nextAgent).put("next_model", s.nextModel == null ? JSONObject.NULL : s.nextModel)
                 .put("handover_model", s.handoverModel).put("handover_effort", s.handoverEffort)
                 .put("pinned", s.pinned).put("archived", s.archived).put("updated", s.updated).put("cut", s.cut).put("parent", s.parent).put("slot", s.slot).put("works", s.works).put("round", s.round).put("turn", s.turn).put("member", s.member).put("team_at", s.teamAt).put("said", s.said).put("briefed", s.briefed).put("messages", msgs);
@@ -712,6 +735,7 @@ final class Sessions {
         s.ctxWindow = o.optLong("ctx_window");
         s.interrupted = o.optBoolean("interrupted");
         s.incognito = o.optBoolean("incognito");
+        s.persist = o.optBoolean("persist");
         // a chat from before Linux tools were per chat gets what the one switch in Settings gave every chat
         older[0] |= !o.has("dev");
         s.dev = o.optBoolean("dev", Prefs.devMode(app));

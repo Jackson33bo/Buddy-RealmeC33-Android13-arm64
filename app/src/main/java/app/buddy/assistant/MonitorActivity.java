@@ -45,9 +45,10 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         hub = ChatHub.get(this);
 
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         root.setFitsSystemWindows(true);
         ScrollView scroll = new ScrollView(this);
+        Glass.melt(scroll);
         LinearLayout list = column(this);
         list.setPaddingRelative(0, dp(this, 12), 0, dp(this, 24));
         scroll.addView(list);
@@ -70,7 +71,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         // a shell in Buddy's Linux
         LinearLayout tc = row(this);
         tc.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 12), dp(this, 14));
-        tc.setBackground(rounded(this, CARD, 20));
+        tc.setBackground(rounded(this, CARD, 24));
         tc.setForeground(getDrawable(ripple(this, false)));
         android.widget.FrameLayout ti = new android.widget.FrameLayout(this);
         ti.setBackground(rounded(this, CODE, 12));
@@ -106,7 +107,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         TextView rl = sectionLabel(this, getString(R.string.monitor_running_now));
         rl.setPaddingRelative(dp(this, 20), dp(this, 16), dp(this, 8), dp(this, 4));
         rh.addView(rl);
-        runCount = monoText(this, "", 12, OK);
+        runCount = text(this, "", 12, OK);
         runCount.setTypeface(mono(this, 600));
         runCount.setPaddingRelative(0, dp(this, 12), 0, 0);
         rh.addView(runCount, weight1());
@@ -117,7 +118,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
         pulse.setDuration(900);
         pulse.setRepeatMode(ValueAnimator.REVERSE);
         pulse.setRepeatCount(ValueAnimator.INFINITE);
-        TextView rs = monoText(this, getString(R.string.monitor_refresh), 12, MUTED);
+        TextView rs = text(this, getString(R.string.monitor_refresh), 12, MUTED);
         rs.setPaddingRelative(dp(this, 6), dp(this, 12), dp(this, 20), 0);
         rh.addView(rs);
         list.addView(rh, full());
@@ -200,7 +201,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
     private View outsideRow(final String key) {
         LinearLayout card = column(this);
         card.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
-        card.setBackground(rounded(this, CARD, 20));
+        card.setBackground(rounded(this, CARD, 24));
         LinearLayout head = row(this);
         head.setGravity(android.view.Gravity.CENTER_VERTICAL);
         head.addView(dot(this, OK, 8));
@@ -333,10 +334,10 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
 
             LinearLayout card = column(this);
             card.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
-            card.setBackground(rounded(this, CARD, 20));
+            card.setBackground(rounded(this, CARD, 24));
             LinearLayout first = row(this);
             first.addView(single(title(this, where, 15)), weight1());
-            TextView el = monoText(this, DateUtils.formatElapsedTime(p.optLong("seconds")), 12, MUTED);
+            TextView el = text(this, DateUtils.formatElapsedTime(p.optLong("seconds")), 12, MUTED);
             el.setPaddingRelative(dp(this, 8), 0, 0, 0);
             first.addView(el);
             card.addView(first, full());
@@ -352,7 +353,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
                 tags.addView(id);
             }
             card.addView(tags, full());
-            TextView meta = single(monoText(this, getString(R.string.monitor_proc_meta, Account.cliOf(backend),
+            TextView meta = single(text(this, getString(R.string.monitor_proc_meta, Account.cliOf(backend),
                     p.optLong("pid"), shortPath(p.optString("cwd"))), 12, MUTED));
             meta.setPaddingRelative(0, dp(this, 4), 0, 0);
             card.addView(meta);
@@ -362,7 +363,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
                 card.addView(hint);
             }
             if (chat != null && !chat.status.isEmpty()) {
-                TextView st = single(monoText(this, chat.status, 12, ACCENT_TEXT));
+                TextView st = single(text(this, chat.status, 12, ACCENT_TEXT));
                 st.setPaddingRelative(0, dp(this, 3), 0, 0);
                 card.addView(st);
             }
@@ -400,7 +401,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             LinearLayout col = column(this);
             col.setPaddingRelative(dp(this, 10), 0, 0, 0);
             col.addView(text(this, getString(R.string.monitor_service_title), 14, TEXT));
-            col.addView(single(monoText(this, getString(R.string.monitor_service_meta, d.optLong("pid"),
+            col.addView(single(text(this, getString(R.string.monitor_service_meta, d.optLong("pid"),
                     DateUtils.formatElapsedTime(d.optLong("seconds"))), 12, MUTED)));
             r.addView(col, weight1());
             running.addView(r, full());
@@ -408,7 +409,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
     }
 
     private TextView tag(String s, boolean accent) {
-        TextView t = monoText(this, s, 11, accent ? ACCENT_TEXT : MUTED);
+        TextView t = text(this, s, 11, accent ? ACCENT_TEXT : MUTED);
         t.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
         t.setBackground(accent ? rounded(this, ACCENT_SOFT, 6) : outlined(this, 0x00000000, 6, OUTLINE, 1));
         return t;
@@ -438,7 +439,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
             tt.setEllipsize(TextUtils.TruncateAt.END);
             first.addView(tt, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
             if (chat != null) {
-                TextView tag = monoText(this, "buddy", 11, ACCENT_TEXT);
+                TextView tag = text(this, "buddy", 11, ACCENT_TEXT);
                 tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
                 tag.setBackground(rounded(this, ACCENT_SOFT, 6));
                 LinearLayout.LayoutParams tp = wrap();
@@ -446,7 +447,7 @@ public class MonitorActivity extends Screen implements ChatHub.MonitorListener {
                 first.addView(tag, tp);
             }
             col.addView(first, full());
-            TextView meta = single(monoText(this, Account.cliOf(backend) + " · "
+            TextView meta = single(text(this, Account.cliOf(backend) + " · "
                     + MainActivity.ago(s.optLong("mtime") * 1000) + " · " + shortPath(s.optString("cwd")), 12, MUTED));
             meta.setPaddingRelative(0, dp(this, 3), 0, 0);
             col.addView(meta);

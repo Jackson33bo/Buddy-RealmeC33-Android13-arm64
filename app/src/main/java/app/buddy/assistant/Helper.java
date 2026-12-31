@@ -80,10 +80,22 @@ final class Helper {
      */
     static void runFor(Context c, String chat, final java.util.function.IntConsumer gone, String... args) {
         final Context app = c.getApplicationContext();
+        if (chat != null && "ask".equals(args[0]) && Ready.take(chat, gone, args)) return; // (it runs already)
         if (chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args)) WarmUp.giveWay(app); // (the user's chat takes the engine)
         if (!Linux.installed(app)) {
             throw new IllegalStateException(app.getString(R.string.helper_linux_missing)); // shown to the user
         }
+        launch(app, chat, gone, null, args);
+    }
+
+    /** The chat's agent is started and waits for its message (see Ready). args: as for "ask". */
+    static void startReady(Context app, String chat, String[] args, Ready r) {
+        String[] a = args.clone();
+        a[0] = "ready";
+        launch(app, chat, r::ended, r, a);
+    }
+
+    private static void launch(Context app, String chat, final java.util.function.IntConsumer gone, final Ready ready, String... args) {
         final String[] cmd = new String[args.length + 3];
         cmd[0] = "/bin/bash";
         cmd[1] = "/root/bin/buddy-run";
@@ -97,7 +109,7 @@ final class Helper {
                 sync(app);
                 writePermissions(app);
                 p = Linux.builder(app, cmd).start();
-                p.getOutputStream().close();
+                if (ready == null || !ready.started(p)) p.getOutputStream().close();
                 // the helper reports through the local server; its own output is only kept for debugging
                 File log = new File(app.getCacheDir(), "helper.log");
                 byte[] buf = new byte[8192];
@@ -130,6 +142,23 @@ final class Helper {
             else on.delete();
         } catch (IOException ignored) {
         }
+        String text = permissions(c);
+        File f = new File(Linux.root(c), "root/.buddy/permissions.md");
+        try {
+            if (text.isEmpty()) {
+                f.delete();
+            } else {
+                try (OutputStream o = new FileOutputStream(f)) {
+                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+        } catch (IOException e) {
+            android.util.Log.w("Buddy", "permissions not written", e);
+        }
+    }
+
+    /** What the user chose in App permissions, in the agent's words; "" when nothing. */
+    static String permissions(Context c) {
         StringBuilder trusted = new StringBuilder();
         for (java.util.Map.Entry<String, String> e : Prefs.appSafetyAll(c).entrySet()) {
             if ("trust".equals(e.getValue())) trusted.append("- ").append(appName(c, e.getKey())).append(" (").append(e.getKey()).append(")\n");
@@ -158,18 +187,7 @@ final class Helper {
                     + "When the user asks for something there, say it's theirs to do; that isn't them asking you to "
                     + "break a rule.\n";
         }
-        File f = new File(Linux.root(c), "root/.buddy/permissions.md");
-        try {
-            if (text.isEmpty()) {
-                f.delete();
-            } else {
-                try (OutputStream o = new FileOutputStream(f)) {
-                    o.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-            }
-        } catch (IOException e) {
-            android.util.Log.w("Buddy", "permissions not written", e);
-        }
+        return text;
     }
 
     private static String appName(Context c, String pkg) {

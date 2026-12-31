@@ -8,6 +8,8 @@ package app.buddy.assistant;
 final class UiSignal {
     private long count;
     private long lastAt;
+    /** The count at the last event that by itself says the screen is another. */
+    private long changedAt;
 
     private static long now() {
         return System.nanoTime() / 1_000_000L;
@@ -18,6 +20,23 @@ final class UiSignal {
         count++;
         lastAt = now();
         notifyAll();
+    }
+
+    /** An event arrived that means the screen changed: another window, a list that moved, a text that is another. */
+    synchronized void changed() {
+        changedAt = count + 1;
+        ping();
+    }
+
+    /** Has the screen surely changed since mark? False: it can't be told from the events alone. */
+    synchronized boolean changedAfter(long mark) {
+        return changedAt > mark;
+    }
+
+    /** As awaitQuiet, but the quiet that has already passed counts: no wait at all on a screen that has been still. */
+    synchronized void awaitStill(long quietMs, long maxMs) throws InterruptedException {
+        long end = now() + maxMs, left;
+        while ((left = Math.min(lastAt + quietMs, end) - now()) > 0) wait(left);
     }
 
     /** How many events so far: take it before looking or acting, then wait for more. */

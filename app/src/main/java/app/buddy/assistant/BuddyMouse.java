@@ -69,7 +69,16 @@ final class BuddyMouse {
         cursor.setPosition(nx, ny);
     }
 
+    private volatile long movedAt;
+
+    /** The user has just put the pointer somewhere with the panel, and it shows: that is their "here". */
+    boolean pointing() {
+        return movedAt > 0 && visible() && android.os.SystemClock.elapsedRealtime() - movedAt < 120_000;
+    }
+
+    /** The user's finger on the panel's pad. */
     void moveBy(float dx, float dy) {
+        movedAt = android.os.SystemClock.elapsedRealtime();
         move(cursor.x() + dx, cursor.y() + dy);
     }
 

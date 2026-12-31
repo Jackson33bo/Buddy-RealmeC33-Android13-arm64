@@ -578,6 +578,25 @@ final class Team {
         if (adding != null && adding.length() > 0) { // members for this task: added (a team starts with them), then told
             final JSONArray to = a.optJSONArray("to") == null ? new JSONArray() : a.optJSONArray("to");
             if (a.optJSONArray("to") == null && !a.optString("to").trim().isEmpty()) to.put(a.optString("to"));
+            // the user sees the split and says yes before any member is made
+            StringBuilder plan = new StringBuilder();
+            for (int i = 0; i < adding.length(); i++) {
+                JSONObject o = adding.optJSONObject(i);
+                if (o == null || clipName(o.optString("name")).isEmpty()) return "Each member you add needs a name.";
+                String goal = o.optString("goal").trim();
+                plan.append("• ").append(clipName(o.optString("name")))
+                        .append(goal.isEmpty() ? "" : ": " + ChatHub.clip(goal, 160)).append('\n');
+            }
+            String message = a.optString("message").trim();
+            if (!message.isEmpty()) plan.append('\n').append(ChatHub.clip(message, 600));
+            long asked = SystemClock.elapsedRealtime();
+            String answer = svc.askConfirm(svc.getString(R.string.team_card_split, adding.length(), plan.toString().trim()), false);
+            if (!answer.startsWith("APPROVED")) {
+                return answer + " The task was not split and no member was added: don't ask to split it again; do it "
+                        + "yourself, one part after another, unless the user says otherwise.";
+            }
+            // (a slow yes and the whole wait wouldn't fit in one tool call: told and left working, waited for next call)
+            if (SystemClock.elapsedRealtime() - asked > 60_000) a.put("wait", false);
             final String[] err = {null};
             final CountDownLatch set = new CountDownLatch(1);
             // (on the main thread, from the team as it is there and then: two calls at once each add theirs)

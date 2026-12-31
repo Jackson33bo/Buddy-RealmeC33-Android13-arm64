@@ -73,7 +73,7 @@ final class StepLog {
             for (String l : new String(java.nio.file.Files.readAllBytes(new File(d, "steps.jsonl").toPath()), StandardCharsets.UTF_8).split("\n")) {
                 if (l.trim().isEmpty()) continue;
                 JSONObject o = new JSONObject(l);
-                out.add(new String[]{o.optString("label"), o.optString("result")});
+                out.add(new String[]{o.optString("label"), o.optString("result"), o.optString("tool")});
             }
         } catch (Exception ignored) { // (none yet, or a line cut off)
         }

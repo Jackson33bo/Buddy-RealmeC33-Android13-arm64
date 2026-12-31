@@ -73,13 +73,14 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 2);
         }
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         root.setFitsSystemWindows(true);
         LinearLayout column = column(this);
         ScrollView scroll = new ScrollView(this);
         list = column(this);
         list.setPaddingRelative(0, dp(this, 8), 0, dp(this, 88));
         scroll.addView(list);
+        Glass.melt(scroll);
         column.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         navSlot = new FrameLayout(this);
         column.addView(navSlot, full());
@@ -88,11 +89,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         // "New chat" extended FAB above the nav
         LinearLayout fab = row(this);
         fab.setPaddingRelative(dp(this, 18), 0, dp(this, 22), 0);
-        fab.setBackground(rounded(this, ACCENT, 20));
+        int onFab = ON_ACCENT;
+        fab.setBackground(rounded(this, ACCENT, 28));
+        Glass.press(fab);
         fab.setElevation(dp(this, 8));
-        fab.addView(icon(this, R.drawable.ms_add, ON_ACCENT, 24));
+        fab.addView(icon(this, R.drawable.ms_add, onFab, 24));
         TextView ft = title(this, getString(R.string.main_new_chat), 15);
-        ft.setTextColor(ON_ACCENT);
+        ft.setTextColor(onFab);
         ft.setPaddingRelative(dp(this, 8), 0, 0, 0);
         fab.addView(ft);
         fab.setOnClickListener(v -> newChat());
@@ -207,8 +210,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 20), dp(this, 12), dp(this, 20), 0);
         FrameLayout tile = new FrameLayout(this);
-        tile.setBackgroundResource(R.drawable.ic_launcher_background);
-        tile.setClipToOutline(true);
+        if (Face.picture(this) != null) tile.setBackgroundResource(R.drawable.ic_launcher_background);
+        tile.setClipToOutline(Face.picture(this) != null);
         tile.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override
             public void getOutline(View v, android.graphics.Outline o) {
@@ -216,16 +219,17 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             }
         });
         ImageView face = new ImageView(this);
-        Face.set(face, R.drawable.bubble_face);
-        int fs = dp(this, Face.size(this, 26, 32));
+        Face.set(face, true);
+        int fs = dp(this, Face.size(this, 40, 32));
         tile.addView(face, new FrameLayout.LayoutParams(fs, fs, Gravity.CENTER));
-        top.addView(tile, new LinearLayout.LayoutParams(dp(this, 36), dp(this, 36)));
+        int ts = dp(this, Face.size(this, 40, 36));
+        top.addView(tile, new LinearLayout.LayoutParams(ts, ts));
         LinearLayout name = column(this);
         name.setPaddingRelative(dp(this, 12), 0, 0, 0);
         name.addView(title(this, "Vexa", 15));
         LinearLayout status = row(this);
         status.addView(dot(this, ready ? OK : ACCENT, 7));
-        TextView st = monoText(this, ready ? getString(R.string.main_status_ready, "127.0.0.1:" + McpServer.PORT)
+        TextView st = text(this, ready ? getString(R.string.main_status_ready, "127.0.0.1:" + McpServer.PORT)
                 : getString(R.string.main_status_setup, setup.count(), 5), 12, MUTED);
         st.setPaddingRelative(dp(this, 6), 0, 0, 0);
         status.addView(st);
@@ -248,7 +252,8 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         search.setOnClickListener(v -> go(SearchActivity.class));
         top.addView(search, new LinearLayout.LayoutParams(dp(this, 44), dp(this, 44)));
         list.addView(top, full());
-        list.addView(largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats)), full());
+        TextView heading = largeTitle(this, getString(showArchived ? R.string.main_archived_title : R.string.ui_nav_chats));
+        list.addView(heading, full());
         if (showArchived) { // only the archived chats, newest first
             if (!archived.isEmpty()) list.addView(chatGroup(archived), inset(this));
             return;
@@ -428,7 +433,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             cp.setMarginStart(dp(this, 8));
             first.addView(clock, cp);
         }
-        TextView time = monoText(this, ago(ses.updated), 12, MUTED);
+        TextView time = text(this, ago(ses.updated), 12, MUTED);
         time.setPaddingRelative(dp(this, 8), 0, 0, 0);
         first.addView(time);
         if (ses.unread) {
@@ -440,15 +445,13 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
 
         TextView meta = single(text(this, "", 12, MUTED));
         android.text.SpannableStringBuilder mb = new android.text.SpannableStringBuilder(Account.nameOf(ses.backend) + " · ");
-        int ms = mb.length();
         mb.append(Models.shownModel(ses).toLowerCase(Ui.locale(this)));
-        mb.setSpan(new android.text.style.TypefaceSpan(mono(this, 400)), ms, mb.length(), 0);
         meta.setText(mb);
         meta.setPaddingRelative(0, dp(this, 2), 0, 0);
         col.addView(meta);
         if (ses.running) {
             Bubble b = BuddyService.get() == null ? null : BuddyService.get().bubble();
-            TextView s = single(monoText(this, b != null && b.waitingIn(ses) ? getString(R.string.main_chat_waiting)
+            TextView s = single(text(this, b != null && b.waitingIn(ses) ? getString(R.string.main_chat_waiting)
                     : ses.status.isEmpty() ? getString(R.string.main_chat_working) : ses.status, 12, ACCENT_TEXT));
             s.setPaddingRelative(0, dp(this, 4), 0, dp(this, 6));
             col.addView(s);
@@ -644,7 +647,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
     private void newChat() {
         String only = SetupState.onlyReady(this);
         if (only != null) open(hub.create(only, true, Prefs.devMode(this)));
-        else if (Prefs.newChatDefaultAgent(this) && SetupState.signedIn(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
+        else if (Prefs.newChatDefaultAgent(this) && SetupState.ready(this, Prefs.backend(this))) open(hub.create(Prefs.backend(this), true, Prefs.devMode(this)));
         else newChatSheet();
     }
 
@@ -693,7 +696,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
         for (Account acc : Account.ALL) {
             String[] a = {acc.agent, acc.name(), acc.tagline()};
             // agents that aren't set up are greyed out; tapping one opens its setup instead of a chat
-            boolean ready = SetupState.signedIn(this, acc.agent);
+            boolean ready = SetupState.ready(this, acc.agent);
             if (!ready) a[2] = getString(SetupState.installed(this, acc.agent) ? R.string.main_new_chat_not_signed_in
                     : R.string.main_new_chat_not_installed);
             LinearLayout r = row(this);
@@ -706,7 +709,7 @@ public class MainActivity extends Screen implements ChatHub.Listener, Account.Li
             LinearLayout tr = row(this);
             tr.addView(title(this, a[1], 15));
             if (a[0].equals(def)) {
-                TextView tag = monoText(this, getString(R.string.main_new_chat_default), 11, ACCENT_TEXT);
+                TextView tag = text(this, getString(R.string.main_new_chat_default), 11, ACCENT_TEXT);
                 tag.setPaddingRelative(dp(this, 6), dp(this, 1), dp(this, 6), dp(this, 1));
                 tag.setBackground(rounded(this, ACCENT_SOFT, 6));
                 LinearLayout.LayoutParams tp = wrap();

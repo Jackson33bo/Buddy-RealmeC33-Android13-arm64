@@ -25,7 +25,7 @@ The short version is in the [README](../README.md). This page has the details.
 
 **Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first.
 
-**The built-in update check** still looks at the original project's releases ([Buddy](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
+**The built-in update check** still looks at the original project's releases ([Vexa](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
 
 **The agents** (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) update separately: Settings → the agent → **Check for updates**. An OpenCode 1.x install gets **Update to OpenCode 2** there; your connected providers are kept.
 

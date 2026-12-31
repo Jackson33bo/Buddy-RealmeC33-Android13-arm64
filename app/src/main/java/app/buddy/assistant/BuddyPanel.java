@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -25,7 +24,6 @@ import java.util.List;
 final class BuddyPanel {
     private static final String PREF = "buddy_panel";
     private static final int HIDDEN = 0, PILL = 1, OPEN = 2;
-    private static final int GREEN = 0xFF4CAF50, AMBER = 0xFFFFB300, RED = 0xFFEF5350, GREY = 0xFF9E9E9E;
 
     private final BuddyService svc;
     private final WindowManager wm;
@@ -88,7 +86,20 @@ final class BuddyPanel {
     }
 
     /** Out of the way of a screenshot or a gesture: unseen and untouchable for a moment. */
+    /** Would the finger's path hit the panel? */
+    boolean blocks(java.util.List<float[]> stroke) {
+        if (root == null || !root.isAttachedToWindow() || root.getWidth() <= 0) return root != null;
+        int[] at = new int[2];
+        root.getLocationOnScreen(at);
+        int m = dp(12);
+        return StrokeHit.crosses(stroke, at[0] - m, at[1] - m, at[0] + root.getWidth() + m, at[1] + root.getHeight() + m);
+    }
+
+    private boolean aside;
+
     void setAside(boolean on) {
+        if (!on && !aside) return;
+        aside = on;
         if (on) hideBoxes();
         if (root == null) return;
         root.setAlpha(on ? 0f : 1f);
@@ -132,11 +143,7 @@ final class BuddyPanel {
         if (locked || mode == HIDDEN) return;
         root = new LinearLayout(svc);
         root.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF20A1626);
-        bg.setStroke(dp(1), 0x9954DFFF);
-        bg.setCornerRadius(dp(mode == PILL ? 22 : 16));
-        root.setBackground(bg);
+        root.setBackground(Glass.sheet(svc, mode == PILL ? 22 : 28));
         lp = new WindowManager.LayoutParams(
                 mode == PILL ? WindowManager.LayoutParams.WRAP_CONTENT : dp(landscape() ? 500 : 264),
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -182,7 +189,7 @@ final class BuddyPanel {
 
     private void pill() {
         root.setPadding(dp(12), dp(8), dp(12), dp(8));
-        pillDot = label("", 14, 0xFFEAF9FF);
+        pillDot = label("", 14, Ui.TEXT);
         pillDot.setContentDescription(str(R.string.vp_title));
         root.addView(pillDot);
         movable(pillDot, () -> setMode(OPEN));
@@ -191,16 +198,18 @@ final class BuddyPanel {
     private void panel() {
         root.setPadding(dp(10), dp(8), dp(10), dp(10));
         LinearLayout head = row();
-        TextView title = label(str(R.string.vp_title), 14, 0xFFEAF9FF);
-        title.setTypeface(title.getTypeface(), android.graphics.Typeface.BOLD);
+        TextView title = label(str(R.string.vp_title), 14, Ui.TEXT);
+        title.setTypeface(Ui.sans(svc, 600));
         head.addView(title, new LinearLayout.LayoutParams(0, dp(48), 1));
         title.setGravity(Gravity.CENTER_VERTICAL);
         movable(title, null);
         minimizeButton = button("–", v -> setMode(PILL));
         minimizeButton.setContentDescription(str(R.string.vp_minimize));
+        minimizeButton.setBackground(new android.graphics.drawable.InsetDrawable(Ui.round(svc, Ui.CARD2), dp(4)));
         head.addView(minimizeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         Button close = button("×", v -> setMode(HIDDEN));
         close.setContentDescription(str(R.string.vp_close));
+        close.setBackground(new android.graphics.drawable.InsetDrawable(Ui.round(svc, Ui.CARD2), dp(4)));
         head.addView(close, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(head);
 
@@ -217,13 +226,13 @@ final class BuddyPanel {
             root.addView(columns);
         }
 
-        captureState = label("", 13, GREY);
+        captureState = label("", 13, Ui.MUTED);
         left.addView(captureState);
         captureButton = button("", v -> svc.startActivity(CaptureConsentActivity.intent(svc)));
         stopButton = button(str(R.string.vp_stop), v -> CaptureService.stop(svc));
         left.addView(buttons(captureButton, stopButton));
 
-        visionState = label(str(R.string.vp_vision_ready), 13, 0xFFEAF9FF);
+        visionState = label(str(R.string.vp_vision_ready), 13, Ui.TEXT);
         left.addView(visionState);
         scanButton = button(str(R.string.vp_scan), v -> scan());
         marksButton = button(str(R.string.vp_marks), v -> {
@@ -232,15 +241,12 @@ final class BuddyPanel {
         });
         left.addView(buttons(scanButton, marksButton));
 
-        mouseState = label("", 13, 0xFFEAF9FF);
+        mouseState = label("", 13, Ui.TEXT);
         mouseState.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         right.addView(mouseState);
-        TextView pad = label(str(R.string.vp_pad), 12, GREY);
+        TextView pad = label(str(R.string.vp_pad), 12, Ui.MUTED);
         pad.setGravity(Gravity.CENTER);
-        GradientDrawable pb = new GradientDrawable();
-        pb.setColor(0xFF182A42);
-        pb.setCornerRadius(dp(10));
-        pad.setBackground(pb);
+        pad.setBackground(Ui.rounded(svc, Ui.BG, 20));
         touchpad(pad);
         padActions(pad);
         right.addView(pad, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)));
@@ -272,8 +278,8 @@ final class BuddyPanel {
     void refresh() {
         if (root == null) return;
         ScreenCapture.State s = ScreenCapture.state();
-        int color = s == ScreenCapture.State.CONNECTED ? GREEN : s == ScreenCapture.State.CONNECTING ? AMBER
-                : s == ScreenCapture.State.DISCONNECTED ? RED : GREY;
+        int color = s == ScreenCapture.State.CONNECTED ? Ui.OK : s == ScreenCapture.State.CONNECTING ? Ui.ACCENT_TEXT
+                : s == ScreenCapture.State.DISCONNECTED ? Ui.ERR : Ui.MUTED;
         if (mode() == PILL) {
             pillDot.setText(s == ScreenCapture.State.DISCONNECTED ? "● RECONNECT" : "● Vexa");
             pillDot.setTextColor(color);
@@ -398,6 +404,7 @@ final class BuddyPanel {
         t.setText(s);
         t.setTextSize(sp);
         t.setTextColor(color);
+        t.setTypeface(Ui.sans(svc, 400));
         t.setPadding(dp(2), dp(3), dp(2), dp(3));
         return t;
     }
@@ -408,11 +415,11 @@ final class BuddyPanel {
         b.setAllCaps(false);
         b.setTextSize(12);
         b.setTextColor(new android.content.res.ColorStateList(
-                new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{0xFF5F7A8E, 0xFFEAF9FF}));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(0xFF17395A);
-        g.setCornerRadius(dp(8));
-        b.setBackground(g);
+                new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{Theme.withAlpha(Ui.MUTED, 0x90), Ui.TEXT}));
+        b.setTypeface(Ui.sans(svc, 600));
+        b.setStateListAnimator(null);
+        b.setBackground(Ui.rounded(svc, Ui.CARD2, 18));
+        Glass.press(b);
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setMinHeight(0);

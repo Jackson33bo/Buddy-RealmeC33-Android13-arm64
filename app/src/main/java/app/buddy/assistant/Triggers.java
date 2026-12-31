@@ -410,7 +410,7 @@ final class Triggers implements ChatHub.Listener {
         // a rule bound to a chat runs with that chat's own agent and model (the user may have switched it since)
         Sessions.Session bound = r.chat.isEmpty() ? null : ChatHub.get(app).sessions.find(r.chat);
         if (bound != null) r.backend = bound.backend;
-        if (!SetupState.signedIn(app, r.backend)) {
+        if (!SetupState.ready(app, r.backend)) {
             log(j, "error", app.getString(R.string.rules_log_not_signed_in, Account.nameOf(r.backend)));
             return;
         }

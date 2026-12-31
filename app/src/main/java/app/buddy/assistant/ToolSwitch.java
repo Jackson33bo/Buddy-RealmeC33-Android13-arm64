@@ -25,7 +25,7 @@ final class ToolSwitch {
 
     /** {group, its tools}, as the screen shows them; every tool Buddy has is in one. */
     static final String[][] GROUPS = {
-            {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "scroll", "swipe", "press",
+            {"screen", "read_screen", "screenshot", "tap", "long_press", "type_text", "account_fill", "scroll", "swipe", "hands", "press",
                     "find", "collect", "do_steps", "routine", "wait", "wait_for", "point_out", "vision_scan", "mouse",
                     "describe_screen", "watch_screen", "visual_find"},
             {"apps", "open_app", "list_apps", "open_url", "share", "save_to_downloads", "save_project", "install_apk",
@@ -35,8 +35,9 @@ final class ToolSwitch {
             {"quick", "set_alarm", "set_timer", "take_photo", "notify"},
             {"talk", "confirm", "ask", "lessons"},
             {"browser", "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll",
-                    "browser_back", "browser_screenshot", "browser_tabs"},
-            {"schedule", "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
+                    "browser_back", "browser_screenshot", "browser_tabs", "browser_account_fill"},
+            {"schedule", "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule",
+                    "add_automation"},
             {"advanced", "team", "team_change", "team_start", "phone_shell", "run_on_computer"},
     };
 

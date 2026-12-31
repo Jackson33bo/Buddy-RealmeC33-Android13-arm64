@@ -273,6 +273,35 @@ oc_check opencode-full-ids "$(cat "$H/.buddy/sessions/runfull/opencode-session")
 oc_run runlite lite >/dev/null
 oc_check opencode-lite-failed-once "$(OC_FAIL=1 oc_run runlite lite | wc -l | tr -d ' ')" 1
 oc_check opencode-full-failed-retried "$(OC_FAIL=1 oc_run runfull | jq -r .resumed | paste -sd, -)" "ses_new3,ses_new$(( $(cat "$H/oc-calls") ))"
+# A run that waits for its message (while the user talks): it gets it on stdin and is then as any other; with none it goes
+# without a word, and the chat's conversation stays. The stand-in takes its message from stdin when it has none.
+cat > "$OC/bin/opencode" <<EOF
+#!$H/bin/bash
+msg="" sid=ses_ready
+while [ \$# -gt 0 ]; do case \$1 in --) shift; msg=\$1 ;; -s) sid=\$2; shift ;; --help) exit 0 ;; esac; shift; done
+echo started >> "$H/oc-log"
+[ -n "\$msg" ] || msg=\$(cat)
+[ -n "\$msg" ] || exit 1
+if [ "\$sid" = ses_gone ]; then echo "Error: session not found" >&2; exit 1; fi
+jq -cn --arg s "\$sid" --arg m "\$msg" '{type:"text", sessionID:\$s, part:{text:\$m}}, {type:"step_finish", sessionID:\$s, part:{reason:"stop"}}'
+EOF
+# (as on Android, where no app can make a named pipe)
+rm -f "$H/bin/mkfifo"; printf '#!%s/bin/bash\necho "mkfifo: Function not implemented" >&2; exit 1\n' "$H" > "$H/bin/mkfifo"; chmod +x "$H/bin/mkfifo"
+ready() { # ready <chat> <message> [lite]: the events' types and words
+  : > "$H/events-ready"; : > "$H/oc-log"
+  { sleep 1; cp "$H/oc-log" "$H/oc-before"; printf '%s' "$2"; } \
+    | HOME=$H BUDDY_TEST_EVENTS="$H/events-ready" bash ../buddy-run test ready "$1" opencode 0 - "" "" "" "" "${3:-}" >/dev/null 2>&1
+  jq -r 'if .type == "assistant" then .message.content[0].text else .type end' "$H/events-ready" | paste -sd'|' -
+}
+R=$H/.buddy/sessions/runready
+oc_check ready-said "$(ready runready 'hola "tú"')" 'hola "tú"|result|buddy_done'
+oc_check ready-started-before "$(cat "$H/oc-before")" started
+oc_check ready-same-chat "$(cat "$R/opencode-session")" ses_ready
+oc_check ready-not-wanted "$(ready runready '' lite)$(cat "$R/opencode-session")" ses_ready
+echo ses_gone > "$R/opencode-session"
+oc_check ready-conversation-gone "$(ready runready adiós)" 'adiós|result|buddy_done'
+oc_check ready-lite "$(ready runready ligero lite) $(ls "$R" | grep -c '^ready-')" 'ligero|result|buddy_done 0'
+rm -rf "$R" "$H/oc-before" "$H/events-ready"
 rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.buddy/sessions/runlite" "$H/.buddy/sessions/runfull"
 
 # OpenCode's database for backups, without its sign-ins (linux/opencode-db.js)
@@ -308,6 +337,37 @@ muse_model() { # muse_model <case> <models Muse lists, one a line> <the chat's m
 muse_model muse-default $'muse-spark-1.3\nmuse-spark-1.3-contributor\n' '' muse-spark-1.3
 muse_model muse-default-gone $'muse-spark-2.0\nmuse-spark-2.0-contributor\n' '' -
 muse_model muse-picked $'muse-spark-1.3\nmuse-wonder-1.0\n' muse-wonder-1.0 muse-wonder-1.0
+# Codex on Default: Luna with a free ChatGPT account, whose plan doesn't have Codex's own default; else Codex's choice
+cat > "$H/.local/bin/codex" <<EOF
+#!$H/bin/bash
+model=-
+printf '%s\n' "\$@" > "$H/codex-args"
+while [ \$# -gt 0 ]; do [ "\$1" = -m ] && model=\$2; shift; done
+jq -cn --arg m "\$model" '{type:"item.completed", item:{type:"agent_message", text:\$m}}, {type:"turn.completed"}'
+EOF
+chmod +x "$H/.local/bin/codex"
+codex_model() { # codex_model <case> <plan> <models Codex lists, in order> <the chat's model> <what the stand-in must get>
+  local ev="$H/events-$1" got
+  : > "$ev"
+  rm -rf "$H/.buddy/sessions/runcodex" "$H/.codex"; mkdir -p "$H/.codex"
+  jq -cn --arg p "$2" '{"https://api.openai.com/auth":{chatgpt_plan_type:$p}, name:"ñ?~x"} | tojson | @base64
+    | gsub("\\+"; "-") | gsub("/"; "_") | gsub("="; "") | {tokens:{id_token:("e30." + . + ".sig")}}' > "$H/.codex/auth.json"
+  [ -n "$3" ] && jq -cn --arg m "$3" '{models:[$m | split(" ") | to_entries[] | {slug:.value, visibility:"list", priority:.key}]}' > "$H/.codex/models_cache.json"
+  HOME=$H BUDDY_TEST_EVENTS=$ev bash ../buddy-run test ask runcodex codex 0 hi "$4" >/dev/null 2>&1
+  got=$(jq -r 'select(.type == "assistant") | .message.content[0].text' "$ev" 2>/dev/null)
+  n=$((n + 1))
+  if [ "$got" = "$5" ]; then echo "ok   run $1"
+  else echo "FAIL run $1: got '$got', expected '$5'"; failed=$((failed + 1)); fi
+}
+codex_model codex-free-first free '' '' gpt-6-luna
+codex_model codex-free-listed free 'gpt-9-sol gpt-9-luna gpt-6-luna' '' gpt-9-luna
+codex_model codex-free-no-luna go 'gpt-9-terra gpt-9-sol' '' gpt-9-terra
+codex_model codex-free-picked free 'gpt-9-sol gpt-9-luna' gpt-9-sol gpt-9-sol
+codex_model codex-plus plus 'gpt-9-sol gpt-9-luna' '' -
+n=$((n + 1)) # the model reads the phone's tools instead of having to search for them, and how to use them
+if grep -qxF 'mcp_servers.phone.omit_tools_from=["deferred"]' "$H/codex-args" && grep -qxF 'mcp_servers.phone.required=true' "$H/codex-args" && grep -q 'tools.mcp__phone__open_app({app: "Settings"})' "$H/codex-args"
+then echo "ok   run codex-phone-tools"; else echo "FAIL run codex-phone-tools"; failed=$((failed + 1)); fi
+rm -rf "$H/.codex"
 n=$((n + 1))
 if command -v javac >/dev/null && command -v java >/dev/null; then bash ../../tools/limits-test.sh || failed=$((failed + 1))
 else echo "skip limits-test (no JDK)"; fi

@@ -193,6 +193,7 @@ final class CodexLive {
         logStartNew();
         log("start: chat " + s.id);
         ses = s;
+        if (BuddyService.get() != null) BuddyService.get().pokeIsland();
         connected = sent = awaiting = audible = false;
         localMode = !SetupState.planSignedIn(c, "codex");
         started = lastActivity = SystemClock.elapsedRealtime();
@@ -582,6 +583,11 @@ final class CodexLive {
         status();
     }
 
+    /** Does what the camera or screen vision saw go along with what is said? */
+    static boolean sees() {
+        return LiveVision.active() || VisionMemory.get().hasDescription();
+    }
+
     /** Sends a live utterance to the chat with the latest visual description as text context. */
     private static String sendToChat(Sessions.Session s, String words) {
         String desc = LiveVision.describe();
@@ -695,6 +701,8 @@ final class CodexLive {
         lastActivity = SystemClock.elapsedRealtime();
         status();
         final Sessions.Session s = ses;
+        final EarlyVoice early = new EarlyVoice(app, s, null);
+        final Ahead ahead = new Ahead(app, s);
         String err = Voice.listen(app, new Voice.Listener() {
             @Override public void onPartial(String text) {
                 if (ses == null || !localMode) return;
@@ -703,8 +711,12 @@ final class CodexLive {
                 lastHeard = SystemClock.elapsedRealtime();
                 for (Ui u : new ArrayList<>(uis)) u.onLine(text == null ? "" : text);
                 status();
+                early.partial(text);
+                ahead.words(Voice.spelled(app, clean(text == null ? "" : text), "", true));
             }
             @Override public void onFinal(String text) {
+                early.end(true);
+                ahead.end(ses != null && localMode);
                 if (ses == null || !localMode) return;
                 String words = clean(text == null ? "" : text);
                 heard.setLength(0);
@@ -719,7 +731,7 @@ final class CodexLive {
                     if (!Voice.speaking()) main.post(() -> listenLocal());
                     return;
                 }
-                String err = sendToChat(s, words);
+                String err = sendToChat(s, Voice.spelled(app, words, "", true));
                 if (err != null) {
                     awaiting = false;
                     log("to chat failed: " + err);
@@ -729,6 +741,8 @@ final class CodexLive {
                 status();
             }
             @Override public void onEnd(String message) {
+                early.end(false);
+                ahead.end(false);
                 if (ses == null || !localMode) return;
                 if (message != null) log("listen end: " + message);
                 main.postDelayed(() -> {

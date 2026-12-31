@@ -36,7 +36,7 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
         maxBubble = (int) (getResources().getDisplayMetrics().widthPixels * 0.82f);
 
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
 
         LinearLayout top = row(this);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -47,7 +47,7 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
         LinearLayout titles = column(this);
         titles.setPaddingRelative(dp(this, 4), 0, 0, 0);
         titles.addView(single(title(this, title, 16)));
-        titles.addView(single(monoText(this, Account.cliOf(agent)
+        titles.addView(single(text(this, Account.cliOf(agent)
                 + (cwd != null && !cwd.isEmpty() ? " · " + cwd : ""), 12, MUTED)));
         top.addView(titles, weight1());
         root.addView(top, full());
@@ -83,14 +83,14 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
             root.addView(cont, cp);
         }
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(frame);
     }
 
     private TextView note(String s) {
-        TextView t = monoText(this, s, 12, MUTED);
+        TextView t = text(this, s, 12, MUTED);
         t.setGravity(Gravity.CENTER);
         t.setPaddingRelative(0, dp(this, 12), 0, dp(this, 4));
         return t;
@@ -146,8 +146,8 @@ public class TranscriptActivity extends Screen implements ChatHub.MonitorListene
                 FrameLayout av = new FrameLayout(this);
                 av.setBackground(oval(ACCENT_SOFT));
                 ImageView face = new ImageView(this);
-                Face.set(face, R.drawable.bubble_face);
-                int fs = dp(this, Face.size(this, 20, 24));
+                Face.set(face, false);
+                int fs = dp(this, Face.size(this, 24, 24));
                 av.addView(face, new FrameLayout.LayoutParams(fs, fs, Gravity.CENTER));
                 LinearLayout.LayoutParams avp = new LinearLayout.LayoutParams(dp(this, 24), dp(this, 24));
                 avp.setMarginEnd(dp(this, 8));

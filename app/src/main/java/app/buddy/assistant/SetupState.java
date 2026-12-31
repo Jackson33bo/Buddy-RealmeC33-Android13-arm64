@@ -27,8 +27,8 @@ final class SetupState {
     SetupState(Context c) {
         String agent = Prefs.backend(c);
         done[0] = accessibilityEnabled(c);
-        done[1] = installed(c, agent);
-        done[2] = signedIn(c, agent);
+        done[1] = installed(c, agent) || Direct.ready(c, agent);
+        done[2] = ready(c, agent);
         done[3] = batteryOk(c);
         done[4] = Prefs.hadReply(c);
     }
@@ -42,6 +42,11 @@ final class SetupState {
         return Linux.installed(c) && "SIGNED_IN".equals(Prefs.agentState(c, agent));
     }
 
+    /** Can its chats run: signed in, or on the direct engine, which needs no Linux (see Direct)? */
+    static boolean ready(Context c, String agent) {
+        return signedIn(c, agent) || Direct.ready(c, agent);
+    }
+
     /**
      * The one agent that's set up when no other is, else null: New chat then has nothing to ask and opens a chat
      * with it (issue #106). The list of all agents stays a long press away.
@@ -49,7 +54,7 @@ final class SetupState {
     static String onlyReady(Context c) {
         String one = null;
         for (Account a : Account.ALL) {
-            if (!signedIn(c, a.agent)) continue;
+            if (!ready(c, a.agent)) continue;
             if (one != null) return null;
             one = a.agent;
         }

@@ -140,10 +140,8 @@ final class RadialMenu {
         ic.setScaleType(ImageView.ScaleType.CENTER);
         int tint = a.danger ? Ui.ERR : Ui.ACCENT;
         ic.setImageTintList(ColorStateList.valueOf(tint));
-        GradientDrawable bg = new GradientDrawable();
+        Glass bg = Glass.sheet(c, 0);
         bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(0xF0181614);
-        bg.setStroke(dp(1.5f), Theme.withAlpha(tint, 0xCC));
         ic.setBackground(bg);
         ic.setElevation(dp(10));
         box.addView(ic, new LinearLayout.LayoutParams(dp(52), dp(52)));
@@ -196,9 +194,7 @@ final class RadialMenu {
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         hint.setTypeface(Ui.sans(c, 700));
         hint.setPaddingRelative(dp(10), dp(4), dp(10), dp(4));
-        GradientDrawable hb = new GradientDrawable();
-        hb.setCornerRadius(dp(12));
-        hb.setColor(Ui.ACCENT);
+        Glass hb = Glass.of(c, Glass.TINT, Ui.ACCENT, 12);
         hint.setBackground(hb);
         hint.setTextColor(Ui.ON_ACCENT);
         hint.measure(0, 0);
@@ -274,10 +270,11 @@ final class RadialMenu {
         if (onClosed != null) onClosed.run();
     }
 
-    /** The pulse ring at the bubble and the lines to each action. */
+    /** The light around the bubble and the glass that joins it to the action under the finger. */
     private final class Glow extends View {
         private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG), line = new Paint(Paint.ANTI_ALIAS_FLAG),
                 halo = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Path neck = new android.graphics.Path();
         private ValueAnimator pulse;
         private float t;
 
@@ -285,8 +282,6 @@ final class RadialMenu {
             super(c);
             ring.setStyle(Paint.Style.STROKE);
             ring.setStrokeWidth(dp(2));
-            line.setStrokeWidth(dp(1.5f));
-            line.setStrokeCap(Paint.Cap.ROUND);
         }
 
         void start() {
@@ -310,27 +305,27 @@ final class RadialMenu {
             // soft halo behind the bubble
             halo.setShader(new RadialGradient(cx, cy, dp(120), Theme.withAlpha(Ui.ACCENT, 0x55), 0x00000000, Shader.TileMode.CLAMP));
             cv.drawCircle(cx, cy, dp(120), halo);
-            // two expanding rings
-            for (int k = 0; k < 2; k++) {
-                float p = (t + k * 0.5f) % 1f;
-                ring.setColor(Theme.withAlpha(Ui.ACCENT, (int) (0xAA * (1 - p))));
-                cv.drawCircle(cx, cy, dp(38) + p * dp(70), ring);
-            }
-            // energy lines to the actions (brighter on the one under the finger)
+            // a ripple, and a neck of glass to the action under the finger
+            ring.setColor(Theme.withAlpha(Ui.ACCENT, (int) (0x70 * (1 - t))));
+            cv.drawCircle(cx, cy, dp(38) + t * dp(60), ring);
             for (int i = 0; i < items.size(); i++) {
                 View it = items.get(i);
                 float ix = it.getX() + it.getWidth() / 2f, iy = it.getY() + dp(26);
                 boolean hot = i == hovered;
-                line.setColor(Theme.withAlpha(Ui.ACCENT, (int) ((hot ? 0xFF : 0x66) * it.getAlpha())));
+                if (!hot) continue;
                 float dx = ix - cx, dy = iy - cy, len = (float) Math.hypot(dx, dy);
                 if (len < dp(40)) continue;
                 float sx = cx + dx / len * dp(36), sy = cy + dy / len * dp(36);
                 float ex = ix - dx / len * dp(28), ey = iy - dy / len * dp(28);
-                cv.drawLine(sx, sy, ex, ey, line);
-                // a spark travelling along the line
-                float s = (t * 1.6f + i * 0.17f) % 1f;
-                line.setColor(Theme.withAlpha(0xFFFFFFFF, (int) (0xCC * it.getAlpha())));
-                cv.drawCircle(sx + (ex - sx) * s, sy + (ey - sy) * s, dp(hot ? 2.5f : 1.6f), line);
+                float nx = -dy / len, ny = dx / len, a = dp(20), b = dp(18), mx = (sx + ex) / 2, my = (sy + ey) / 2;
+                neck.rewind();
+                neck.moveTo(sx + nx * a, sy + ny * a);
+                neck.quadTo(mx, my, ex + nx * b, ey + ny * b);
+                neck.lineTo(ex - nx * b, ey - ny * b);
+                neck.quadTo(mx, my, sx - nx * a, sy - ny * a);
+                neck.close();
+                line.setColor(Theme.withAlpha(Ui.ACCENT, (int) (0xB0 * it.getAlpha())));
+                cv.drawPath(neck, line);
             }
         }
     }

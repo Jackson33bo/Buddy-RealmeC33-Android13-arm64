@@ -30,7 +30,7 @@ import java.util.zip.ZipOutputStream;
  */
 final class Backup {
     /** Buddy's settings and chats (the services' list and choices stay out, as their keys do). */
-    private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines"};
+    private static final String[] PREFS = {"buddy", "buddy_sessions", "browser", "routines", "automations"};
     /** OpenCode 2's database: conversations and sign-ins in one file (see the class comment). */
     private static final String OC_DB = "root/.local/share/opencode/opencode.db";
     /** In Buddy's Linux, what to keep (no sign-ins): projects without their builds, skills, the agents' conversations. */
@@ -160,6 +160,10 @@ final class Backup {
             addTree(z, new File(c.getFilesDir(), "attachments"), "files/attachments/");
             File lessons = PhoneTools.lessonsFile(c);
             if (lessons.isFile()) addFile(z, lessons, "files/lessons.txt");
+            File memory = MemoryLog.file(c);
+            if (memory.isFile()) addFile(z, memory, "files/memory.txt");
+            if (MemoryLog.facts(c).isFile()) addFile(z, MemoryLog.facts(c), "files/facts.txt");
+            if (MemoryLog.shortcuts(c).isFile()) addFile(z, MemoryLog.shortcuts(c), "files/shortcuts.txt");
             File face = new File(c.getFilesDir(), "face.png");
             if (face.isFile()) addFile(z, face, "files/face.png");
             File anim = new File(c.getFilesDir(), "face.anim"); // an animated face, as picked (issue #68)
@@ -286,6 +290,12 @@ final class Backup {
         }
         File lessons = new File(staging, "files/lessons.txt");
         if (lessons.isFile()) copyFile(lessons, PhoneTools.lessonsFile(c));
+        File memory = new File(staging, "files/memory.txt");
+        if (memory.isFile()) copyFile(memory, MemoryLog.file(c));
+        File facts = new File(staging, "files/facts.txt");
+        if (facts.isFile()) copyFile(facts, MemoryLog.facts(c));
+        File shortcuts = new File(staging, "files/shortcuts.txt");
+        if (shortcuts.isFile()) copyFile(shortcuts, MemoryLog.shortcuts(c));
         File face = new File(staging, "files/face.png");
         if (face.isFile()) copyFile(face, new File(c.getFilesDir(), "face.png"));
         // the backup's animation with its picture, or none: this phone's old one mustn't play over the backup's picture
@@ -342,6 +352,8 @@ final class Backup {
                 e.commit();
                 continue;
             }
+            // restored automations start switched off: they act on their own, so the user turns them on here
+            if (p.equals("automations")) xml = xml.replace("&quot;on&quot;:true", "&quot;on&quot;:false");
             c.getSharedPreferences(p, Context.MODE_PRIVATE); // loaded, so nothing pending writes over the new file later
             try (OutputStream o = new FileOutputStream(new File(prefsDir, p + ".xml"))) {
                 o.write(xml.getBytes("UTF-8"));

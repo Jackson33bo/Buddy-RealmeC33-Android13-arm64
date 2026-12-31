@@ -39,6 +39,11 @@ final class ManualMic {
         /** False (and asks for the microphone itself) when it can't record. */
         boolean micReady();
 
+        /** The chat the box is sent to, for an answer prepared while the user talks (see Ahead); null: none is. */
+        default Sessions.Session chat() {
+            return null;
+        }
+
         /** Something besides the text goes with Send (attachments): Send with no words still sends. */
         default boolean attachments() {
             return false;
@@ -277,10 +282,12 @@ final class ManualMic {
     /** Resume after Pause: a new recording, its words after the box's. */
     private void resume() {
         if (!paused) return;
-        takes.add(new Take(plain().trim(), host.bar().elapsed(), host.bar().waveSnapshot()));
+        String from = carried();
+        takes.add(new Take(from, host.bar().elapsed(), host.bar().waveSnapshot()));
         host.bar().setUndo(true);
         paused = false;
         host.bar().paused(false);
+        if (!from.equals(plain().trim())) put(from);
         if (!listen()) {
             takes.remove(takes.size() - 1);
             refreshUndo();
@@ -297,6 +304,8 @@ final class ManualMic {
         loudest = 0;
         end = null;
         recording();
+        aheadEnds(false);
+        ahead = new Ahead(host.context(), host.attachments() ? null : host.chat());
         Voice.setHeld(true); // no pause or longest recording ends it (see Voice.endpoint, EndOfSpeech's callers)
         String err = Voice.listen(host.context(), listener);
         if (err != null) {
@@ -331,6 +340,7 @@ final class ManualMic {
             following = true;
             jump(false);
         }
+        aheadEnds(false);
         edits.clear();
         clearRedos();
         handler.removeCallbacks(lockTick);
@@ -351,6 +361,7 @@ final class ManualMic {
     private void deliver(String words) {
         String how = end;
         end = null;
+        aheadEnds(SEND.equals(how));
         if (TRASH.equals(how)) {
             finish(TRASH);
             return;
@@ -359,9 +370,11 @@ final class ManualMic {
             undo();
             return;
         }
-        put(join(before, words));
+        String fixed = Voice.spelled(host.context(), words, before, !DRAFT.equals(how));
+        put(join(before, fixed));
         if (PAUSE.equals(how)) { // the bar stays, with Resume
             paused = true;
+            corrected(join(before, words));
             Voice.setHeld(false);
             host.bar().paused(true);
             if (resumeWanted) {
@@ -372,6 +385,28 @@ final class ManualMic {
         }
         if (SEND.equals(how)) finish(SEND);
         else done();
+    }
+
+    /** The box as Buddy corrected it last, while the user hasn't changed it. */
+    private String fixedBox;
+
+    /** The words just written were corrected: Undo first puts them back as they were heard. */
+    private void corrected(String heardBox) {
+        String now = plain().trim();
+        fixedBox = now;
+        if (heardBox.equals(now)) return;
+        clearRedos();
+        edits.add(new Edit(heardBox, heardBox.length(), takes.size(), false));
+        refreshUndo();
+    }
+
+    /** The box to go on from after Resume: the full stop Buddy put at the pause goes, the sentence may go on. */
+    private String carried() {
+        String now = plain().trim();
+        boolean mine = now.equals(fixedBox) && now.endsWith(".") && Prefs.voiceSpelling(host.context())
+                && !edits.isEmpty() && edits.get(edits.size() - 1).afterTakes == takes.size()
+                && !edits.get(edits.size() - 1).before.trim().endsWith(".");
+        return mine ? now.substring(0, now.length() - 1) : now;
     }
 
     /** The bar goes: deleted (the box as before it came up) or sent (if the box has anything; else a hint). */
@@ -468,7 +503,7 @@ final class ManualMic {
     private void resumeQ() {
         if (!paused) return;
         // nothing being written: after the box as it is (the user may have changed it); else after their words
-        Take t = new Take(anyPending() ? null : plain().trim(), host.bar().elapsed(), host.bar().waveSnapshot());
+        Take t = new Take(anyPending() ? null : carried(), host.bar().elapsed(), host.bar().waveSnapshot());
         takes.add(t);
         host.bar().setUndo(true);
         paused = false;
@@ -697,7 +732,14 @@ final class ManualMic {
             if (!mine()) return;
             Voice.takeInterrupted(); // (consumed: the queue doesn't need it)
             t.words = text == null ? "" : text.trim();
+            String said = t.words;
+            int at = takes.indexOf(t);
+            boolean last = at == takes.size() - 1;
+            String from = t.before != null ? t.before : upTo(at);
+            t.words = Voice.spelled(host.context(), said, from, last);
             settle(false, null);
+            // (paused with every word in: the correction can be undone)
+            if (last && tracking() && takes.contains(t)) corrected(join(from, said));
         }
 
         @Override
@@ -1216,11 +1258,25 @@ final class ManualMic {
         return a.isEmpty() ? b : b.isEmpty() ? a : a + " " + b;
     }
 
+    /** This recording's answer prepared ahead (the phone's recognizer and others; not Claude's queue of recordings). */
+    private Ahead ahead;
+
+    private void ahead(String words) {
+        if (ahead != null) ahead.words(join(before, Voice.spelled(host.context(), words, before, true)));
+    }
+
+    /** sent: the box goes out now, as it was prepared. */
+    private void aheadEnds(boolean sent) {
+        if (ahead != null) ahead.end(sent);
+        ahead = null;
+    }
+
     private final Voice.Listener listener = new Voice.Listener() {
         @Override
         public void onPartial(String text) {
             if (!active || paused) return;
             partial = text == null ? "" : text;
+            if (end == null || SEND.equals(end)) ahead(join(heard, text));
             put(join(before, join(heard, text))); // the words show in the box itself, as heard
         }
 
@@ -1232,6 +1288,7 @@ final class ManualMic {
             if (end == null && !interrupted && Voice.endsByItself(host.context())) { // the phone's recognizer paused
                 heard = all;
                 partial = "";
+                ahead(all);
                 retries.reset(); // (it heard words: its failures start over)
                 again();
                 return;
@@ -1320,11 +1377,8 @@ final class ManualMic {
     }
 
     /** The idle mic: a circle the size of Send's, in the theme's colour. */
-    static android.graphics.drawable.Drawable idleCircle() {
-        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
-        d.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        d.setColor(Ui.ACCENT); // (the theme's colour, the mic on it as on Send)
-        return d;
+    static android.graphics.drawable.Drawable idleCircle(android.content.Context c) {
+        return Ui.round(c, Ui.ACCENT); // (the theme's colour, the mic on it as on Send)
     }
 
     /**

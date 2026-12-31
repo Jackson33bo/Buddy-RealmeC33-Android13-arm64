@@ -25,14 +25,18 @@ final class Lite {
 
     /** Always there. */
     private static final Set<String> CORE = new HashSet<>(Arrays.asList("read_screen", "tap", "type_text", "scroll",
-            "swipe", "press", "open_app", "wait_for", "ask", "confirm", "notify", "device_status", "lessons", MORE));
+            "swipe", "press", "open_app", "do_steps", "wait_for", "ask", "confirm", "notify", "device_status", "lessons", MORE));
+
+    /** The direct engine's model is a big one: these are at hand too, so a common order needs no step to load them. */
+    private static final Set<String> DIRECT_EXTRA = new HashSet<>(Arrays.asList("long_press", "find", "open_url",
+            "screenshot", "notifications", "reply_notification", "media", "set_alarm", "set_timer", "list_apps"));
 
     /** {name, what it's for, its tools}; a tool in none of them goes with "advanced". */
     private static final String[][] GROUPS = {
-            {"screen", "more screen tools: long press, screenshot, scroll until some text shows or gather a long list, "
-                    + "several steps in one call, saved routines, open a link, list the apps, point something out to the user",
-                    "long_press", "screenshot", "find", "collect", "do_steps", "routine", "wait", "open_url", "list_apps", "point_out",
-                    "describe_screen", "watch_screen", "visual_find"},
+            {"screen", "more screen tools: two fingers at once and drawing (zoom, resize, turn: maps, Canva and other design apps), long press, screenshot, scroll until some text shows or gather a long list, "
+                    + "saved routines, open a link, list the apps, point something out to the user",
+                    "hands", "long_press", "screenshot", "find", "collect", "routine", "wait", "open_url", "list_apps", "point_out",
+                    "describe_screen", "watch_screen", "visual_find", "account_fill"},
             {"info", "the phone's status, its notifications (read them, reply to one), location, calendar events, "
                     + "recent calls and SMS (when the user allowed them), what's playing, the clipboard",
                     "device_status", "notifications", "reply_notification", "location", "calendar_events", "call_log",
@@ -43,9 +47,10 @@ final class Lite {
                     "set_alarm", "set_timer", "add_calendar_event", "share", "take_photo", "save_project"},
             {"browser", "the background browser, for web pages",
                     "browser_open", "browser_read", "browser_click", "browser_type", "browser_scroll", "browser_back",
-                    "browser_screenshot", "browser_tabs"},
-            {"schedule", "messages to yourself at a later time, rules for incoming notifications",
-                    "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
+                    "browser_screenshot", "browser_tabs", "browser_account_fill"},
+            {"schedule", "messages to yourself at a later time, rules for incoming notifications, automations (when "
+                    + "headphones connect, at a time, when an app opens…)",
+                    "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "add_automation"},
             {"advanced", "a team of other agents, phone commands, installing an app, saving a file to Downloads, updating Vexa"},
     };
 
@@ -72,10 +77,32 @@ final class Lite {
      * computer can be a big model that does fine with everything (and with Linux tools): there it's the user's pick.
      */
     static boolean on(Sessions.Session ses) {
+        if (Direct.on(ses)) return true; // (the direct engine: the same short tool list, and the chat before in words)
         if (ses == null || !"opencode".equals(ses.backend)) return false;
         if (ses.lite != null) return ses.lite;
+        if (ses.liteRun && !ses.dev && ses.team == null) return true; // (an order for the phone: see auto)
         Providers.P p = Providers.of(Models.effective(ses));
         return p != null && OnPhone.ID.equals(p.id);
+    }
+
+    /**
+     * Can an order for the phone in this chat run in lite mode by itself (the rest of the chat doesn't)? OpenCode,
+     * without Linux tools, a team, or MCP servers of the user's own, which lite leaves out.
+     */
+    static boolean auto(Context c, Sessions.Session ses) {
+        if (ses == null || !"opencode".equals(ses.backend) || ses.lite != null || ses.dev || ses.team != null || !ses.parent.isEmpty()
+                || ses.persist || !Prefs.liteOrders(c) || Direct.on(ses)) return false;
+        for (McpServers.S s : McpServers.all()) if (s.on) return false;
+        return true;
+    }
+
+    private static final java.util.regex.Pattern MORE_THAN_TAPS = java.util.regex.Pattern.compile("(?iu)\\?|\\b(internet|web|p[aá]ginas?|"
+            + "c[oó]digo|program[aá]\\p{L}*|archivos?|carpetas?|pdf|investig\\p{L}*|resum\\p{L}*|expl[ií]c\\p{L}*|anali[sz]\\p{L}*|compar[ae]\\b|traduc\\p{L}*|"
+            + "cada|todos los d[ií]as|cuando|github|website|online|code|files?|folders?|research|summar\\p{L}*|explain|translat\\p{L}*|every|whenever)\\b");
+
+    /** Is this only an order for the phone ("abre Ajustes y activa el wifi")? */
+    static boolean order(String said) {
+        return DirectCore.acts(said) && said.length() < 300 && !MORE_THAN_TAPS.matcher(said).find();
     }
 
     /** The calling chat, when it's in lite mode; else null. */
@@ -85,6 +112,7 @@ final class Lite {
         if (w != null && WARM_ID.equals(chat)) return w; // (the warm-up's chat, not in Buddy's list: see WarmUp)
         ChatHub hub = chat == null ? null : ChatHub.get(c);
         Sessions.Session ses = hub == null ? null : hub.sessions.find(chat);
+        if (ses != null && !ses.running && Ready.lite(chat)) return ses; // (its agent waits for the message)
         return on(ses) ? ses : null;
     }
 
@@ -128,6 +156,7 @@ final class Lite {
         synchronized (ses.liteGroups) {
             loaded = new HashSet<>(ses.liteGroups);
         }
+        boolean direct = Direct.on(ses);
         StringBuilder groups = new StringBuilder();
         // every group, loaded ones too: the list (and so this tool's text) stays the same in every chat, so the engine
         // on the phone can start a new chat from the saved start of an earlier one (a loaded group's tools come in
@@ -146,7 +175,7 @@ final class Lite {
         for (int i = 0; i < all.length(); i++) {
             JSONObject t = all.getJSONObject(i);
             String n = t.optString("name");
-            if (!CORE.contains(n) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
+            if (!CORE.contains(n) && !(direct && DIRECT_EXTRA.contains(n)) && !loaded.contains(group(n)) && !(team && "team".equals(n))) continue;
             if ("read_screen".equals(n) || "screenshot".equals(n) || "describe_screen".equals(n)) { // it reads its own screen, never the user's
                 t = new JSONObject(t.toString());
                 JSONObject props = t.getJSONObject("inputSchema").optJSONObject("properties");

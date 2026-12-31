@@ -91,6 +91,7 @@ final class ChatHub {
             forgetting.add(s.id); // its folder is the delete's to remove: it reads it first
             sessions.remove(s);
             StepLog.deleteChat(app, s.id);
+            MemoryLog.forgetChat(app, s.id);
             Routines.forget(s.id);
             if (Linux.installed(app)) {
                 try {
@@ -310,9 +311,11 @@ final class ChatHub {
             s.running = false;
             Prefs.setBusy(app, s.id, false);
             Background.close(app, s.id);
+            Direct.stop(s.id);
         }
         if (CodexLive.on(s)) CodexLive.end(null);
         StepLog.deleteChat(app, s.id);
+        MemoryLog.forgetChat(app, s.id);
         Routines.forget(s.id);
         LinuxFiles.cancel(s.id);
         try { // and what the Files screen was copying into the chat's own folders: they go with it
@@ -378,6 +381,7 @@ final class ChatHub {
             return send(ses, text, files, (String) null);
         } finally {
             userSend = was;
+            Ahead.sent(ses);
         }
     }
 
@@ -687,6 +691,63 @@ final class ChatHub {
         return false;
     }
 
+    /** What Buddy did itself in a chat since its agent's last turn (chat id → lines), told to the agent with the next message. */
+    private final java.util.Map<String, String> doneHere = new java.util.HashMap<>();
+
+    /**
+     * The whole message is an order Buddy carries out itself (LocalOrder, or only "open X"): done at once, with the
+     * message and what was done in the chat. False: it goes to the agent, as any other.
+     */
+    private boolean doneHere(Sessions.Session ses, String text) {
+        // (a live call waits for the agent's turn; a chat that is handed over, forked or has a team needs its agent)
+        if (!Prefs.localOrders(app) || CodexLive.on() || ses.handover != null || ses.reseed || ses.team != null || !ses.parent.isEmpty()) return false;
+        BuddyService svc = BuddyService.get();
+        if (svc == null || Triggers.locked(svc) || Background.on(app, ses.id)) return false;
+        long start = SystemClock.elapsedRealtime();
+        String did = null;
+        LocalOrder o = LocalOrder.of(text);
+        String[] place = o != null ? null : Places.order(text);
+        if (o != null) did = LocalActions.run(svc, o, ses);
+        else if (place != null && ToolSwitch.on(app, "open_app", ses)) did = LocalActions.go(svc, place);
+        else if (QuickOpen.asks(text) && ToolSwitch.on(app, "open_app", ses)) {
+            try {
+                List<String> names = new ArrayList<>(), packages = new ArrayList<>();
+                EarlyVoice.list(app, names, packages);
+                int i = QuickOpen.only(text, names);
+                android.content.Intent launch = i < 0 ? null : app.getPackageManager().getLaunchIntentForPackage(packages.get(i));
+                if (launch != null) {
+                    if (!EarlyVoice.takeOpened(packages.get(i))) svc.startActivity(launch.addFlags(
+                            android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                    android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
+                    did = app.getString(R.string.local_opened, names.get(i));
+                }
+            } catch (RuntimeException e) {
+                android.util.Log.w("BuddyLocal", e);
+            }
+        }
+        if (did == null) return false;
+        android.util.Log.i("BuddyPerf", "done here in " + (SystemClock.elapsedRealtime() - start) + " ms");
+        String was = doneHere.get(ses.id);
+        String line = "\n- \"" + Untrusted.line(text) + "\": " + Untrusted.line(did);
+        doneHere.put(ses.id, was == null || was.length() > 1500 ? line : was + line);
+        ses.archived = false;
+        add(ses, Bubble.Kind.USER, text);
+        add(ses, Bubble.Kind.BUDDY, did);
+        changed();
+        return true;
+    }
+
+    /** Orders carried out as they were said (see VoiceControl): in the chat, and told to its agent with the next message. */
+    void did(Sessions.Session ses, String said, String did) {
+        String was = doneHere.get(ses.id);
+        String line = "\n- \"" + Untrusted.line(said) + "\": " + Untrusted.line(did);
+        doneHere.put(ses.id, was == null || was.length() > 1500 ? line : was + line);
+        ses.archived = false;
+        add(ses, Bubble.Kind.USER, said);
+        add(ses, Bubble.Kind.BUDDY, did);
+        changed();
+    }
+
     /** Opens the app the message starts by asking for (see QuickOpen). The note for the model, or "". */
     private String openAtOnce(Sessions.Session ses, String text) {
         try {
@@ -697,25 +758,62 @@ final class ChatHub {
             long start = android.os.SystemClock.elapsedRealtime();
             android.content.pm.PackageManager pm = app.getPackageManager();
             List<String> names = new ArrayList<>(), packages = new ArrayList<>();
-            for (android.content.pm.ResolveInfo r : AppNames.launchables(pm)) {
-                String pkg = r.activityInfo.packageName;
-                if (pkg.equals(app.getPackageName()) || packages.contains(pkg)) continue;
-                names.add(AppNames.of(pm, r));
-                packages.add(pkg);
-            }
+            EarlyVoice.list(app, names, packages);
             int i = QuickOpen.match(text, names);
             android.util.Log.i("BuddyPerf", "quickopen lookup " + (android.os.SystemClock.elapsedRealtime() - start) + " ms");
             android.content.Intent launch = i < 0 ? null : pm.getLaunchIntentForPackage(packages.get(i));
             if (launch == null) return "";
-            svc.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
-                    | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+            // (opened already while the user was saying it: not started over, only told)
+            if (!EarlyVoice.takeOpened(packages.get(i))) svc.startActivity(launch.addFlags(
+                    android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
-            return "\n\n[Vexa already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
-                    + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
-                    + "asked; if nothing else was, just confirm in a few words.]";
+            return openedNote(names.get(i), packages.get(i));
         } catch (Exception e) {
             android.util.Log.w("BuddyQuickOpen", e);
             return "";
+        }
+    }
+
+    private static String openedNote(String name, String pkg) {
+        return "\n\n[Vexa already opened " + Untrusted.line(name) + " (" + pkg + ") for this "
+                + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
+                + "asked; if nothing else was, just confirm in a few words.]";
+    }
+
+    private static String didNote(String did) {
+        return "\n\n[Since your last turn the user asked for these and Vexa did them itself:" + did + "]";
+    }
+
+    /**
+     * The user is still talking (see Ahead): the model starts on these words, exactly as {@link #send} would send them,
+     * and its answer is held. Only where that is plain: the direct engine, a chat at rest, nothing to hand over. False:
+     * not begun. A message that comes out different when it is sent isn't answered with it.
+     */
+    boolean prepare(Sessions.Session ses, String text) {
+        String ref = Direct.ref(ses);
+        BuddyService svc = BuddyService.get();
+        if (ref == null || svc == null || ses.running || ses.persist || ses.handover != null || ses.reseed || !liteBefore(ses)
+                || Auto.applies(app, ses) || CodexLive.on() && CodexLive.sees() || Triggers.locked(svc) || text.startsWith("/")) return false;
+        try {
+            String more = MemoryLog.peek(app, ses, text);
+            if (more == null) return false;
+            if (QuickOpen.asks(text)) {
+                List<String> names = new ArrayList<>(), packages = new ArrayList<>();
+                EarlyVoice.list(app, names, packages);
+                if (Prefs.localOrders(app) && QuickOpen.only(text, names) >= 0) return false; // (Buddy does it itself)
+                int i = QuickOpen.match(text, names);
+                if (i >= 0) { // (it goes along only once it is open)
+                    if (!EarlyVoice.isOpened(packages.get(i))) return false;
+                    more += openedNote(names.get(i), packages.get(i));
+                }
+            }
+            String did = doneHere.get(ses.id);
+            if (did != null) more += didNote(did);
+            String effort = ses.effort.isEmpty() && QuickOpen.simple(text) && hasLowEffort(ses) ? "low" : ses.effort;
+            return Direct.prepare(app, ses, ref, text, liteHistory(ses, ses.messages.size(), null) + text + more, effort);
+        } catch (RuntimeException e) {
+            android.util.Log.w("BuddyAhead", e);
+            return false;
         }
     }
 
@@ -744,6 +842,9 @@ final class ChatHub {
             return app.getString(SetupState.accessibilityEnabled(app) ? R.string.hub_accessibility_dead
                     : R.string.hub_accessibility_off);
         }
+        // "sube el volumen", "abre YouTube": done here at once, no agent is started
+        if (userSend && prompt == null && !scheduled && !rule && !sendingOwn && !resuming && !hasFiles && sendingLinux == null
+                && doneHere(ses, text)) return null;
         // a chat set to Auto (issue #32): the user's message goes to the first free route not at its limit
         final boolean auto = userSend && !scheduled && !rule && !sendingOwn && Auto.applies(app, ses);
         final Object[] before = autoSnapshot(ses); // (Auto's move is undone when the message is refused after it)
@@ -781,8 +882,23 @@ final class ChatHub {
         Providers.P service = Providers.of(ses.model); // the chat's own pick: said, not quietly swapped for another model
         if (!auto && service != null && service.off) return app.getString(R.string.hub_service_off, service.name);
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? "Have a look at what I attached." : text;
+        if (ses.persist && !rule) {
+            if (!sendingOwn && !resuming) { // (a new task)
+                ses.persistTries = 0;
+                ses.persistSteps = 0;
+            }
+            ses.persistRefused = false;
+            if (!sendingOwn) forAgent += Insist.RULES;
+        }
+        // what the user asked to remember, and how this was done before (see MemoryLog.forAgent)
+        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += MemoryLog.forAgent(app, ses, text);
         // "abre YouTube": opened at once; the model is told, and thinks about the rest afterwards
-        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) forAgent += openAtOnce(ses, text);
+        if (userSend && !scheduled && !rule && !sendingOwn && !resuming) {
+            forAgent += openAtOnce(ses, text);
+            String did = doneHere.remove(ses.id);
+            notedNow = did;
+            if (did != null) forAgent += didNote(did);
+        }
         if (auto) { // what Auto hands on if this route hits its limit (before the hand-over and the chat so far)
             endWait(ses); // (a new message ends a wait: it goes now, or waits anew)
             ses.autoTried.clear();
@@ -811,6 +927,8 @@ final class ChatHub {
         }
         // the chat was switched to this agent: it begins anew, with the chat so far (before this message is added)
         // or it's a fork, or the user edited a message (issue #44): the agent starts fresh with the chat up to here
+        // (an order that is only for the phone runs in lite mode by itself; Continue goes on as the run before was)
+        if (!resuming && !sendingOwn) ses.liteRun = userSend && !scheduled && !rule && prompt == null && !hasFiles && Lite.order(text) && Lite.auto(app, ses);
         final boolean lite = liteBefore(ses);
         // (lite: the leader carrying on by itself starts a conversation of its own too, so it is told the user's
         // request it carries on with; that request stays the one Continue tells again)
@@ -846,7 +964,7 @@ final class ChatHub {
         final int[] run = {-1}; // this run's id, once it has started
         try {
             // a rule's run works for someone else's message: no shell, files or web, even with Linux tools on
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, rule || prompt != null ? "" : text, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, rule ? "rule" : devArg(ses), forAgent,
                     model(ses), hasFiles ? android.text.TextUtils.join(",", files) : "", effort, fresh ? "fresh" : "",
                     lite ? "lite" : "", ses.folder);
@@ -902,6 +1020,66 @@ final class ChatHub {
         run[0] = ses.runId;
         watch(ses);
         return null;
+    }
+
+    /**
+     * Starts the run: in Buddy itself when the chat can (Direct: no Linux, no agent program to start), else buddy-run in
+     * Linux. said: the user's own words, "" when the run is for something else. Throws when it can't start.
+     */
+    private void launch(Sessions.Session ses, String said, java.util.function.IntConsumer gone, String... args) {
+        String ref = Direct.ref(ses), noted = notedNow;
+        notedNow = null;
+        ses.track = null;
+        if (ref != null) {
+            Direct.start(app, ses, ref, said, gone, args);
+            return;
+        }
+        if (!said.isEmpty()) Learned.heard(app, ses.id, said);
+        // (one whose agent needs the chat told first, or that has to insist, goes to its agent)
+        if (said.isEmpty() || !args[6].isEmpty() || !args[8].isEmpty() || ses.persist || CodexLive.on()) {
+            Helper.runFor(app, ses.id, gone, args);
+            return;
+        }
+        final Learned.Track track = new Learned.Track(said, Direct.front(args[4]));
+        Object[] way = Learned.find(app, ses, said);
+        if (way == null) {
+            Helper.runFor(app, ses.id, gone, args);
+            ses.track = track;
+            return;
+        }
+        if (!Linux.installed(app)) throw new IllegalStateException(app.getString(R.string.helper_linux_missing));
+        final boolean words = Lite.on(ses); // (its next run is told the chat in words, and so what was done)
+        Direct.byItself(app, ses, way, more -> {
+            args[4] += more;
+            try {
+                Helper.runFor(app, ses.id, gone, args);
+                ses.track = track;
+            } catch (RuntimeException e) {
+                failRun(ses, e.getMessage());
+            }
+        }, () -> {
+            if (words) return;
+            String line = "\n- \"" + Untrusted.line(said) + "\": " + app.getString(R.string.direct_way_done);
+            doneHere.put(ses.id, noted == null || noted.length() > 1500 ? line : noted + line);
+        }, gone);
+    }
+
+    /** What the message being sent tells its agent Buddy did itself (see doneHere): told again if the agent never gets it. */
+    private String notedNow;
+
+    /** What a spoken order in this chat would be sent with (see launch), its text aside; null: nothing can wait for it. */
+    String[] readyArgs(Sessions.Session ses) {
+        if (ses.running || !"opencode".equals(ses.backend) && !"codex".equals(ses.backend) || Direct.ref(ses) != null || ses.handover != null
+                || ses.reseed || ses.persist || ses.team != null || !ses.parent.isEmpty() || ses.wantsOwn || Auto.applies(app, ses)
+                || !SetupState.signedIn(app, ses.backend)) return null;
+        String model = model(ses);
+        Providers.P p = Providers.of(model);
+        if (p != null && (p.off || OnPhone.ID.equals(p.id))) return null;
+        // (spoken orders are mostly for the phone. One that isn't, in a chat with a conversation in full, starts as usual)
+        boolean lite = Lite.auto(app, ses) || Lite.on(ses);
+        if (!lite && !ses.liteAsk.isEmpty()) return null; // (its agent is told the chat anew: see liteBefore)
+        String effort = ses.effort.isEmpty() && hasLowEffort(ses) ? "low" : ses.effort;
+        return new String[]{"ask", ses.id, ses.backend, devArg(ses), "", model, "", effort, "", lite ? "lite" : "", ses.folder};
     }
 
     /** A run has started: when its agent is slow, the chat says so, and after long enough the run is given up on. */
@@ -1417,7 +1595,7 @@ final class ChatHub {
     private String autoLaunch(final Sessions.Session ses, String forAgent, boolean fresh, boolean hold) {
         final int[] run = {-1};
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, "", code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses), forAgent, model(ses),
                     android.text.TextUtils.join(",", ses.autoFiles), ses.effort, fresh ? "fresh" : "",
                     Lite.on(ses) ? "lite" : "", ses.folder);
@@ -1880,6 +2058,25 @@ final class ChatHub {
         changed();
     }
 
+    /** Insistent mode: a run that ended saying it can't is sent back to try another way (see Insist). */
+    private void insistSoon(Sessions.Session ses) {
+        if (!ses.persist || ses.outcome != null || ses.team != null || !ses.parent.isEmpty()
+                || Triggers.ruleRun(ses.id)
+                || !Insist.again(ses.lastReply, ses.persistTries, ses.persistSteps, ses.persistRefused)) return;
+        final int run = ses.runId;
+        main.postDelayed(() -> {
+            if (ses.running || ses.runId != run || !ses.persist || !sessions.all.contains(ses)) return;
+            int tried = ++ses.persistTries;
+            carryOn(ses, app.getString(R.string.persist_again, tried, Insist.TRIES), Insist.next(tried));
+        }, 1500);
+    }
+
+    void setPersist(Sessions.Session ses, boolean on) {
+        ses.persist = on;
+        sessions.save(ses);
+        changed();
+    }
+
     void setAwake(Sessions.Session ses, boolean on) {
         ses.awake = on;
         sessions.save(ses);
@@ -2113,7 +2310,7 @@ final class ChatHub {
         BuddyService svc = BuddyService.get();
         if (svc != null) svc.stopPaused();
         try {
-            Helper.run(app, "stop", ses.id);
+            if (!Direct.stop(ses.id)) Helper.run(app, "stop", ses.id);
             // set now: the run's own buddy_done can arrive before buddy_stopped, and must not send the notes
             ses.outcome = "stopped";
             ses.status = app.getString(R.string.hub_stopping);
@@ -2225,6 +2422,11 @@ final class ChatHub {
                 for (int i = 0; i < content.length(); i++) {
                     JSONObject c = content.optJSONObject(i);
                     if (c == null) continue;
+                    if (own && !ses.answered && ("text".equals(c.optString("type")) || "tool_use".equals(c.optString("type")))) {
+                        ses.answered = true;
+                        android.util.Log.i("BuddyPerf", ses.backend + ": first answer after " + (System.currentTimeMillis() - ses.runStartedAt) + " ms"
+                                + (ses.liteRun ? ", lite" : ""));
+                    }
                     if ("thinking".equals(c.optString("type"))) { // whole (one kept to itself comes empty: nothing)
                         if (own) think(ses, c.optString("thinking"), true, before);
                     } else if ("text".equals(c.optString("type"))) {
@@ -2241,11 +2443,14 @@ final class ChatHub {
                             if (ses.autoRun) ses.runLog.add("Said: " + t);
                             add(ses, Bubble.Kind.BUDDY, t, replyFiles(ses, t));
                             ses.lastReply = t;
+                            if (ses.track != null && BuddyService.get() != null) ses.track.end = BuddyService.get().foregroundPkg();
                             ses.gotText = true;
                             CodexLive.agentSaid(ses, t); // a live voice call in this chat tells the user
                         }
                     } else if ("tool_use".equals(c.optString("type"))) {
                         if (own) foldThought(ses);
+                        if (ses.track != null && !c.optString("name").startsWith(TOOL_PREFIX) && !BOOKKEEPING.contains(c.optString("name")))
+                            ses.track.used.add(c.optString("name")); // (the phone's own come from BuddyService.callTool)
                         // a step that isn't the phone's (a Linux command, a file edit): the screen is the user's again
                         String tn = c.optString("name");
                         ses.phoneStep = tn.startsWith(TOOL_PREFIX);
@@ -2274,6 +2479,7 @@ final class ChatHub {
                             add(ses, Bubble.Kind.STEP, full);
                             if (tn.startsWith(TOOL_PREFIX)) failedBefore(ses, full); // (it failed before it was reported)
                             ses.status = step;
+                            ses.tool(tn, tin);
                             String n = c.optString("name");
                             if (n.equals(TOOL_PREFIX + "confirm") || n.equals(TOOL_PREFIX + "ask")) CodexLive.agentWaiting(ses, step, c.optJSONObject("input"));
                         }
@@ -2361,7 +2567,8 @@ final class ChatHub {
                 break;
             case "buddy_step": // a line from the helper under the steps (Antigravity: a refused step)
                 foldThought(ses);
-                add(ses, Bubble.Kind.STEP, ev.optString("text"));
+                // (note: said after the answer, and no step: a step there would make the answer pass for words before it)
+                add(ses, ev.optBoolean("note") ? Bubble.Kind.NOTE : Bubble.Kind.STEP, ev.optString("text"));
                 break;
             case "buddy_done":
                 foldThought(ses);
@@ -2370,7 +2577,12 @@ final class ChatHub {
                     ses.status = "";
                     List<String> left0 = savedFiles.remove(ses.id); // saved, but no reply came to show them under
                     if (left0 != null && !left0.isEmpty()) add(ses, Bubble.Kind.BUDDY, "", left0);
+                    Learned.Track track = ses.track;
+                    ses.track = null;
+                    boolean well = ses.outcome == null && ses.runErrors.isEmpty();
                     boolean handed = autoEnd(ses);
+                    if (track != null && well && !handed && !track.end.isEmpty() && Learned.learn(app, ses, track, ses.lastReply))
+                        add(ses, Bubble.Kind.NOTE, app.getString(R.string.direct_learned));
                     runEnded(ses, handed);
                     if (!ses.member.isEmpty()) Team.reported(this, ses); // a team's member: its answer, in the team's chat
                     if (!ses.lastReply.isEmpty()) {
@@ -2435,6 +2647,31 @@ final class ChatHub {
      * agent with its next phone action (see takeNotes), or sent as the next message if the task ends first.
      */
     String addNote(Sessions.Session ses, String text) {
+        return addNote(ses, text, "");
+    }
+
+    /**
+     * What the user said to put the working agent right (see Correct): before its next step, whatever that was. done:
+     * what Buddy has done of it already, or null.
+     */
+    void correct(Sessions.Session ses, String text, String done) {
+        ses.corrected = true;
+        addNote(ses, text, "\n[The user said this to correct you, so it goes before what you were about to do. "
+                + (done == null ? "If you are somewhere they don't want you to be, leave it first."
+                : "Vexa has already done it, at once: " + Untrusted.line(done) + " Don't do that again.")
+                + " Go on with the task this way, from the screen as it is now.]");
+        if (!ses.running) ses.corrected = false;
+        else Direct.recall(ses.id);
+    }
+
+    /** Whether the chat's agent has a correction to hear before it does anything more (any thread). */
+    boolean corrected(String chat) {
+        Sessions.Session s = chat == null ? null : sessions.find(chat);
+        return s != null && s.running && s.corrected;
+    }
+
+    /** more: for the agent only, not shown. */
+    private String addNote(Sessions.Session ses, String text, String more) {
         text = text == null ? "" : text.trim();
         if (text.isEmpty()) return null;
         if (!ses.running) return send(ses, text, null);
@@ -2443,8 +2680,10 @@ final class ChatHub {
         BuddyService svc = BuddyService.get();
         if (svc != null && svc.pausedForBrowser()) svc.resume();
         synchronized (ses.notes) {
-            ses.notes.add(text);
+            ses.notes.add(text + more);
         }
+        Learned.Track track = ses.track;
+        if (track != null) track.disturbed = true;
         add(ses, Bubble.Kind.USER, text);
         add(ses, Bubble.Kind.STEP, app.getString(R.string.hub_note_added, ses.brainName()));
         changed();
@@ -2482,7 +2721,7 @@ final class ChatHub {
     private static boolean liteBefore(Sessions.Session ses) {
         boolean lite = Lite.on(ses);
         if (lite) ses.liteGroups.clear();
-        else if (!ses.liteAsk.isEmpty() && "opencode".equals(ses.backend)) ses.reseed = true;
+        else if (!ses.liteAsk.isEmpty()) ses.reseed = true; // (also after the direct engine, on any agent)
         return lite;
     }
 
@@ -2510,7 +2749,7 @@ final class ChatHub {
             earlier = liteHistory(ses, msgs.size(), notes);
         }
         try {
-            Helper.runFor(app, ses.id, code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
+            launch(ses, "", code -> main.postDelayed(() -> helperGone(ses, run[0], code), HELPER_GONE_MS),
                     "ask", ses.id, ses.backend, devArg(ses),
                     (team ? Team.brief(ses.team, ses) + earlier + Team.digest(ses, heardNow) : earlier)
                             + "(Added while you were working; if it asks something, answer it:) " + text, model(ses), "", ses.effort,
@@ -2594,6 +2833,7 @@ final class ChatHub {
                 if (s.notes.isEmpty()) continue;
                 joined = android.text.TextUtils.join("\n", s.notes);
                 s.notes.clear();
+                s.corrected = false;
             }
             main.post(() -> {
                 add(s, Bubble.Kind.STEP, app.getString(R.string.hub_note_passed));
@@ -2662,13 +2902,14 @@ final class ChatHub {
         ses.stepsReported.clear();
         ses.phoneToolAt = 0; // (what its earlier run did says nothing about this one)
         ses.cmd = null;
+        ses.tool(null, null);
         ses.streamAt = SystemClock.elapsedRealtime();
         ses.phoneStep = false;
         ses.autoSkip = false;
         ses.failedSoon.clear();
         ses.otherToolAt = 0;
         ses.outcome = null;
-        ses.gotText = false;
+        ses.gotText = ses.answered = false;
         ses.lastReply = "";
         ses.lastEventAt = SystemClock.elapsedRealtime();
         ses.runId++;
@@ -2680,6 +2921,7 @@ final class ChatHub {
         ses.runStartedAt = System.currentTimeMillis();
         Tools.runStarted(ses.id);
         StepLog.runStarted(app, ses);
+        MemoryLog.runStarted(app, ses);
         Prefs.setBusy(app, ses.id, true);
     }
 
@@ -2698,6 +2940,8 @@ final class ChatHub {
     private void runEnded(Sessions.Session ses, boolean handed) {
         Prefs.setBusy(app, ses.id, false);
         SpeechPause.runEnded();
+        if (!handed) MemoryLog.runEnded(app, ses); // (before StepLog forgets the steps)
+        if (!handed) insistSoon(ses);
         StepLog.runEnded(app, ses);
         Team.releaseApps(ses.id);
         if (!ses.parent.isEmpty() && ses.member.isEmpty()) { // a sub-agent has one run: its screen closes at once
@@ -2730,7 +2974,9 @@ final class ChatHub {
         ses.carryScheduled = teamGoesOn;
         ses.carryQuiet = teamGoesOn && ses.quietRun;
         ses.carryQuietSaid = teamGoesOn && quiet; // (a quiet run that said "no news": its end isn't told later either)
-        if ((ses.awake || ses.scheduledRun || away) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed) KeepAwake.notifyEnded(app, ses);
+        // (and whenever its chat isn't in front of the user, unless they stopped it themselves)
+        boolean unseen = !viewing.contains(ses) && !"stopped".equals(ses.outcome);
+        if ((ses.awake || ses.scheduledRun || away || unseen) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed) KeepAwake.notifyEnded(app, ses);
         ses.scheduledRun = false;
         ses.quietRun = false;
         ses.quietSaid = false;
@@ -3008,6 +3254,7 @@ final class ChatHub {
         if (s.stepsReported.remove(full)) return; // (the agent said it already)
         add(s, Bubble.Kind.STEP, full);
         s.status = describeTool(TOOL_PREFIX + tool, in);
+        s.tool(tool, in);
         s.stepsShown.add(full);
         changed();
     }
@@ -3042,6 +3289,7 @@ final class ChatHub {
                 }
             }
             case "swipe": return BuddyApp.str(R.string.hub_tool_swipe);
+            case "hands": return BuddyApp.str(R.string.hub_tool_hands);
             case "press": {
                 String b = in.optString("button"); // as for scroll
                 switch (b) {
@@ -3053,7 +3301,7 @@ final class ChatHub {
                     default: return BuddyApp.str(R.string.hub_tool_press, b);
                 }
             }
-            case "open_app": return BuddyApp.str(R.string.hub_tool_open_app, in.optString("app"));
+            case "open_app": return BuddyApp.str(R.string.hub_tool_open_app, in.optString("page").isEmpty() ? in.optString("app") : in.optString("page"));
             case "list_apps": return BuddyApp.str(R.string.hub_tool_list_apps);
             case "open_url": return BuddyApp.str(R.string.hub_tool_open_url, said(full, in.optString("url"), 40));
             case "phone_shell": return BuddyApp.str(R.string.hub_tool_phone_shell, said(full, in.optString("command"), 60));
@@ -3118,6 +3366,7 @@ final class ChatHub {
             case "team_change": return BuddyApp.str(R.string.hub_tool_team_change);
             case "team_start": return BuddyApp.str(R.string.hub_tool_team_start);
             case "schedule_message": return BuddyApp.str(R.string.hub_tool_schedule_message, said(full, in.optString("message"), 40));
+            case "add_automation": return BuddyApp.str(R.string.hub_tool_add_auto);
             case "add_notification_rule": return BuddyApp.str(R.string.hub_tool_add_rule, in.optString("app"));
             case "list_scheduled": return BuddyApp.str(R.string.hub_tool_list_scheduled);
             case "cancel_scheduled": return BuddyApp.str(R.string.hub_tool_cancel_scheduled);
@@ -3128,6 +3377,8 @@ final class ChatHub {
             case "browser_type": return BuddyApp.str(R.string.hub_tool_browser_type, said(full, in.optString("text"), 40));
             case "browser_scroll": return BuddyApp.str(R.string.hub_tool_browser_scroll);
             case "browser_screenshot": return BuddyApp.str(R.string.hub_tool_browser_screenshot);
+            case "account_fill":
+            case "browser_account_fill": return BuddyApp.str(R.string.hub_tool_account);
             case "browser_back": return BuddyApp.str(R.string.hub_tool_browser_back);
             case "browser_tabs": return BuddyApp.str(R.string.hub_tool_browser_tabs);
             case "clipboard_read": return BuddyApp.str(R.string.hub_tool_clipboard_read);

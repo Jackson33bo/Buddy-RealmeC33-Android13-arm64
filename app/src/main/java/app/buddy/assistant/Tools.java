@@ -77,14 +77,21 @@ final class Tools {
                         + "Call this first. Actions (tap, type_text, open_app…) already return the screen afterwards: don't call this again "
                         + "after them unless the screen is still loading. Element ids are only valid until the next action or read. "
                         + "Elements can also show a field's error, its hint, a heading, a tooltip or a pane title; \"(covered by ...)\" means "
-                        + "a tap there would land on something else. A toast that just showed is listed at the end.",
-                props().put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
+                        + "a tap there would land on something else. A toast that just showed is listed at the end. On a screen "
+                        + "with no readable text (games, Godot) it lists the texts and icons seen there, numbered for tap with "
+                        + "mark; zoom_x, zoom_y, zoom_width, zoom_height read one part of the screen for small things.",
+                props().put("zoom_x", intProp("Read one part: its left, screen pixels"))
+                        .put("zoom_y", intProp("Read one part: its top"))
+                        .put("zoom_width", intProp("Read one part: its width"))
+                        .put("zoom_height", intProp("Read one part: its height"))
+                        .put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
                         + "\"own\" (the default) reads that screen; \"user\" reads the user's real screen instead, read only, "
                         + "e.g. when they ask about what they're looking at. Taps and typing always go to your own screen."))));
         t.put(tool("tap",
                 "Tap an element (by id from the last read_screen) or a screen coordinate in pixels. The result says NOTHING CHANGED "
                         + "when the screen reads the same afterwards, and an element under another window isn't tapped.",
                 props().put("element", intProp("Element id from read_screen"))
+                        .put("mark", intProp("A number from the last screenshot or read_screen (instead of x and y)"))
                         .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))));
         t.put(tool("long_press",
                 "Press and hold an element (by id from the last read_screen) or a screen coordinate in pixels, for "
@@ -92,8 +99,14 @@ final class Tools {
                         + "copy, delete, react), selecting items or text, moving icons. Use tap for normal taps. Returns "
                         + "\"Long-pressed\" and where; call read_screen to see the menu or selection it opened.",
                 props().put("element", intProp("Element id from read_screen (give this, or x and y)"))
+                        .put("mark", intProp("A number from the last screenshot or read_screen (instead of x and y)"))
                         .put("x", intProp("X in screen pixels, when there's no element id"))
                         .put("y", intProp("Y in screen pixels, when there's no element id"))));
+        t.put(tool("account_fill",
+                "Register or sign in with Vexa's own account in an app the user allowed, or in Chrome on a site they allowed: Vexa writes its email and a password of its own into the fields you give by element id (from read_screen). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+                props().put("email_element", intProp("The email field's element id"))
+                        .put("password_element", intProp("The password field's element id"))
+                        .put("confirm_element", intProp("The \"repeat password\" field's element id"))));
         t.put(tool("type_text",
                 "Type into the focused text field (or the given element). Replaces its content unless append is true. "
                         + "Set submit to press the keyboard's enter/send action afterwards.",
@@ -121,6 +134,30 @@ final class Tools {
                         .put("duration_ms", intProp("How long the drag takes, 50 to 3000 ms (default 300); slower is "
                                 + "more like dragging, faster like flinging")),
                 "x1", "y1", "x2", "y2"));
+        t.put(tool("hands",
+                "Two fingers on the screen at once, or one that draws. \"pinch\": make larger or smaller (scale: 2 is twice, 0.5 "
+                        + "half) and turn (degrees, clockwise; negative the other way) what is in the middle of the fingers: "
+                        + "zooming a map, a picture or a design's page; in design apps (Canva…) select a thing with a tap "
+                        + "first, then pinch on it to resize or turn it. \"pan\": move the page under two fingers by dx, dy. "
+                        + "\"strokes\": one or two fingers with a path each, for curves, drawing, or holding one place while "
+                        + "doing something at another. Where: element, or x and y (default: the middle of the screen). "
+                        + "Returns \"Moved\"; look at the screen to see how it came out.",
+                props().put("action", enumProp("pinch", "pan", "strokes"))
+                        .put("element", intProp("Element id from read_screen, for its middle"))
+                        .put("x", intProp("The middle, X in screen pixels")).put("y", intProp("The middle, Y"))
+                        .put("scale", new JSONObject().put("type", "number").put("description", "pinch: 0.07 to 16"))
+                        .put("degrees", new JSONObject().put("type", "number").put("description", "pinch: turn, clockwise"))
+                        .put("dx", intProp("pan: pixels to the right")).put("dy", intProp("pan: pixels down"))
+                        .put("strokes", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", 2)
+                                .put("items", new JSONObject().put("type", "object").put("properties", props()
+                                        .put("points", new JSONObject().put("type", "array").put("items", new JSONObject().put("type", "number"))
+                                                .put("description", "x, y, x, y… in screen pixels. Two or more points: a line, soft through three or "
+                                                        + "more. One point: the finger stays there"))
+                                        .put("start_ms", intProp("When this finger comes down (default 0)"))
+                                        .put("ms", intProp("How long it takes, 50 to 10000 (default by its length)"))
+                                        .put("straight", boolProp("Straight lines between the points instead of a curve")))
+                                        .put("required", new JSONArray().put("points")))),
+                "action"));
         t.put(tool("vision_scan",
                 "Find the texts, buttons and icons on the phone's screen with their coordinates, using on-phone OpenCV "
                         + "and Tesseract (no AI). Use it for games, canvas or other screens read_screen can't read. "
@@ -142,8 +179,11 @@ final class Tools {
                 props().put("button", enumProp("back", "home", "recents", "notifications", "quick_settings")),
                 "button"));
         t.put(tool("open_app",
-                "Open an installed app by its name (e.g. 'Messenger') or package name.",
-                props().put("app", strProp("App name or package")), "app"));
+                "Open an installed app by its name (e.g. 'Messenger') or package name. Straight to a place in it when you can: "
+                        + "with search, at its results for those words (YouTube, YouTube Music, Spotify, Maps, Play Store, Netflix, "
+                        + "browsers; other apps just open), or with page alone, on a page of Android's Settings.",
+                props().put("app", strProp("App name or package")).put("search", strProp("Words to search for in it"))
+                        .put("page", enumProp(Places.pages()))));
         t.put(tool("list_apps", "List launchable apps with their package names.", props()));
         t.put(tool("open_url",
                 "Open a link on the phone the way tapping it would: https:// pages open in the user's browser or "
@@ -155,8 +195,14 @@ final class Tools {
                 props().put("url", strProp("The URL or deep link, e.g. https://example.com or tel:+491234")), "url"));
         t.put(tool("screenshot",
                 "Take a screenshot (JPEG). Use only when read_screen is not enough (images, games, canvas UIs). "
-                        + "The reply says how to convert image coordinates to screen pixels.",
-                props().put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
+                        + "Things that can be tapped carry numbers: tap or long_press with mark. To see small things, "
+                        + "zoom into a part of the screen with zoom_x, zoom_y, zoom_width, zoom_height. The reply says how "
+                        + "to convert image coordinates to screen pixels.",
+                props().put("zoom_x", intProp("Zoom: left of the part, screen pixels"))
+                        .put("zoom_y", intProp("Zoom: top of the part"))
+                        .put("zoom_width", intProp("Zoom: width of the part"))
+                        .put("zoom_height", intProp("Zoom: height of the part"))
+                        .put("screen", strProp("Only in background mode, where you work on a hidden screen of your own: "
                         + "\"own\" (the default) reads that screen; \"user\" reads the user's real screen instead, read only, "
                         + "e.g. when they ask about what they're looking at. Taps and typing always go to your own screen."))));
         t.put(tool("wait", "Wait for the UI to settle, up to 10000 ms. To wait for something to happen, wait_for is "
@@ -174,24 +220,32 @@ final class Tools {
                         + "screen settles. Returns OK with how long it took, or TIMED OUT.",
                 until.getJSONObject("properties")));
         t.put(tool("do_steps",
-                "Do several phone actions in one call, when you already know them (fill in a form: tap a field, type, "
-                        + "tap the next one…). Each step is {\"action\": tap | long_press | type | scroll | press | "
-                        + "open_app | wait, and its arguments as in that tool}; a step can name its target by \"text\" "
-                        + "(its visible text or description) instead of an element id, which is surer once the screen has "
-                        + "changed. Optional \"until\" on a step waits for something after it (as in wait_for). The same "
-                        + "approvals apply to every step. The batch stops at the first step that fails or is blocked, "
-                        + "when an approval card comes up, or when another app comes to the front. Returns what each "
-                        + "step did, then the screen as it is afterwards.",
-                props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", 12)
+                "Do a whole task, or as much of it as you can foresee, in one call: the plan from opening the app to the "
+                        + "end, across apps. By far the fastest way to work. Each step is {\"action\": …, and its arguments "
+                        + "as in that tool}; name targets by \"text\" (visible text or description, in the phone's language), "
+                        + "since element ids only hold for the screen you have now. What may or may not come up (a permission, "
+                        + "a welcome, a login, an ad) goes in the plan too: \"if\": \"words\" does the step only when they are "
+                        + "on the screen, \"unless\" only when they aren't (steps in a row about the same words are decided "
+                        + "together, once), and \"optional\" skips a step whose target isn't there. Each step waits for its "
+                        + "target by itself; \"until\" waits for something after it (as in wait_for). The same approvals apply "
+                        + "to every step. It stops at the first step that fails or is blocked: correct the rest and send it "
+                        + "again. Returns what each step did, then the screen as it is afterwards.",
+                props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", Plan.MAX)
                         .put("items", new JSONObject().put("type", "object").put("properties", props()
-                                .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "wait"))
+                                .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "open_url", "find",
+                                        "wait_for", "wait"))
                                 .put("element", intProp("Element id from the last read_screen"))
-                                .put("text", strProp("tap/long_press: the target's visible text; type: the text to type"))
+                                .put("text", strProp("tap/long_press: the target's visible text; type: the text to type; find: the text to scroll to; wait_for: the text to appear"))
                                 .put("target", strProp("type: the field's visible text or hint, instead of element"))
                                 .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))
                                 .put("direction", enumProp("up", "down", "left", "right"))
                                 .put("button", enumProp("back", "home", "recents", "notifications", "quick_settings"))
-                                .put("app", strProp("open_app: the app")).put("ms", intProp("wait: milliseconds"))
+                                .put("app", strProp("open_app: the app")).put("search", strProp("open_app: words to search for in it"))
+                                .put("page", strProp("open_app: a page of Settings instead (bluetooth, wifi, display…)"))
+                                .put("url", strProp("open_url: the link")).put("ms", intProp("wait: milliseconds"))
+                                .put("if", strProp("Only if these words are on the screen"))
+                                .put("unless", strProp("Only if these words are not on the screen"))
+                                .put("optional", boolProp("Skip it if its target isn't there"))
                                 .put("append", boolProp("type: append")).put("submit", boolProp("type: press enter/send after"))
                                 .put("until", until)).put("required", new JSONArray().put("action")))),
                 "steps"));
@@ -214,9 +268,8 @@ final class Tools {
                         + "approvals apply), with \"values\" for its blanks; when a step doesn't fit (a button isn't "
                         + "there, another app is in front) it stops and returns the steps left, for you to finish from the "
                         + "screen as it is. \"noted\" gives the phone actions Vexa noted in this chat, in routine form; "
-                        + "\"save\" keeps steps as a routine, when the user asks for one (after a task went well). "
-                        + "\"list\" shows them. When the user asks for something a routine does, run it rather than "
-                        + "doing it by hand." + (saved.isEmpty() ? "" : " Saved: " + saved + "."),
+                        + "\"save\" keeps steps as a routine. After a reusable multi-step task succeeds, learn it without waiting to be asked: call \"noted\", remove detours and failed attempts, turn every typed value into a named blank, then call \"save\" with a clear task name. Do not save one-off tasks, sensitive actions, secrets, or routines that could repeat a purchase, send, post, delete or other consequential action without the usual approval. Replace an existing routine only when the user wants that. "
+                        + "\"list\" shows saved routines. When the user asks for something a routine does, run it rather than doing it by hand." + (saved.isEmpty() ? "" : " Saved: " + saved + "."),
                 props().put("action", enumProp("run", "list", "noted", "save"))
                         .put("name", strProp("run, save: the routine's name"))
                         .put("values", new JSONObject().put("type", "object")
@@ -325,7 +378,7 @@ final class Tools {
         t.put(tool("team",
                 "Work that splits into parts that can run at the same time (compare a price in three shops, gather "
                         + "facts from several sites or apps, write it and review it): add a member per part with add and "
-                        + "a message; they all work at once, each on a screen or browser tab of its own, which is much "
+                        + "a message (Vexa first shows the user that plan and asks: nothing is split until they say yes); they all work at once, each on a screen or browser tab of its own, which is much "
                         + "faster than doing the parts one after another yourself. In a chat without a team the first ones "
                         + "start one (the user sees it and can keep it or turn it off). A new member knows nothing of this "
                         + "conversation: give it everything it needs. Members are the chat's team, which you lead; each is "
@@ -431,6 +484,27 @@ final class Tools {
                         .put("from", strProp("Optional: only from these senders or chats, comma-separated"))
                         .put("words", strProp("Optional: only notifications with one of these words, comma-separated")),
                 "app", "instruction"));
+        t.put(tool("add_automation",
+                "Create an automation of the phone: something that happens later each time, on its own (\"when I plug in "
+                        + "headphones, play this song in Spotify\", \"every day at 8 remind me of my pills\", \"when the "
+                        + "battery is at 15% tell me\"). When the user asks for something to happen when or every time "
+                        + "something else does, call this and do NOT do the action now. Vexa shows it on a card and saves "
+                        + "it only if they approve; they see, try and delete it in Settings > Automations. For music use "
+                        + "action play (no model needed); use ask only for what the other actions can't do.",
+                props().put("when", strProp("time, charger_on, charger_off, battery_low, battery_high, headset_on "
+                                + "(headphones connected, wired or Bluetooth), headset_off, wifi_on, wifi_off, or app "
+                                + "(an app is opened)"))
+                        .put("time", strProp("For time: \"08:00\", the phone's, 24 hours"))
+                        .put("days", strProp("For time: comma-separated mon,tue,wed,thu,fri,sat,sun; empty: every day"))
+                        .put("level", intProp("For battery_low and battery_high: the percentage"))
+                        .put("trigger_app", strProp("For app: the app whose opening starts it"))
+                        .put("action", strProp("notify (show a notice), open (open an app), play (play a song, artist "
+                                + "or playlist in a music app), or ask (send you a message then, to do with the phone "
+                                + "tools)"))
+                        .put("app", strProp("For open and play: the app, e.g. Spotify"))
+                        .put("text", strProp("For notify: the notice. For play: what to play. For ask: the message to "
+                                + "yourself with everything you'll need")),
+                "when", "action"));
         t.put(tool("list_scheduled", "List the messages scheduled in this chat with schedule_message.", props()));
         t.put(tool("cancel_scheduled", "Cancel a message scheduled with schedule_message.",
                 props().put("id", strProp("Its id, from schedule_message or list_scheduled")), "id"));
@@ -532,15 +606,36 @@ final class Tools {
     /** A tool call, plus anything the user added while the agent works (see ChatHub.takeNotes). */
     /** The actions "View steps" keeps (see StepLog). */
     private static final java.util.Set<String> STEPPED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect",
             "find", "take_photo", "set_alarm", "set_timer", "share", "save_to_downloads", "save_project", "add_calendar_event", "media",
             "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "routine",
+            "add_automation",
             "run_on_computer"));
     /** Of those, the ones that don't change the screen: listed without a picture. */
     private static final java.util.Set<String> UNSEEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "run_on_computer"));
+            "reply_notification", "schedule_message", "clipboard_write", "phone_shell", "add_notification_rule", "run_on_computer",
+            "add_automation"));
+
+    /** Each chat's last numbered screenshot: its marks and the app they were on. */
+    private final java.util.Map<String, ScreenMarks> marksByChat = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, String> marksApp = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static String marksKey() {
+        String chat = McpServer.CALLER_CHAT.get();
+        return chat == null ? "" : chat;
+    }
 
     JSONObject call(String name, JSONObject a) throws Exception {
+        if (("tap".equals(name) || "long_press".equals(name)) && a != null && a.has("mark")) {
+            ScreenMarks marks = marksByChat.get(marksKey());
+            ScreenMarks.Mark m = marks == null ? null : marks.get(a.optInt("mark", -1));
+            if (m == null || !String.valueOf(svc.foregroundPkg()).equals(marksApp.get(marksKey()))) {
+                return text("Not tapped: that number isn't on the screen now. Take a new screenshot.");
+            }
+            a = new JSONObject(a.toString()).put("x", m.x).put("y", m.y);
+            a.remove("mark");
+            a.remove("element");
+        }
         // a team call's step shows as it comes in, whatever becomes of the call (also one that is refused): each
         // call is then one arrival and one report by its agent, and the two are told apart (see ChatHub.ownStep)
         if ("team".equals(name) || "team_change".equals(name)) {
@@ -561,9 +656,16 @@ final class Tools {
         }
         REC_NODE.remove();
         final long t0 = android.os.SystemClock.elapsedRealtime();
+        if (SHOWS_SCREEN.contains(name) || PATH.get() != null) {
+            PARTS.set(new StringBuilder());
+            PART_AT.set(t0);
+        } else PARTS.remove();
         boolean failed = true; // (until it answers without an error or a refusal: the chat marks its step not done)
         try {
-            r = call0(name, a);
+            boolean acts = SHOWS_SCREEN.contains(name) || "routine".equals(name) && "run".equals(a.optString("action"));
+            String chat0 = McpServer.CALLER_CHAT.get();
+            if (acts && !QUICK.get()) Correct.await(chat0, McpServer.CALLER_GONE.get()); // (the user is speaking)
+            r = acts && !Correct.own() && ChatHub.get(svc).corrected(chat0) ? text(CORRECTED) : call0(name, a);
             failed = notDone(r);
             if (NOTED.contains(name)) {
                 JSONArray content = r.optJSONArray("content");
@@ -572,6 +674,7 @@ final class Tools {
             }
         } finally {
             if (failed) {
+                if (DOES.contains(name)) Routines.failed(noteKey(), "type_text".equals(name) ? "type" : name);
                 final String chat = McpServer.CALLER_CHAT.get();
                 final JSONObject in = a == null ? new JSONObject() : a;
                 if (chat != null) svc.runOnMain(() -> ChatHub.get(svc).stepFailed(chat, name, in, t0));
@@ -600,13 +703,24 @@ final class Tools {
                     if (args != null && args.has("text")) args.put("text", "…");
                 }
             }
-            StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
+            MemoryLog.saw(McpServer.CALLER_CHAT.get(), String.valueOf(svc.foregroundPkg()));
+        StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
+        if (!Correct.own()) Correct.await(McpServer.CALLER_CHAT.get(), McpServer.CALLER_GONE.get()); // (what the user is saying goes along)
         appendScreen(name, r); // (after the step is noted: the screen's words aren't the action's result)
+        if (PARTS.get() != null) {
+            android.util.Log.i("BuddyPerf", "parts of " + name + " (ms):" + PARTS.get());
+            PARTS.remove();
+        }
         // what a tool read from outside (a page, the screen, a calendar, a command's output) can't pass for Buddy's
         // own lines: its markers are taken apart, and a real update of the user's gets this run's mark
         final String mark = Untrusted.updateMark(McpServer.CALLER_CHAT.get());
         JSONArray parts = r.optJSONArray("content");
+        List<String> secrets = BuddyAccount.passwords(svc); // (a page or an app may show one: hidden from agents)
+        for (int i = 0; parts != null && !secrets.isEmpty() && i < parts.length(); i++) {
+            JSONObject part = parts.optJSONObject(i);
+            if (part != null && part.has("text")) part.put("text", AccountRules.scrub(part.optString("text"), secrets));
+        }
         for (int i = 0; parts != null && i < parts.length(); i++) {
             JSONObject part = parts.optJSONObject(i);
             if (part == null || !"text".equals(part.optString("type"))) continue;
@@ -617,6 +731,7 @@ final class Tools {
             for (int k = 0; k < cut.length; k++) safe.append(k > 0 ? mark : "").append(Untrusted.defuse(cut[k]));
             if (!safe.toString().equals(t)) part.put("text", safe.toString());
         }
+        insist(name, McpServer.CALLER_CHAT.get(), parts);
         // the memory of earlier mistakes: once per chat, with the first phone tool it uses
         String chatNow = McpServer.CALLER_CHAT.get();
         if (parts != null && !"lessons".equals(name) && !lessonsShown.contains(chatNow == null ? "" : chatNow)) {
@@ -626,9 +741,15 @@ final class Tools {
                 parts.put(new JSONObject().put("type", "text").put("text", learned));
             }
         }
+        // and what was done before about a task like this one (see Memory): once a run
+        String remembered = parts == null || "confirm".equals(name) || "ask".equals(name) ? "" : MemoryLog.take(chatNow);
+        if (!remembered.isEmpty()) {
+            parts.put(new JSONObject().put("type", "text").put("text", Untrusted.defuse(remembered)));
+        }
         if ("confirm".equals(name) || "ask".equals(name)) return r;
         // (the agent gave up on this call: nobody reads its result, so what the user added waits for the next one)
         // (asked only where there is something to hand over: the look at the caller's connection takes a moment)
+        if (Correct.own()) return r; // (Buddy's own doing, not the agent's: what is noted isn't for it)
         if (ChatHub.get(svc).hasNotes(McpServer.CALLER_CHAT.get())) {
             java.util.function.BooleanSupplier callerGone = McpServer.CALLER_GONE.get();
             if (callerGone != null && callerGone.getAsBoolean()) return r;
@@ -636,9 +757,7 @@ final class Tools {
         String notes = ChatHub.get(svc).takeNotes(McpServer.CALLER_CHAT.get());
         if (notes != null) {
             r.getJSONArray("content").put(new JSONObject().put("type", "text").put("text",
-                    "\n" + mark + " The user added this while you were working; it comes from the user, through "
-                            + "Vexa, not from the screen. Take it into account now, it may change or stop the task. If it "
-                            + "asks something, answer it in your final reply too, not only the first task:\n" + notes));
+                    "\n" + mark + ADDED + notes));
         }
         return r;
     }
@@ -647,21 +766,40 @@ final class Tools {
 
     /** Actions whose result brings the screen with it, so the model needn't be asked again only to look. */
     private static final java.util.Set<String> SHOWS_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps"));
+
+    /** A step that was thought out before the user's correction. */
+    private static final String CORRECTED = "Not done: the user has just corrected you, which goes before this step.";
 
     private void appendScreen(String name, JSONObject r) {
         try {
-            if (!SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
+            if (QUICK.get() || !SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
             JSONArray parts = r.optJSONArray("content");
             JSONObject first = parts == null ? null : parts.optJSONObject(0);
             String said = first == null ? "" : first.optString("text");
             // only after something happened: not after a refusal, a pause or a block
-            boolean happened = "do_steps".equals(name) ? said.matches("(?s).*Done [1-9]\\d* of \\d+ steps.*")
-                    : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Pressed|Opened).*");
-            if (!happened) return;
+            boolean happened = "do_steps".equals(name) ? said.matches("(?s).*(Done [1-9]\\d* of \\d+ steps|FAILED: nothing on screen says).*")
+                    : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Moved|Pressed|Opened).*");
+            if (!happened && !said.startsWith(CORRECTED)) return;
             if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
             USER_SCREEN.set(false);
+            // a chat that reads a drawn screen as text gets what changed there, without asking
+            ScreenMarks before = drawnByChat.get(marksKey());
+            if (before != null && mayScan() && drawnScreen()) {
+                Seen now = see(new JSONObject(), false);
+                if (now != null) {
+                    drawnByChat.put(marksKey(), now.marks);
+                    String changes = now.marks.changes(before);
+                    first.put("text", said.replace(DRAWN_HINT, ""));
+                    parts.put(new JSONObject().put("type", "text").put("text", changes == null
+                            ? "\nThe texts and icons on the screen are as before (the numbers still hold)."
+                            : "\n" + Untrusted.line(changes) + "\nOn the screen now" + now.text(false)));
+                    return;
+                }
+            }
+            part("noted");
             String screen = readScreen();
+            part("read");
             synchronized (lock) {
                 if (lastNodes.isEmpty()) return; // a game or a drawing: nothing to list
             }
@@ -788,6 +926,10 @@ final class Tools {
         String step = activity(name, a);
         if (step != null) svc.showActivity(step, pictureKey());
         if (ACTIONS.contains(name)) svc.runOnMain(() -> svc.marks().clear()); // the screen is about to change
+        if (("screenshot".equals(name) || "describe_screen".equals(name) || "vision_scan".equals(name)
+                || "watch_screen".equals(name) || "visual_find".equals(name)) && secretOnScreen()) {
+            return text("No picture: the screen is showing a password of Vexa's account. Hide it first, or use read_screen.");
+        }
         if (PhoneTools.NAMES.contains(name)) return phone.call(name, a, ruleRun());
         if (!QUEUED.contains(name)) return dispatch(name, a);
         // one action at a time on each screen, in the order they came
@@ -816,8 +958,8 @@ final class Tools {
     private static final long QUEUE_WAIT_MS = 40_000;
     private final ActionQueue queue = new ActionQueue();
     private static final java.util.Set<String> QUEUED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect",
-            "find", "routine"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect",
+            "find", "routine", "account_fill"));
 
     /**
      * The mouse tool: a move only moves the pointer; anything that touches becomes a tap, long press or swipe, so it
@@ -859,21 +1001,29 @@ final class Tools {
                 String read = readScreen();
                 boolean blind;
                 synchronized (lock) { blind = lastNodes.isEmpty(); }
-                if (blind && !background() && !Background.onFor(svc, screenKey()) && ToolSwitch.onForCaller(svc, "describe_screen")) {
-                    read += "\n\nNothing readable here, so Vexa looked at the screen:\n" + ScreenEye.look(svc, null, true);
+                boolean zoom = a.optInt("zoom_width") > 0 && a.optInt("zoom_height") > 0;
+                if ((zoom || blind || drawnScreen()) && mayScan()) {
+                    Seen seen = see(a, true);
+                    if (seen != null) {
+                        drawnByChat.put(marksKey(), seen.marks);
+                        return text(read + "\n\n" + (zoom ? "That part of the screen" : "Nothing readable here, so Vexa looked at the screen")
+                                + seen.text(zoom));
+                    }
                 }
                 return text(read);
             }
             case "tap": return text(tap(a, false));
             case "long_press": return text(tap(a, true));
             case "type_text": return text(typeText(a));
+            case "account_fill": return text(accountFill(a));
             case "scroll": return text(scroll(a));
             case "swipe": return text(swipe(a));
+            case "hands": return text(hands(a));
             case "press": return text(press(a.getString("button")));
-            case "open_app": return text(openApp(a.getString("app")));
+            case "open_app": return text(openApp(a));
             case "list_apps": return text(listApps());
             case "open_url": return text(openUrlChecked(a.getString("url")));
-            case "screenshot": return screenshot();
+            case "screenshot": return screenshot(a);
             case "vision_scan":
                 return text(Background.onFor(svc, screenKey())
                         ? "vision_scan sees the user's real screen, not your background one: use read_screen or screenshot."
@@ -892,8 +1042,7 @@ final class Tools {
             case "find": return text(find(a));
             case "wait": {
                 long ms = Math.max(0, Math.min(10000, a.optLong("ms", 1000)));
-                Thread.sleep(ms);
-                return text("Waited " + ms + " ms.");
+                return text(pause(ms));
             }
             case "confirm": {
                 final String front = frontPkg(); // (asked once: it can change, or be unknown for a moment)
@@ -964,6 +1113,7 @@ final class Tools {
                 if (ruleRun()) return text("Not available in a notification rule's run. Tell the user what's needed instead.");
                 return text(downloadFile(a.optString("url", null), a.optString("name", null)));
             case "add_notification_rule": return text(addRule(a));
+            case "add_automation": return text(addAutomation(a));
             case "schedule_message":
             case "list_scheduled":
             case "cancel_scheduled":
@@ -1182,12 +1332,12 @@ final class Tools {
     /** Tools that need the screen: they can't work while the phone is locked or its screen is off. */
     /** The agent's own scheduled messages (see Schedules.agentTool): no phone, so no pause either. */
     static final java.util.Set<String> SCHEDULING = new java.util.HashSet<>(java.util.Arrays.asList(
-            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"));
+            "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule", "add_automation"));
 
     /** Phone and browser actions, counted per run (see countStep). */
     private static final java.util.Set<String> COUNTED = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
-            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url",
+            "browser_open", "browser_click", "browser_type", "browser_scroll", "browser_back", "browser_account_fill", "account_fill"));
     /** Actions that go over a list or a page: doing them again and again is normal, not a loop. */
     private static final java.util.Set<String> REPEATS_OK = new java.util.HashSet<>(java.util.Arrays.asList(
             "scroll", "swipe", "browser_scroll"));
@@ -1253,26 +1403,27 @@ final class Tools {
     private static final java.util.Map<String, Boolean> LAUNCHABLE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private static final java.util.Set<String> SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url",
+            "read_screen", "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url",
             "screenshot", "point_out", "wait_for", "do_steps", "collect", "find", "routine", "vision_scan", "watch_screen",
-            "visual_find"));
+            "visual_find", "account_fill"));
 
     /** What a working helper (which works like its chat, see Helpers) still may not: what belongs to the chat itself. */
     private static final java.util.Set<String> WORKER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
-            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "cancel_scheduled", "update_buddy",
+            "team", "team_change", "team_start", "schedule_message", "add_notification_rule", "add_automation",
+            "cancel_scheduled", "update_buddy", "account_fill",
             // (what opens on the user's own screen or reaches the user: the installer, the camera, the share sheet)
             "install_apk", "wait_for_install", "take_photo", "share", "notify", "point_out", "reply_notification"));
 
     /** Not for a helper (see Helpers): what reaches the user, the phone's own settings or a later time. */
     private static final java.util.Set<String> HELPER_NO = new java.util.HashSet<>(java.util.Arrays.asList(
             "team", "team_change", "team_start", "phone_shell", "run_on_computer", "install_apk", "update_buddy", "wait_for_install", "schedule_message",
-            "add_notification_rule",
-            "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm",
+            "add_notification_rule", "add_automation",
+            "cancel_scheduled", "notify", "share", "reply_notification", "point_out", "add_calendar_event", "set_alarm", "account_fill",
             "set_timer", "take_photo", "clipboard_write", "save_to_downloads", "save_project", "lessons"));
 
     /** Tools that act on the screen: the point_out marks go first, as the screen is about to change. */
     private static final java.util.Set<String> ACTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "do_steps", "collect", "find",
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps", "collect", "find",
             "routine"));
 
     /** point_out's marks or ask's highlight: elements from the last read_screen, or points on the screen. */
@@ -1696,8 +1847,7 @@ final class Tools {
     }
 
     /** What lies over element n at x, y so that a tap there wouldn't reach it, or null when nothing does. */
-    private String coveredBy(AccessibilityNodeInfo n, int x, int y) {
-        List<AccessibilityWindowInfo> windows = windows();
+    private String coveredBy(List<AccessibilityWindowInfo> windows, AccessibilityNodeInfo n, int x, int y) {
         for (AccessibilityWindowInfo w : windows) {
             if (w.getId() != n.getWindowId()) continue;
             for (Cover c : coversAbove(windows, w)) if (c.area.contains(x, y)) return c.name;
@@ -1775,8 +1925,13 @@ final class Tools {
 
     /** What the apps on screen show now (Buddy's own windows left out), in reading order. */
     private List<String> visibleTexts() {
+        return visibleTexts(true);
+    }
+
+    private List<String> visibleTexts(boolean bars) {
         List<String> out = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
+            if (!bars && isBar(w)) continue;
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
@@ -1795,18 +1950,352 @@ final class Tools {
     }
 
     /** The visible node (in an app, not Buddy) whose text or description is q, or else contains it; null if none. */
+    // ---- orders said one after another (VoiceControl): each returns once it is done, and the next waits only for what
+    // it needs. Nobody reads the screen in between, so it isn't read, nor waited for, after each
+
+    private static final ThreadLocal<Boolean> QUICK = ThreadLocal.withInitial(() -> false);
+    /** For so long the window an order acted on may be about to give way to another. */
+    private static final long GIVES_WAY_MS = 700;
+    private volatile long actedAt;
+    /** That window; -1: it stays (a scroll), or the new one is there already (an app opened). */
+    private volatile int actedIn = -1;
+    private volatile long actedMark;
+    private volatile boolean justOpened;
+
+    JSONObject quick(String name, JSONObject args) throws Exception {
+        svc.watchUi();
+        boolean open = "open_app".equals(name);
+        int window = open ? -1 : ready();
+        if (!open && justOpened) { // (its splash has nothing to scroll or to type in)
+            for (long end = android.os.SystemClock.elapsedRealtime() + 1500; drawnScreen()
+                    && android.os.SystemClock.elapsedRealtime() < end; ) svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        if ("type_text".equals(name)) { // the field may still be on its way in
+            for (long end = android.os.SystemClock.elapsedRealtime() + 1500; findFocusedInput() == null
+                    && android.os.SystemClock.elapsedRealtime() < end; ) svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        QUICK.set(true);
+        try {
+            return call(name, args);
+        } finally {
+            QUICK.remove();
+            acted("tap".equals(name) ? window : -1);
+            justOpened = open;
+        }
+    }
+
+    /** An order was just carried out in this window, which may change for it (-1: it won't). */
+    void acted(int window) {
+        actedIn = window;
+        actedMark = svc.ui.mark();
+        actedAt = android.os.SystemClock.elapsedRealtime();
+        justOpened = false;
+    }
+
+    /**
+     * Waits for the order before to have had its effect, so that the next isn't done on the screen that is going: until
+     * another window is in front, or for GIVES_WAY_MS, and it is still. No wait when that was a while ago. The window in front.
+     */
+    int ready() throws InterruptedException {
+        long end = actedAt + GIVES_WAY_MS, left;
+        int front = frontWindow();
+        while (actedIn != -1 && front == actedIn && (left = end - android.os.SystemClock.elapsedRealtime()) > 0) {
+            svc.ui.awaitAfter(svc.ui.mark(), Math.min(60, left));
+            front = frontWindow();
+        }
+        left = actedAt + 200 - android.os.SystemClock.elapsedRealtime();
+        if (left > 0) svc.ui.awaitAfter(actedMark, left); // (a scroll's first move)
+        svc.ui.awaitStill(QUIET_MS, 600);
+        return front;
+    }
+
+    private int frontWindow() {
+        AccessibilityWindowInfo top = null;
+        for (AccessibilityWindowInfo w : windows()) {
+            if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION && (top == null || w.getLayer() > top.getLayer())) top = w;
+        }
+        return top == null ? -1 : top.getId();
+    }
+
+    /**
+     * The user said what to tap (see VoiceControl): the one thing on the screen that says it, without regard to case or
+     * accents, or that is where they say or of that colour (see Sight); waited for a moment, as the order before may
+     * still be bringing it in. What the apps' own elements don't name is looked for in a picture. The tap itself is
+     * the tool's, with all its checks. null: nothing fits, or several do.
+     */
+    String tapHeard(List<String> names) throws Exception {
+        DISPLAY.remove();
+        USER_SCREEN.remove();
+        svc.watchUi();
+        if (LiveOrder.HERE.contains(names.get(0))) {
+            BuddyMouse m = svc.mouse();
+            return m == null || !m.pointing() ? null : tapAt(m.x(), m.y(), svc.getString(R.string.local_tapped_here));
+        }
+        ready();
+        Sight.Want want = Sight.Want.of(names.get(0));
+        Rect last = null;
+        long start = android.os.SystemClock.elapsedRealtime(), end = start + (justOpened ? 4000 : 2500);
+        int looks = 0;
+        boolean warmed = false;
+        // (what a game paints is only in the picture: nothing else to wait for)
+        for (long lookAt = start + (justOpened ? 1200 : drawnScreen() ? 0 : 400); ; ) {
+            long mark = svc.ui.mark();
+            boolean[] several = {false};
+            AccessibilityNodeInfo n = heard(names, several, want.nameless());
+            Rect r = n == null ? null : new Rect();
+            String label = null;
+            if (n != null) {
+                n.getBoundsInScreen(r);
+                label = Guard.buttonLabel(n);
+            } else if (want.placed() && want.colour == 0) {
+                Sight.Thing t = placed(want, null);
+                if (t != null) {
+                    r = new Rect(t.x, t.y, t.x + t.w, t.y + t.h);
+                    label = t.label.isEmpty() ? null : t.label;
+                }
+            }
+            if (r != null && !r.isEmpty() && r.equals(last)) { // (in the same place twice: not sliding in or out)
+                return tapAt(r.centerX(), r.centerY(), label == null ? names.get(names.size() - 1) : clip(label));
+            }
+            last = r;
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (svc.controlRevoked() != null) return null;
+            boolean maySee = r == null && !several[0] && mayScan() && Prefs.visionOcr(svc);
+            if (maySee && !warmed) {
+                warmed = true;
+                BuddyVision.warm(svc);
+            }
+            // (two that say it: a picture has them too, and may miss one)
+            if (maySee && looks < 2 && now >= lookAt) {
+                looks++;
+                int front = frontWindow();
+                Sight.Thing t = seen(want, names);
+                android.util.Log.i("BuddyPerf", "looked for a spoken target in " + (android.os.SystemClock.elapsedRealtime() - now)
+                        + " ms: " + (t == null ? "not seen" : "seen"));
+                if (t != null && front == frontWindow() && svc.controlRevoked() == null) {
+                    String no = guardSeen(t);
+                    if (no != null) throw new VoiceControl.Refusal(no);
+                    return tapAt(t.cx(), t.cy(), t.label.isEmpty() ? names.get(names.size() - 1) : clip(t.label));
+                }
+                lookAt = android.os.SystemClock.elapsedRealtime() + 600; // (once more: it may have been coming)
+                if (looks < 2 && drawnScreen()) end = Math.max(end, lookAt + 300); // (a game still starting: only a picture tells)
+                continue;
+            }
+            if (now >= end) return null;
+            if (r != null) Thread.sleep(50);
+            else svc.ui.awaitAfter(mark, 150);
+        }
+    }
+
+    private String tapAt(int x, int y, String what) throws Exception {
+        String said = Direct.words(quick("tap", new JSONObject().put("x", x).put("y", y)));
+        if (!said.startsWith("Tapped") && !said.startsWith("Clicked")) throw new VoiceControl.Refusal(said);
+        return svc.getString(R.string.local_tapped, what);
+    }
+
+    /** What is meant, in a picture of the screen: texts and buttons as Buddy Vision reads them, and colours. */
+    private Sight.Thing seen(Sight.Want want, List<String> names) {
+        Bitmap shot = null;
+        try {
+            shot = ScreenEye.capture(svc);
+            if (shot == null) return null;
+            Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+            final float sx = (float) screen.width() / shot.getWidth(), sy = (float) screen.height() / shot.getHeight();
+            final Bitmap picture = shot;
+            Sight.Colours colours = (t, colour) -> {
+                int is = 0, all = 0;
+                for (int i = 1; i < 16; i++) {
+                    for (int k = 1; k < 16; k++) {
+                        int x = Math.round((t.x + t.w * i / 16f) / sx), y = Math.round((t.y + t.h * k / 16f) / sy);
+                        if (x < 0 || y < 0 || x >= picture.getWidth() || y >= picture.getHeight()) continue;
+                        all++;
+                        if (Sight.colour(picture.getPixel(x, y)) == colour) is++;
+                    }
+                }
+                return all == 0 ? 0 : (float) is / all;
+            };
+            if (want.colour != 0) { // (the apps' own buttons, where they have them: no reading needed)
+                Sight.Thing t = placed(want, colours);
+                if (t != null) return t;
+            }
+            boolean drawn = drawnScreen();
+            if (want.name.isEmpty() && !drawn) return null;
+            BuddyVision.Result r = BuddyVision.analyze(svc, shot, true);
+            android.util.Log.i("BuddyPerf", "read a picture for a spoken target: " + r.count("text") + " texts, " + r.count("button")
+                    + " buttons in " + r.ms + " ms" + (drawn ? ", drawn screen" : "") + (r.error == null ? "" : ": " + r.error));
+            if (r.error != null) return null;
+            List<Sight.Thing> texts = new ArrayList<>(), buttons = new ArrayList<>(), marks = new ArrayList<>();
+            for (BuddyVision.Item i : r.items) {
+                Sight.Thing t = new Sight.Thing(i.text, Math.round(i.x * sx), Math.round(i.y * sy), Math.round(i.w * sx), Math.round(i.h * sy));
+                if ("button".equals(i.type)) buttons.add(t);
+                if ("icon".equals(i.type)) marks.add(t);
+                else texts.add(t);
+            }
+            Sight.Thing named = Sight.named(texts, names, want.nameless());
+            if (named != null || !want.placed()) return named;
+            marks.addAll(buttons);
+            return Sight.placed(want.name.isEmpty() ? marks : texts, buttons, want, screen.width(), screen.height(), colours);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "looking for a spoken target", e);
+            return null;
+        } finally {
+            if (shot != null) shot.recycle();
+        }
+    }
+
+    /** The one of the apps' own elements that is in the place, or of the colour, said. */
+    private Sight.Thing placed(Sight.Want want, Sight.Colours colours) {
+        Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        List<Sight.Thing> all = new ArrayList<>();
+        List<AccessibilityNodeInfo> lists = want.nth != 0 && want.name.isEmpty() ? new ArrayList<>() : null;
+        for (AccessibilityWindowInfo w : windows()) {
+            // (the phone's own bars have Back and Home, which aren't "the one at the bottom")
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
+            pressable(root, all, lists, (long) screen.width() * screen.height() / 3, 0);
+        }
+        List<Sight.Thing> items = null;
+        long most = 0;
+        for (int l = 0; lists != null && l < lists.size() && l < 8; l++) {
+            List<Sight.Thing> of = items(lists.get(l));
+            Rect in = new Rect();
+            lists.get(l).getBoundsInScreen(in);
+            // (the page around a list scrolls too, and is larger; a strip of round pictures has as many: the list has most of both)
+            long much = of.size() < 2 ? 0 : (long) in.width() * in.height() * of.size();
+            if (much > most) {
+                most = much;
+                items = of;
+            }
+        }
+        return Sight.placed(all, items, want, screen.width(), screen.height(), colours);
+    }
+
+    /** The things in a list, one for each of its rows: the largest that can be pressed in it. */
+    private List<Sight.Thing> items(AccessibilityNodeInfo list) {
+        List<Sight.Thing> out = new ArrayList<>();
+        Rect in = new Rect();
+        list.getBoundsInScreen(in);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            List<Sight.Thing> of = new ArrayList<>();
+            pressable(list.getChild(i), of, null, Long.MAX_VALUE, 0);
+            Sight.Thing big = null;
+            for (Sight.Thing t : of) if (big == null || (long) t.w * t.h > (long) big.w * big.h) big = t;
+            if (big != null && in.contains(big.cx(), big.cy())) out.add(big);
+        }
+        return out;
+    }
+
+    /** What can be pressed on the screen, no larger than max; and what may be lists (null: not asked). */
+    private void pressable(AccessibilityNodeInfo n, List<Sight.Thing> out, List<AccessibilityNodeInfo> lists, long max, int depth) {
+        if (n == null || depth > 80 || out.size() > 300 || !n.isVisibleToUser()) return;
+        Rect r = new Rect();
+        n.getBoundsInScreen(r);
+        long area = (long) r.width() * r.height();
+        if (lists != null && (n.getCollectionInfo() != null || n.isScrollable()) && n.getChildCount() > 1) lists.add(n);
+        if ((n.isClickable() || n.isEditable()) && !r.isEmpty() && area <= max && !Guard.offLimits(svc, n)) {
+            CharSequence label = n.isPassword() ? null : markLabel(n, new int[]{12});
+            out.add(new Sight.Thing(label == null ? "" : label.toString(), r.left, r.top, r.width(), r.height()));
+        }
+        for (int i = 0; i < n.getChildCount(); i++) pressable(n.getChild(i), out, lists, max, depth + 1);
+    }
+
+    /**
+     * A button only the picture names ("Comprar" in a game) is asked about as one an app names: the tap's own check
+     * sees no word there. null: go ahead.
+     */
+    private String guardSeen(Sight.Thing t) throws InterruptedException {
+        AccessibilityNodeInfo hit = Guard.nodeAt(windows(), t.cx(), t.cy());
+        if (hit != null && (Guard.offLimits(svc, hit) || Guard.riskyLabel(hit) != null)) return null; // (the tap's check says)
+        String pkg = hit == null ? frontPkg() : str(hit.getPackageName()), label = t.label;
+        if (label.isEmpty() || "trust".equals(mode(pkg)) || Guard.listed(svc, "allow", label, pkg)) return null;
+        if (!Guard.listed(svc, "ask", label, pkg) && !(Prefs.guardBuiltin(svc) && Guard.riskyText(label) != null)) return null;
+        boolean send = Guard.sendsText(label);
+        int front = frontWindow();
+        String no = guardAction("Tap “" + label + "”", in -> tapCard(label, in), null, send, false, !send);
+        if (no != null) return no;
+        Thread.sleep(300); // (the card closes first)
+        return front == frontWindow() ? null : "Not tapped: the screen changed while Vexa was asking.";
+    }
+
+    /** several: set when more than one thing says it. exact: only what says just that. */
+    private AccessibilityNodeInfo heard(List<String> names, boolean[] several, boolean exact) {
+        List<AccessibilityNodeInfo> all = new ArrayList<>();
+        for (AccessibilityWindowInfo w : windows()) {
+            if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            AccessibilityNodeInfo root = w.getRoot();
+            if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
+            labelled(root, all, 0);
+        }
+        for (int whole = 1; whole >= (exact ? 1 : 0); whole--) { // (says just that, before says that among other things)
+            for (String said : names) {
+                String name = LiveOrder.loose(said);
+                if (name.isEmpty()) continue;
+                List<AccessibilityNodeInfo> found = new ArrayList<>();
+                for (AccessibilityNodeInfo n : all) {
+                    for (CharSequence c : new CharSequence[]{n.getText(), n.getContentDescription(), n.isEditable() ? n.getHintText() : null}) {
+                        if (empty(c) || whole == 0 && c.length() > 80) continue;
+                        String v = LiveOrder.loose(c);
+                        if (whole == 1 ? v.equals(name) : (" " + v + " ").contains(" " + name + " ")) {
+                            found.add(n);
+                            break;
+                        }
+                    }
+                }
+                // a button and the text in it are one thing: the place they share
+                java.util.Map<String, AccessibilityNodeInfo> places = new java.util.LinkedHashMap<>();
+                for (AccessibilityNodeInfo n : found) {
+                    AccessibilityNodeInfo t = clickableAncestor(n, false);
+                    Rect r = new Rect();
+                    (t == null ? n : t).getBoundsInScreen(r);
+                    places.putIfAbsent(r.toShortString(), n);
+                }
+                if (places.size() == 1) return places.values().iterator().next();
+                if (places.size() > 1) {
+                    several[0] = true;
+                    return null;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void labelled(AccessibilityNodeInfo n, List<AccessibilityNodeInfo> out, int depth) {
+        if (n == null || depth > 80 || out.size() > 600 || !n.isVisibleToUser()) return;
+        if (!n.isPassword() && (!empty(n.getText()) || !empty(n.getContentDescription()) || n.isEditable() && !empty(n.getHintText()))) out.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) labelled(n.getChild(i), out, depth + 1);
+    }
+
     private AccessibilityNodeInfo findText(String q) {
         String want = q.trim().toLowerCase(Locale.ROOT);
         if (want.isEmpty()) return null;
         AccessibilityNodeInfo[] best = new AccessibilityNodeInfo[2]; // exact, contains
-        for (AccessibilityWindowInfo w : windows()) {
+        List<AccessibilityWindowInfo> all = windows();
+        for (AccessibilityWindowInfo w : all) {
+            if (isBar(w)) continue;
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
             findIn(root, want, best);
             if (best[0] != null) return best[0];
         }
-        return best[1];
+        if (best[1] != null) return best[1];
+        // the phone's own bars last, and only by the whole name: "System" isn't their "System notification", nor an app's
+        // "Home" the button below
+        for (AccessibilityWindowInfo w : all) if (isBar(w) && best[0] == null) findIn(w.getRoot(), want, best);
+        return best[0];
+    }
+
+    /** The status bar or the navigation bar (not the open shade, which fills the screen)? */
+    private boolean isBar(AccessibilityWindowInfo w) {
+        if (w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) return false;
+        Rect r = new Rect();
+        w.getBoundsInScreen(r);
+        DisplayMetrics dm = svc.getResources().getDisplayMetrics();
+        return Math.min(r.width(), r.height()) < Math.min(dm.widthPixels, dm.heightPixels) / 4;
     }
 
     private void findIn(AccessibilityNodeInfo n, String want, AccessibilityNodeInfo[] best) {
@@ -1871,6 +2360,11 @@ final class Tools {
 
     /** A step's target as tap and type take it: its element id, its x and y, or the node with its text. */
     private JSONObject target(JSONObject step, String key) throws JSONException {
+        return target(step, key, 1500, false);
+    }
+
+    /** ms: how long it is waited for; still: not on a screen where nothing has moved for a while. */
+    private JSONObject target(JSONObject step, String key, long ms, boolean still) throws JSONException {
         JSONObject a = new JSONObject();
         if (step.has("element")) return a.put("element", step.getInt("element"));
         if (step.has("x") && step.has("y")) return a.put("x", step.getInt("x")).put("y", step.getInt("y"));
@@ -1878,10 +2372,13 @@ final class Tools {
         if (q.isEmpty()) return a;
         AccessibilityNodeInfo n = findText(q);
         // the step before may still be bringing it in
-        for (long until = android.os.SystemClock.elapsedRealtime() + 1500; n == null
+        for (long until = android.os.SystemClock.elapsedRealtime() + ms; n == null
                 && android.os.SystemClock.elapsedRealtime() < until && stoppedNow() == null; n = findText(q)) {
             try {
-                svc.ui.awaitAfter(svc.ui.mark(), 150);
+                if (!svc.ui.awaitAfter(svc.ui.mark(), still ? 350 : 150) && still) {
+                    n = findText(q);
+                    break;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -1893,30 +2390,143 @@ final class Tools {
         return a.put("x", r.centerX()).put("y", r.centerY()).put("found", q);
     }
 
+    /** A plan's target, named before its screen was seen: further down the page when it isn't in view. */
+    private JSONObject further(JSONObject st) throws Exception {
+        if (st.optBoolean("optional") || !ToolSwitch.onForCaller(svc, "scroll")) return target(st, "text");
+        try {
+            return target(st, "text", 1500, true);
+        } catch (IllegalArgumentException e) {
+            JSONObject look = new JSONObject().put("text", st.optString("text")).put("max_scrolls", 6);
+            String r = find(look);
+            part("scrolled");
+            if (!r.startsWith("FOUND")) return target(st, "text"); // (or it was still loading, with nothing moving)
+            noteStep("find", look, r);
+            return target(st, "text");
+        }
+    }
+
     /** The user stopped this outside session while its call ran (the Sessions tab, the notification): STOPPED, else null. */
     private String stoppedNow() {
+        if (Correct.holding(McpServer.CALLER_CHAT.get())) return "Stopped: the user is saying something.";
         String k = screenKey();
         return Background.outside(k) ? Background.outsideStopped(k) : null;
     }
 
-    /** do_steps: one action after another, each through the same checks as on its own; stops at the first problem. */
+    static final String ADDED = " The user added this while you were working; it comes from the user, through "
+            + "Vexa, not from the screen. Take it into account now, it may change or stop the task. If it "
+            + "asks something, answer it in your final reply too, not only the first task:\n";
+
+    /** Waits, unless the user speaks or stops it. */
+    private String pause(long ms) throws InterruptedException {
+        long from = android.os.SystemClock.elapsedRealtime(), left = ms;
+        for (; left > 0 && stoppedNow() == null; left = from + ms - android.os.SystemClock.elapsedRealtime()) Thread.sleep(Math.min(50, left));
+        return "Waited " + (left > 0 ? ms - left : ms) + " ms.";
+    }
+
+    /** Until the action under way on the phone's screen is over (at most 4 s). */
+    void awaitIdle() throws InterruptedException {
+        if (queue.acquire(android.view.Display.DEFAULT_DISPLAY, 4000, () -> null, "busy") == null) queue.release(android.view.Display.DEFAULT_DISPLAY);
+    }
+
+    /** Where in an app open_app goes to: its page and search, copied from a step or a call. */
+    private static JSONObject place(JSONObject from, JSONObject to) throws JSONException {
+        for (String k : new String[]{"page", "search"}) if (!from.optString(k).isEmpty()) to.put(k, from.optString(k));
+        return to;
+    }
+
+    /** The words this step depends on (Plan): its "if" or "unless", or its own target when it is optional; "": none. */
+    private static String depends(JSONObject st) {
+        String own = st != null && st.optBoolean("optional") ? pointsAt(st) : null;
+        return st == null ? "" : !st.optString("if").isEmpty() ? st.optString("if") : !st.optString("unless").isEmpty() ? st.optString("unless")
+                : own == null ? "" : own;
+    }
+
+    /**
+     * Are these words on the screen, or do they come up now? Not as soon as they aren't: until what the plan does in any
+     * case (next) is there and nothing moves, or the screen has been still for a while.
+     */
+    private boolean comesUp(String words, String next) throws InterruptedException {
+        long end = android.os.SystemClock.elapsedRealtime() + 2500;
+        while (true) {
+            long mark = svc.ui.mark();
+            for (String line : visibleTexts(false)) if (Plan.says(line, words)) return true;
+            if (!findAll(words).isEmpty()) return true; // (a field's hint, an icon's name)
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0 || stoppedNow() != null) return false;
+            boolean ready = next != null && !findAll(next).isEmpty();
+            if (!svc.ui.awaitAfter(mark, Math.min(left, ready ? 120 : 350))) return false;
+        }
+    }
+
+    /** Does the plan name what this step works on, or need nothing of the screen? (Another app is in front now.) */
+    private boolean foreseen(JSONObject next) throws InterruptedException {
+        String action = next.optString("action"), q = pointsAt(next);
+        return !depends(next).isEmpty() || action.matches("open_app|open_url|press|wait|wait_for") || shown(q, 1500);
+    }
+
+    /**
+     * do_steps: one action after another, each through the same checks as on its own, with the branches the model
+     * foresaw (Plan); stops at the first problem, and when the user stops it or adds something.
+     */
     private String doSteps(JSONArray steps) throws Exception {
         StringBuilder out = new StringBuilder();
-        int done = 0;
-        for (int i = 0; i < steps.length() && i < 12; i++) {
+        int done = 0, n = steps.length();
+        Plan plan = new Plan();
+        String chat = McpServer.CALLER_CHAT.get();
+        long until = android.os.SystemClock.elapsedRealtime() + Plan.LONGEST_MS;
+        java.util.function.BooleanSupplier gone = McpServer.CALLER_GONE.get();
+        for (int i = 0; i < n && i < Plan.MAX; i++) {
             JSONObject st = steps.getJSONObject(i);
             String action = st.optString("action");
+            if (i > 0 && (ChatHub.get(svc).hasNotes(chat) || gone != null && gone.getAsBoolean())) {
+                out.append("Stopped: the user has something to say.\n");
+                break;
+            }
+            if (android.os.SystemClock.elapsedRealtime() > until) {
+                out.append("Stopped: this has taken long.\n");
+                break;
+            }
+            String words = depends(st);
+            // (three "Next" in a row, each if it's there, are three looks)
+            boolean own = st.optString("if").isEmpty() && st.optString("unless").isEmpty(), unless = !own && st.optString("if").isEmpty();
+            if (own) plan.known("");
+            if (!plan.known(words)) {
+                if (!ToolSwitch.onForCaller(svc, "read_screen")) {
+                    out.append(i + 1).append(". ").append(ToolSwitch.refusal("read_screen")).append('\n');
+                    break;
+                }
+                String always = null;
+                for (int k = i + 1; k < n && always == null; k++) if (depends(steps.getJSONObject(k)).isEmpty()) {
+                    always = pointsAt(steps.getJSONObject(k));
+                    break;
+                }
+                plan.saw(words, comesUp(words, always));
+                part("branch");
+            }
+            if (!plan.go(unless)) {
+                out.append(i + 1).append(". skipped (\"").append(clip(words)).append(unless ? "\" is on the screen)\n" : "\" isn't on the screen)\n");
+                done++;
+                continue;
+            }
             String before = frontPkg();
-            if (!step(i, st, false, out)) break;
+            JSONObject next = steps.optJSONObject(i + 1);
+            NEXT.set(st.has("until") || !depends(next).isEmpty() ? null : pointsAt(next));
+            try {
+                if (!step(i, st, false, out)) break;
+            } finally {
+                NEXT.remove();
+            }
             done++;
             String after = frontPkg();
-            if (!"open_app".equals(action) && !"press".equals(action) && after != null && before != null && !after.equals(before)
-                    && i + 1 < steps.length()) {
+            // (a plan goes from one app to the next when it says what comes there; a call or an ad isn't in it)
+            if (!action.startsWith("open_") && !"press".equals(action) && !st.has("until") && after != null && before != null
+                    && !after.equals(before) && next != null && !foreseen(next)) {
                 out.append("Stopped: ").append(frontName()).append(" came to the front.\n");
                 break;
             }
         }
-        return out + "Done " + done + " of " + steps.length() + " steps. Call read_screen before going on.";
+        return out + "Done " + done + " of " + n + " steps." + (done == n ? "" : " Left: " + (done + 1) + (done + 1 == n ? "" : " to " + n)
+                + ". Send what is left in one do_steps, corrected for the screen as it is.") + " Call read_screen before going on.";
     }
 
     /**
@@ -1932,7 +2542,7 @@ final class Tools {
         boolean byText = !st.has("element") && !(st.has("x") && st.has("y"))
                 && (!st.optString("tap".equals(action) || "long_press".equals(action) ? "text" : "target").isEmpty()
                 || !st.optString("id").isEmpty());
-        if (!routine && ("swipe".equals(action) || "open_url".equals(action) || "wait_for".equals(action) || "find".equals(action))) {
+        if (!routine && "swipe".equals(action)) {
             out.append(i + 1).append(". FAILED: unknown action \"").append(action).append("\"\n");
             return false;
         }
@@ -1962,10 +2572,10 @@ final class Tools {
             switch (action) {
                 case "tap":
                 case "long_press":
-                    a = routine ? routineTarget(st, "text") : target(st, "text");
+                    a = routine ? routineTarget(st, "text") : further(st);
                     break;
                 case "type":
-                    a = (routine ? routineTarget(st, "target") : target(st, "target")).put("text", st.optString("text"))
+                    a = (focusedNow(i, st) ? new JSONObject() : routine ? routineTarget(st, "target") : target(st, "target")).put("text", st.optString("text"))
                             .put("append", st.optBoolean("append")).put("submit", st.optBoolean("submit"));
                     break;
                 case "scroll":
@@ -1980,7 +2590,7 @@ final class Tools {
                     a = new JSONObject().put("button", st.optString("button"));
                     break;
                 case "open_app":
-                    a = new JSONObject().put("app", st.optString("app"));
+                    a = place(st, new JSONObject().put("app", st.optString("app")));
                     break;
                 case "open_url":
                     a = new JSONObject().put("url", st.optString("url"));
@@ -1991,8 +2601,7 @@ final class Tools {
                 case "wait_for":
                 case "find": {
                     a = new JSONObject(st.toString());
-                    a.remove("action");
-                    a.remove("until");
+                    for (String k : new String[]{"action", "until", "if", "unless", "optional"}) a.remove(k);
                     break;
                 }
                 default:
@@ -2028,7 +2637,7 @@ final class Tools {
                 case "scroll": r = scroll(a); break;
                 case "swipe": r = swipe(a); break;
                 case "press": r = press(a.getString("button")); break;
-                case "open_app": r = openApp(a.getString("app")); break;
+                case "open_app": r = openApp(a); break;
                 case "open_url": r = openUrlChecked(a.getString("url")); break;
                 case "wait_for": {
                     r = waitFor(a);
@@ -2042,8 +2651,7 @@ final class Tools {
                 }
                 default: {
                     long ms = Math.max(0, Math.min(10000, a.optLong("ms", 1000)));
-                    Thread.sleep(ms);
-                    r = "Waited " + ms + " ms.";
+                    r = pause(ms);
                 }
             }
         } catch (IllegalArgumentException | IllegalStateException | JSONException e) {
@@ -2063,7 +2671,17 @@ final class Tools {
                 || low.contains("changes requested") || low.contains("not tapped") || low.contains("not sent")
                 || low.contains("stopped") || (r.contains(NOTHING_CHANGED) && !st.has("until") && !(routine && "scroll".equals(action)))))
             stop = true;
-        if (!stop && a != null) noteStep(tool, a, r);
+        if (stop && PATH.get() == null && !quotes && !"scroll".equals(action)) Routines.failed(noteKey(), action);
+        if (!stop && a != null) {
+            if (PATH.get() == null) noteStep(tool, a, r);
+            else { // (it is known what it is: looking it up again on the screen would only take time)
+                LEARN.remove();
+                JSONObject same = new JSONObject(st.toString());
+                if ("type".equals(action)) same.put("text", "{value}").put("_", new JSONObject().put("typed", st.optString("text")));
+                Routines.note(noteKey(), same);
+            }
+            part("step");
+        }
         // (what it found by its text goes on the line only now: its words aren't the tool's)
         if (a != null && a.has("found") && !r.startsWith("FAILED")) r = "(\"" + a.getString("found") + "\") " + r;
         out.append(i + 1).append(". ").append(action).append(": ").append(r.replace("Call read_screen to see the new content.", "")
@@ -2076,6 +2694,22 @@ final class Tools {
         }
         out.append('\n');
         return !stop;
+    }
+
+    /** A learned way types where it did then: in the field the tap before it opened, when that has the cursor by now. */
+    private boolean focusedNow(int i, JSONObject st) throws Exception {
+        JSONObject path = PATH.get(), before = path == null || i == 0 ? null : path.getJSONArray("steps").optJSONObject(i - 1);
+        if (before == null || !"tap".equals(before.optString("action"))) return false; // (another field may still have it)
+        String app = st.optString("app"), name = st.optString("target");
+        for (long end = android.os.SystemClock.elapsedRealtime() + 1500; ; ) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo f = findFocusedInput();
+            if (f != null && f.isFocused() && (app.isEmpty() || app.contentEquals(String.valueOf(f.getPackageName())))
+                    && (name.isEmpty() || name.equalsIgnoreCase(fieldName(f)))) return true;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            svc.ui.awaitAfter(mark, Math.min(100, left));
+        }
     }
 
     // ------------------------------------------------------------ routines
@@ -2167,13 +2801,28 @@ final class Tools {
         }
     }
 
+    /** A learned way to do instead of a saved routine (see Learned): {steps, end}, for this thread's call. */
+    private static final ThreadLocal<JSONObject> PATH = new ThreadLocal<>();
+    /** How the answer to a way that was done to its end says so. */
+    static final String WAY_DONE = "Done: all ";
+
+    JSONObject runPath(String name, JSONArray steps, String end) throws Exception {
+        PATH.set(new JSONObject().put("name", name).put("steps", steps).put("end", end));
+        try {
+            return call("routine", new JSONObject().put("action", "run").put("name", name));
+        } finally {
+            PATH.remove();
+        }
+    }
+
     /**
      * Does a saved routine, step by step, through the same checks as the agent's own steps. Stops at the first step
      * that doesn't fit and says which steps are left. Called by the agent (routine run) and from Settings → Routines
      * (no chat: Buddy's own run, see runFromPage).
      */
     String runRoutine(String name, JSONObject values) throws Exception {
-        JSONObject r = Routines.find(svc, name);
+        final JSONObject path = PATH.get();
+        JSONObject r = path != null ? path : Routines.find(svc, name);
         if (r == null) {
             String all = Routines.names(svc);
             return "No routine called \"" + name + "\". " + (all.isEmpty() ? "There are none yet." : "There are: " + all + ".");
@@ -2211,12 +2860,47 @@ final class Tools {
             for (long until = android.os.SystemClock.elapsedRealtime() + 5 * 60_000L; svc.bubble() != null
                     && svc.bubble().confirming() && android.os.SystemClock.elapsedRealtime() < until && stoppedNow() == null; )
                 Thread.sleep(500);
-            if (!step(i, st, true, out)) {
+            JSONObject next = i + 1 < n ? steps.optJSONObject(i + 1) : null;
+            java.util.function.BooleanSupplier gone = path == null ? null : McpServer.CALLER_GONE.get();
+            if (gone != null && gone.getAsBoolean() || ChatHub.get(svc).hasNotes(McpServer.CALLER_CHAT.get()) && McpServer.CALLER_CHAT.get() != null) { // (Stop, or a word from the user)
+                at = i;
+                break;
+            }
+            if (path != null && "scroll".equals(action)) { // as far as it takes this time, not as far as it took then
+                int k = i + 1;
+                while (k < n && "scroll".equals(steps.getJSONObject(k).optString("action"))) k++;
+                String q = k < n ? pointsAt(steps.getJSONObject(k)) : null;
+                if (q != null) {
+                    boolean there = !findAll(q).isEmpty();
+                    for (int more = 0; !there && more < k - i + 4; more++) {
+                        if (!step(i, st, true, out)) break;
+                        there = !findAll(q).isEmpty();
+                    }
+                    if (!there) {
+                        out.append(i + 1).append(". stopped: scrolling didn't bring \"").append(q).append("\".\n");
+                        at = i;
+                        break;
+                    }
+                    i = k - 1;
+                    continue;
+                }
+            }
+            NEXT.set(st.has("until") ? null : pointsAt(next));
+            boolean did;
+            try {
+                did = step(i, st, true, out);
+            } finally {
+                NEXT.remove();
+            }
+            if (!did) {
                 at = i;
                 break;
             }
         }
-        Routines.ran(svc, name, at + 1); // 0: done
+        // (between two screens no app is in front for a moment)
+        if (path != null && at < 0 && awaitFront(path.optString("end"), 1500) != null)
+            return out + "All its steps are done, but it ended in " + frontName() + " and not where it did before.";
+        if (path == null) Routines.ran(svc, name, at + 1); // 0: done
         if (at < 0) return out + "Done: all " + n + " steps. Call read_screen to check how it ended.";
         JSONArray left = new JSONArray();
         for (int i = at; i < n; i++) {
@@ -2281,7 +2965,9 @@ final class Tools {
         String app = st.optString("app");
         JSONArray atJ = st.optJSONArray("at");
         int[] at = atJ != null && atJ.length() == 2 ? new int[]{atJ.optInt(0), atJ.optInt(1)} : null;
-        long end = android.os.SystemClock.elapsedRealtime() + 6000;
+        // (a learned way has the model to go on with: it doesn't wait long for what may not come)
+        long end = android.os.SystemClock.elapsedRealtime() + (PATH.get() != null ? 3000 : 6000);
+        JSONObject noted = PATH.get() == null ? null : st.optJSONObject("_");
         Rect last = null;
         while (true) {
             List<AccessibilityNodeInfo> found = q.isEmpty() ? byId(id) : findAll(q);
@@ -2300,6 +2986,11 @@ final class Tools {
                 Rect r = new Rect();
                 pick.getBoundsInScreen(r);
                 // the same place twice in a row: not the screen on its way out, nor something still sliding in
+                if (r.equals(last) && noted != null && noted.has("was")) { // a switch: only from how it was then
+                    AccessibilityNodeInfo sw = toggleOf(pick);
+                    if (sw == null || sw.isChecked() != noted.optBoolean("was"))
+                        throw new IllegalArgumentException("\"" + (q.isEmpty() ? id : q) + "\" is not as it was: it may be done already");
+                }
                 if (r.equals(last)) return a.put("x", r.centerX()).put("y", r.centerY()).put("found", q.isEmpty() ? id : q);
                 last = r;
             } else last = null;
@@ -2312,7 +3003,7 @@ final class Tools {
                         : found.size() + " things on the screen say " + what + " (" + of + " when the routine was saved), "
                         + "so Vexa can't tell which one to " + ("target".equals(key) ? "type in" : "tap"));
             }
-            if (last != null) Thread.sleep(150); // seen once: a moment, to tell that it has stopped sliding
+            if (last != null) Thread.sleep(PATH.get() != null ? 50 : 150); // seen once: a moment, to tell that it has stopped sliding
             else awaitEvent(50, 300);
         }
     }
@@ -2343,12 +3034,18 @@ final class Tools {
         String want = q.trim().toLowerCase(Locale.ROOT);
         List<AccessibilityNodeInfo> out = new ArrayList<>();
         if (want.isEmpty()) return out;
+        List<AccessibilityWindowInfo> bars = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            if (isBar(w)) {
+                bars.add(w);
+                continue;
+            }
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
             allIn(root, want, out, 0);
         }
+        if (out.isEmpty()) for (AccessibilityWindowInfo w : bars) allIn(w.getRoot(), want, out, 0);
         // a button whose label is inside it ("Stopwatch" on the tab and on its text) is one thing, not two
         List<AccessibilityNodeInfo> outer = new ArrayList<>();
         for (AccessibilityNodeInfo n : out) {
@@ -2385,6 +3082,9 @@ final class Tools {
     private static final java.util.Set<String> NOTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "wait_for", "find", "wait"));
 
+    private static final java.util.Set<String> DOES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tap", "long_press", "type_text", "press", "open_app", "open_url"));
+
     /**
      * An action that went through, noted for this chat in routine form (Routines.noted): what it touched by its text
      * and the app it was in, never an element id. In memory only, and never for an incognito chat.
@@ -2397,6 +3097,8 @@ final class Tools {
             AccessibilityNodeInfo n = REC_NODE.get();
             REC_NODE.remove();
             String res = result == null ? "" : result.trim();
+            JSONObject more = LEARN.get();
+            LEARN.remove();
             JSONObject st;
             switch (tool) {
                 case "tap":
@@ -2411,7 +3113,7 @@ final class Tools {
                     break;
                 case "type_text":
                     if (!res.startsWith("Typed") || res.contains("Not sent")) return;
-                    st = new JSONObject().put("action", "type").put("text", a.optString("text"));
+                    st = new JSONObject().put("action", "type").put("text", "{value}");
                     if (n != null) {
                         String field = fieldName(n);
                         if (field != null) st.put("target", field);
@@ -2442,7 +3144,7 @@ final class Tools {
                     java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\(([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)\\)").matcher(res);
                     String pkg = null;
                     while (m.find()) pkg = m.group(1);
-                    st = new JSONObject().put("action", "open_app").put("app", pkg != null ? pkg : a.optString("app"));
+                    st = place(a, new JSONObject().put("action", "open_app").put("app", pkg != null ? pkg : a.optString("app")));
                     break;
                 }
                 case "open_url":
@@ -2460,6 +3162,11 @@ final class Tools {
                     break;
                 default:
                     return;
+            }
+            if (tool.equals("tap") || tool.equals("long_press") || tool.equals("type_text") || res.contains(NOTHING_CHANGED)) {
+                if (more == null) more = new JSONObject();
+                if (res.contains(NOTHING_CHANGED)) more.put("idle", true);
+                if (more.length() > 0) st.put("_", more);
             }
             Routines.note(noteKey(), st);
         } catch (Exception ignored) {
@@ -2510,7 +3217,8 @@ final class Tools {
             Rect at = new Rect();
             n.getBoundsInScreen(at);
             st.put("at", new JSONArray().put(at.centerX()).put(at.centerY())); // to tell look-alikes apart
-            List<AccessibilityNodeInfo> all = findAll(text);
+            // (gone with its screen: it isn't one of those on the new one, and going through that takes its time)
+            List<AccessibilityNodeInfo> all = named.refresh() ? findAll(text) : new ArrayList<>();
             int nth = all.indexOf(named);
             if (nth < 0) { // the label was inside a match (deduped): the match it's in
                 for (int i = 0; i < all.size() && nth < 0; i++) {
@@ -2649,8 +3357,9 @@ final class Tools {
             case "type_text": return svc.getString(R.string.activity_typing);
             case "scroll": return svc.getString(R.string.activity_scrolling);
             case "swipe": return svc.getString(R.string.activity_swiping);
+            case "hands": return svc.getString(R.string.hub_tool_hands);
             case "open_app": {
-                String app = a.optString("app");
+                String app = !a.optString("page").isEmpty() ? a.optString("page") : a.optString("app");
                 try { // a package name reads as the app's name
                     PackageManager pm = svc.getPackageManager();
                     app = pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString();
@@ -2704,13 +3413,14 @@ final class Tools {
             x = a.getInt("x");
             y = a.getInt("y");
         }
+        List<AccessibilityWindowInfo> windows = windows(); // (asked for once: each time is a call to the system)
         if (n != null) {
-            String cover = coveredBy(n, x, y);
+            String cover = coveredBy(windows, n, x, y);
             if (cover != null) return "Not tapped: this element is covered by " + cover + " at (" + x + ", " + y + "), so the tap "
                     + "would land on that instead. Close it or scroll the element into the clear, then read_screen. To tap what's "
                     + "there on purpose, give x and y.";
         }
-        AccessibilityNodeInfo hit = Guard.nodeAt(windows(), x, y);
+        AccessibilityNodeInfo hit = Guard.nodeAt(windows, x, y);
         CARD_SHOWN.set(false);
         String blocked = guard(n, hit);
         if (blocked != null) return blocked;
@@ -2728,7 +3438,7 @@ final class Tools {
                 if (r.isEmpty()) return changed;
                 x = r.centerX();
                 y = r.centerY();
-                if (coveredBy(n, x, y) != null) return changed;
+                if (coveredBy(windows(), n, x, y) != null) return changed;
             } else {
                 AccessibilityNodeInfo now = Guard.nodeAt(windows(), x, y);
                 if (now != null && Guard.offLimits(svc, now)) now = hit; // Buddy's own panel still in the way: no verdict
@@ -2737,22 +3447,37 @@ final class Tools {
         }
         if (n != null || hit != null) used((n != null ? n : hit).getPackageName());
         String label = Guard.buttonLabel(n != null ? n : hit);
-        svc.showCursor(x, y);
+        if (background()) CursorOverlay.hiddenAt(screenKey(), x, y); // on its own screen, not over the user's
+        else svc.showCursor(x, y);
         svc.showActivity(label == null ? svc.getString(R.string.activity_tapping_plain)
                 : svc.getString(R.string.activity_tapping, label), pictureKey());
         REC_NODE.set(n != null ? n : hit);
         Stroke p = new Stroke();
         p.moveTo(x, y);
         String note = otherButtonNote(n, hit);
+        noteFor(n != null ? n : hit, hit);
         String before = beforeAction();
         // a long press: just past the phone's own threshold (which follows the user's accessibility setting)
         boolean ok = gesture(p, longPress ? ViewConfiguration.getLongPressTimeout() + 150 : 40);
         if (ok && !longPress && a.optBoolean("double")) ok = gesture(p, 40);
-        if (ok) svc.pulseCursor();
+        if (ok && !background()) svc.pulseCursor();
         String done = (ok ? (longPress ? "Long-pressed" : "Tapped") : "Gesture was cancelled at") + " (" + x + ", " + y + ")." + note;
         if (!ok) return done + " Call read_screen to see the result.";
         String after = afterAction(before, 1200);
         return done + (after.isEmpty() ? " Call read_screen to see the result." : after);
+    }
+
+    /** What Learned has to know of the step under way, as it was before it (see Paths.learn); null: nothing. */
+    private static final ThreadLocal<JSONObject> LEARN = new ThreadLocal<>();
+
+    private void noteFor(AccessibilityNodeInfo n, AccessibilityNodeInfo hit) throws JSONException {
+        LEARN.remove();
+        if (n == null || McpServer.CALLER_CHAT.get() == null || !Prefs.learnWays(svc)) return;
+        JSONObject o = new JSONObject();
+        AccessibilityNodeInfo sw = toggleOf(n);
+        if (sw != null) o.put("was", sw.isChecked());
+        if (CARD_SHOWN.get() || Guard.riskyLabel(n) != null || hit != null && Guard.riskyLabel(hit) != null) o.put("stop", true);
+        LEARN.set(o);
     }
 
     /** May Buddy look at the screen by itself for this call: the real screen, with that tool switched on. */
@@ -2767,13 +3492,32 @@ final class Tools {
     // ------------------------------------------------------------- did the action do anything?
 
     private static final String NOTHING_CHANGED = "NOTHING CHANGED";
+    private static final String DRAWN_HINT = " This app draws its own screen: call screenshot to see what happened "
+            + "(read_screen if you can't see pictures).";
     /** A toast older than this isn't news to the agent. */
     private static final long TOAST_FRESH_MS = 8000;
+
+    /** Where a step's time goes, for the log (BuddyPerf): each part's name and how long it took since the one before. */
+    private static final ThreadLocal<StringBuilder> PARTS = new ThreadLocal<>();
+    private static final ThreadLocal<Long> PART_AT = ThreadLocal.withInitial(() -> 0L);
+
+    private static void part(String name) {
+        StringBuilder b = PARTS.get();
+        if (b == null) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        b.append(' ').append(name).append(' ').append(now - PART_AT.get());
+        PART_AT.set(now);
+    }
 
     /** Call just before an action: forgets older toasts and returns the screen's state for {@link #afterAction}. */
     private String beforeAction() {
         svc.takeToast(0);
-        String print = screenPrint();
+        part("checks");
+        String print = QUICK.get() ? null : screenPrint();
+        String next = NEXT.get();
+        // (what is there already says nothing of whether the action has done its work)
+        NEW.set(!QUICK.get() && print != null && next != null && findAll(next).isEmpty());
+        part("before");
         actionMark.set(svc.ui.mark());
         return print;
     }
@@ -2782,10 +3526,86 @@ final class Tools {
     private final ThreadLocal<Long> actionMark = ThreadLocal.withInitial(() -> 0L);
 
     /** The screen counts as settled after this long without an event (Android sends content changes every 100 ms). */
-    private static final long QUIET_MS = 200;
+    private static final long QUIET_MS = 120;
+    /** How much longer a screen that should have changed, and reads the same, is waited for. */
+    private static final long LATE_MS = 800;
+
+    /** What the step after this one points at, by its words: once it is there and still, there is nothing else to wait for. */
+    private static final ThreadLocal<String> NEXT = new ThreadLocal<>();
+
+    /** NEXT wasn't on the screen when the action began: seeing it is all there is to wait for. */
+    private static final ThreadLocal<Boolean> NEW = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * After an action of a plan: until the next step's target, which wasn't there, has come and stands still. False as
+     * soon as the screen is another and at rest without it (it may be further down: the next step looks), or time is up.
+     */
+    private boolean arrives(String q, String before, long ms) throws InterruptedException {
+        String want = q.trim().toLowerCase(Locale.ROOT);
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        Rect last = null;
+        while (true) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo n = findText(want);
+            Rect r = null;
+            if (n != null && (same(n.getText(), want) || same(n.getContentDescription(), want) || n.isEditable() && same(n.getHintText(), want))) {
+                r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.equals(last)) return true;
+            }
+            last = r;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            if (r != null) Thread.sleep(Math.min(40, left));
+            else if (!svc.ui.awaitAfter(mark, Math.min(180, left)) && !before.equals(screenPrint())) return false;
+        }
+    }
+
+    /**
+     * Is what the action brings still on its way? It reads as before but for where the focus is (the touch alone moves
+     * it), or the page has gone and the new one has hardly more than its title.
+     */
+    private static boolean unfinished(String before, String now) {
+        if (now == null) return true; // (between two windows)
+        return ScreenPrint.same(before, now) || ScreenPrint.bare(before, now);
+    }
+
+    private static String pointsAt(JSONObject step) {
+        if (step == null || step.has("element") || step.has("x")) return null;
+        String action = step.optString("action");
+        String q = "type".equals(action) ? step.optString("target") : "tap".equals(action) || "long_press".equals(action) ? step.optString("text") : "";
+        return q.isEmpty() ? null : q;
+    }
+
+    /** Waits (at most ms) for exactly these words, twice in the same place. False: not seen, or no words. */
+    private boolean shown(String q, long ms) throws InterruptedException {
+        if (q == null) return false;
+        String want = q.trim().toLowerCase(Locale.ROOT);
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        Rect last = null;
+        while (true) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo n = findText(want);
+            Rect r = null;
+            if (n != null && (same(n.getText(), want) || same(n.getContentDescription(), want) || n.isEditable() && same(n.getHintText(), want))) {
+                r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.equals(last)) return true;
+            }
+            last = r;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            if (r != null) Thread.sleep(Math.min(40, left));
+            else svc.ui.awaitAfter(mark, Math.min(100, left));
+        }
+    }
+
+    private static boolean same(CharSequence a, String low) {
+        return a != null && a.toString().trim().toLowerCase(Locale.ROOT).equals(low);
+    }
 
     private String afterAction(String before, long waitMs) {
-        return afterAction(before, waitMs, 600);
+        return afterAction(before, waitMs, 400);
     }
 
     /**
@@ -2796,13 +3616,24 @@ final class Tools {
     private String afterAction(String before, long waitMs, long settleMs) {
         long end = android.os.SystemClock.elapsedRealtime() + waitMs;
         boolean changed = false;
+        part("act");
+        if (QUICK.get()) return ""; // (the next order waits for what it needs: see ready)
         try {
             if (before == null) {
                 svc.ui.awaitSettled(actionMark.get(), 400, QUIET_MS, settleMs);
             } else {
+                // (its first sign, before walking the whole screen: on a slow phone that walk is most of the wait)
+                svc.ui.awaitAfter(actionMark.get(), 100);
+                boolean hidden = background(); // (the events don't say of which display they are)
+                if (NEW.get() && arrives(NEXT.get(), before, waitMs)) {
+                    part("arrived");
+                    String said = svc.takeToast(TOAST_FRESH_MS);
+                    return said == null ? "" : " A toast showed: \"" + clip(said) + "\".";
+                }
+                boolean looked = NEW.get(); // (in vain: the step after this one looks for it further down)
                 while (svc.peekToast() == null) {
                     long mark = svc.ui.mark();
-                    if (!before.equals(screenPrint())) {
+                    if (!hidden && svc.ui.changedAfter(actionMark.get()) || !before.equals(screenPrint())) {
                         changed = true;
                         break;
                     }
@@ -2810,8 +3641,27 @@ final class Tools {
                     if (left <= 0) break;
                     svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
                 }
-                if (changed) svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                part(changed ? "change" : "same");
+                if (changed && (looked || !shown(NEXT.get(), settleMs))) {
+                    // (by its events, not by its reading the same twice: a list still loading does that too, and the model
+                    // would take what it is given for the whole page)
+                    if (!looked) svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                    // (an event said it changed, yet it still reads as before: a slow phone hasn't drawn the new page yet)
+                    long until = Math.min(end, android.os.SystemClock.elapsedRealtime() + LATE_MS);
+                    boolean late = false;
+                    while (!hidden && unfinished(before, screenPrint())) {
+                        late = true;
+                        long mark = svc.ui.mark(), left = until - android.os.SystemClock.elapsedRealtime();
+                        if (left <= 0) break;
+                        svc.ui.awaitAfter(mark, Math.min(100, left));
+                    }
+                    if (late) {
+                        part("late");
+                        svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                    }
+                }
             }
+            part("quiet");
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return "";
@@ -2821,11 +3671,158 @@ final class Tools {
         if (before == null || changed || !before.equals(screenPrint())) return "";
         // a game engine's screen reads the same whatever happens on it: saying nothing changed made agents give up
         if (drawnScreen()) {
-            return " This app draws its own screen, so only a picture shows what happened: call screenshot.";
+            return DRAWN_HINT;
         }
         return " " + NOTHING_CHANGED + ": the screen reads the same as before. It may have missed, the app may be slow, or it "
                 + "draws something Vexa can't read. Look with read_screen or screenshot before trying again, and try "
                 + "something different rather than repeating this.";
+    }
+
+    /** Each chat's last text reading of a screen with nothing readable. */
+    private final java.util.Map<String, ScreenMarks> drawnByChat = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** May Buddy Vision look at the screen for this call: the real screen, unlocked, with vision and the tool on. */
+    private boolean mayScan() {
+        return !background() && !Background.onFor(svc, screenKey()) && Prefs.visionEnabled(svc) && !Triggers.locked(svc)
+                && svc.controlRevoked() == null && ToolSwitch.onForCaller(svc, "vision_scan");
+    }
+
+    /** A screen (or a part of it) as numbered text. */
+    private static final class Seen {
+        ScreenMarks marks;
+        String description = "";
+
+        String text(boolean zoom) {
+            return (marks.list.isEmpty()
+                    ? ": Vexa Vision found no texts or icons" + (zoom ? " in it." : ".")
+                    : " (on-phone reading, may have mistakes; tap or long_press with mark):\n" + Untrusted.block(marks.layout()))
+                    + (description.isEmpty() ? "" : "\n" + description);
+        }
+    }
+
+    /**
+     * Reads the screen from a picture with Buddy Vision and numbers what it finds (tap with mark). With describe, the
+     * vision provider or the downloaded model also says what is in the picture. Null when there's no picture.
+     */
+    private Seen see(JSONObject asked, boolean describe) {
+        Bitmap shot = null, cut = null;
+        try {
+            shot = ScreenEye.capture(svc);
+            if (shot == null) return null;
+            Rect screen = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+            float sx = (float) screen.width() / shot.getWidth(), sy = (float) screen.height() / shot.getHeight();
+            int[] part = ScreenMarks.region(screen.width(), screen.height(), asked.optInt("zoom_x"), asked.optInt("zoom_y"),
+                    asked.optInt("zoom_width"), asked.optInt("zoom_height"));
+            int left = Math.round(part[0] / sx), top = Math.round(part[1] / sy);
+            cut = Bitmap.createBitmap(shot, left, top, Math.min(shot.getWidth() - left, Math.round(part[2] / sx)),
+                    Math.min(shot.getHeight() - top, Math.round(part[3] / sy)));
+            BuddyVision.Result r = BuddyVision.analyze(svc, cut, true);
+            if (r.error != null) return null;
+            Seen seen = new Seen();
+            seen.marks = new ScreenMarks(part);
+            // texts first: of two things in one place, the one with a name is kept
+            for (int named = 1; named >= 0; named--) {
+                for (BuddyVision.Item i : r.items) {
+                    boolean has = i.text != null && !i.text.isEmpty();
+                    if (has == (named == 1)) {
+                        seen.marks.add(Math.round((left + i.cx()) * sx), Math.round((top + i.cy()) * sy), has ? i.text : i.type);
+                    }
+                }
+            }
+            seen.marks.sort();
+            marksByChat.put(marksKey(), seen.marks);
+            marksApp.put(marksKey(), String.valueOf(svc.foregroundPkg()));
+            if (describe) seen.description = ScreenEye.description(svc, cut);
+            return seen;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "reading the picture", e);
+            return null;
+        } finally {
+            if (cut != null && cut != shot) cut.recycle();
+            if (shot != null) shot.recycle();
+        }
+    }
+
+    /**
+     * What can be tapped in the pictured part: from the apps' own elements, or, on a screen an app draws itself, from
+     * the texts and icons Buddy Vision finds in the picture.
+     */
+    private ScreenMarks findMarks(Bitmap full, int[] part) {
+        ScreenMarks marks = new ScreenMarks(part);
+        try {
+            if (drawnScreen()) {
+                // (a zoomed part is looked at by itself: small things are found better at full size)
+                Bitmap seen = Bitmap.createBitmap(full, part[0], part[1], part[2], part[3]);
+                BuddyVision.Result r = BuddyVision.analyze(svc, seen, true);
+                if (seen != full) seen.recycle();
+                for (BuddyVision.Item i : r.items) {
+                    marks.add(part[0] + i.cx(), part[1] + i.cy(), i.text == null || i.text.isEmpty() ? i.type : i.text);
+                }
+            } else {
+                for (AccessibilityWindowInfo w : windows()) {
+                    if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
+                    // (Back, Home and Recents have press_key: no numbers spent on them)
+                    Rect at = new Rect();
+                    w.getBoundsInScreen(at);
+                    if (w.getType() == AccessibilityWindowInfo.TYPE_SYSTEM && at.top > full.getHeight() * 3 / 4
+                            && at.height() < full.getHeight() / 8) {
+                        continue;
+                    }
+                    markNodes(w.getRoot(), marks, new int[]{600});
+                }
+            }
+        } catch (Exception | LinkageError e) {
+            android.util.Log.w("BuddyTools", "marks", e); // a screenshot without numbers still helps
+        }
+        marks.sort();
+        return marks;
+    }
+
+    private static CharSequence markLabel(AccessibilityNodeInfo n, int[] left) {
+        if (n == null || n.isPassword() || left[0]-- <= 0) return null;
+        if (n.getText() != null && n.getText().length() > 0) return n.getText();
+        if (n.getContentDescription() != null && n.getContentDescription().length() > 0) return n.getContentDescription();
+        for (int i = 0; i < n.getChildCount(); i++) {
+            CharSequence inside = markLabel(n.getChild(i), left);
+            if (inside != null) return inside;
+        }
+        return null;
+    }
+
+    private void markNodes(AccessibilityNodeInfo n, ScreenMarks marks, int[] left) {
+        if (n == null || left[0]-- <= 0 || !n.isVisibleToUser()) return;
+        if (n.isClickable() || n.isEditable() || n.isLongClickable()) {
+            Rect r = new Rect();
+            n.getBoundsInScreen(r);
+            // (a row's name is often on a text inside it)
+            CharSequence label = n.isPassword() ? "password field" : markLabel(n, new int[]{12});
+            if (!r.isEmpty() && !Guard.offLimits(svc, n)) {
+                marks.add(r.centerX(), r.centerY(), label == null ? (n.isEditable() ? "text field" : "button") : label.toString());
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) markNodes(n.getChild(i), marks, left);
+    }
+
+    private static Bitmap drawMarks(Bitmap picture, ScreenMarks marks, int[] part, float scale) {
+        Bitmap out = picture.copy(Bitmap.Config.ARGB_8888, true);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.Paint box = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        android.graphics.Paint digits = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        digits.setTextSize(Math.max(14, out.getWidth() / 45f));
+        digits.setFakeBoldText(true);
+        digits.setColor(0xFFFFFFFF);
+        for (int i = 0; i < marks.list.size(); i++) {
+            String n = String.valueOf(i + 1);
+            float x = (marks.list.get(i).x - part[0]) * scale, y = (marks.list.get(i).y - part[1]) * scale;
+            float w = digits.measureText(n) + 6, h = digits.getTextSize() + 4;
+            box.setColor(0xE6C4006A); // a colour apps seldom use
+            c.drawRect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, box);
+            c.drawText(n, x - w / 2 + 3, y + h / 2 - 4, digits);
+        }
+        return out;
     }
 
     /** Whether the app in front draws everything itself (Godot, most games): nothing on it to read or press. */
@@ -3100,6 +4097,116 @@ final class Tools {
         return null;
     }
 
+    /** Browsers whose address bar Buddy can read, to know which site a field is on. */
+    private static final java.util.Set<String> ACCOUNT_BROWSERS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "com.android.chrome", "com.chrome.beta", "com.chrome.dev", "com.brave.browser", "com.microsoft.emmx",
+            "org.chromium.chrome"));
+
+    /**
+     * Writes Buddy's email and password into an app's fields (see BuddyAccount): only in an app the user allowed, or a
+     * browser showing a site they allowed. The password goes straight into the field: no clipboard, no result, no log.
+     */
+    private String accountFill(JSONObject a) throws Exception {
+        if (ruleRun()) return "Vexa's account isn't available in a notification rule's run.";
+        String email = BuddyAccount.email(svc);
+        if (email.isEmpty()) return "Vexa's account isn't set up: the user adds it in Vexa's Settings > Vexa's account.";
+        String[] names = {"email_element", "password_element", "confirm_element"};
+        AccessibilityNodeInfo[] fields = new AccessibilityNodeInfo[names.length];
+        String pkg = null, where = null;
+        for (int i = 0; i < names.length; i++) { // check every field before writing into any
+            if (!a.has(names[i])) continue;
+            AccessibilityNodeInfo n = node(new JSONObject().put("element", a.optInt(names[i], -1)));
+            if (Guard.offLimits(svc, n)) return ownScreen("types in");
+            if (!n.isEditable() || n.isPassword() != (i > 0)) {
+                return "Nothing filled: element " + a.optInt(names[i]) + " isn't " + (i == 0 ? "an email" : "a password") + " box.";
+            }
+            if (pkg != null && !pkg.equals(str(n.getPackageName()))) return "Nothing filled: the fields are in different apps.";
+            pkg = str(n.getPackageName());
+            where = accountPlace(n);
+            if (where == null) return accountRefusal(n);
+            fields[i] = n;
+        }
+        if (pkg == null) return "Give the fields' element ids from read_screen: email_element, password_element, confirm_element.";
+        firstUse(pkg);
+        String password = fields[1] != null || fields[2] != null ? BuddyAccount.passwordFor(svc, where) : null;
+        for (int i = 0; i < names.length; i++) {
+            AccessibilityNodeInfo n = fields[i];
+            if (n == null) continue;
+            // once more, just before writing: the app or the page may have changed
+            if (!n.refresh() || n.isPassword() != (i > 0) || !where.equals(accountPlace(n))) {
+                return "Stopped: the screen changed. Call read_screen again.";
+            }
+            n.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+            Bundle args = new Bundle();
+            args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, i == 0 ? email : password);
+            if (!n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
+                return "This field didn't accept the text. Ask the user (ask) to fill it in.";
+            }
+        }
+        return "Filled Vexa's account" + (fields[0] != null ? " (email " + email + ")" : "")
+                + (password == null ? "" : "; the password is hidden from you") + ". Check the screen, then tap the button "
+                + "yourself. If it asks for a phone number, ID (DNI), payment or a captcha, stop and tell the user with ask.";
+    }
+
+    /** What the password is kept under for this field: the allowed site, or "app:" and the allowed app; else null. */
+    private String accountPlace(AccessibilityNodeInfo n) {
+        String pkg = str(n.getPackageName());
+        if (Guard.moneyApp(svc, pkg) || AccountRules.money(pkg)) return null;
+        if (!Guard.browser(svc, pkg)) return BuddyAccount.apps(svc).contains(pkg) ? "app:" + pkg : null;
+        String url = address(n, pkg);
+        return url == null ? null : AccountRules.match(url, BuddyAccount.sites(svc));
+    }
+
+    private String accountRefusal(AccessibilityNodeInfo n) {
+        String pkg = str(n.getPackageName());
+        if (Guard.moneyApp(svc, pkg) || AccountRules.money(pkg)) return "BLOCKED: Vexa never uses its account in banking or payment apps.";
+        if (Guard.browser(svc, pkg)) {
+            return "NOT FILLED: in a browser Vexa needs Chrome (or Brave, Edge) with the address bar visible, not being "
+                    + "edited, on an https site the user allowed. Scroll to the top; if the site isn't allowed, tell the "
+                    + "user with ask (they add it in Vexa's Settings > Vexa's account).";
+        }
+        return "NOT ON THE LIST: the user hasn't allowed this app for Vexa's account. Don't register. Tell them with ask: "
+                + "they add it in Vexa's Settings > Vexa's account.";
+    }
+
+    /** The https address the browser's own bar shows for this field's window, or null when it can't be trusted. */
+    private static String address(AccessibilityNodeInfo field, String pkg) {
+        if (!ACCOUNT_BROWSERS.contains(pkg) || field.getWindow() == null) return null;
+        AccessibilityNodeInfo root = field.getWindow().getRoot();
+        if (root == null) return null;
+        for (AccessibilityNodeInfo bar : root.findAccessibilityNodeInfosByViewId(pkg + ":id/url_bar")) {
+            boolean inPage = false; // a page can give its own box that id
+            AccessibilityNodeInfo p = bar;
+            for (int i = 0; p != null && i < 60; i++, p = p.getParent()) {
+                if (str(p.getClassName()).contains("WebView")) inPage = true;
+            }
+            if (inPage || bar.isFocused() || !bar.isVisibleToUser() || bar.getText() == null) continue;
+            String s = bar.getText().toString().trim();
+            if (s.startsWith("http://")) return null;
+            return s.startsWith("https://") ? s : "https://" + s;
+        }
+        return null;
+    }
+
+    private boolean secretOnScreen() {
+        List<String> secrets = BuddyAccount.passwords(svc);
+        if (secrets.isEmpty()) return false;
+        for (AccessibilityWindowInfo w : windows()) {
+            if (shows(w.getRoot(), secrets, new int[]{3000})) return true;
+        }
+        return false;
+    }
+
+    private static boolean shows(AccessibilityNodeInfo n, List<String> secrets, int[] left) {
+        if (n == null || left[0]-- <= 0) return false;
+        CharSequence t = n.getText();
+        if (t != null) {
+            for (String p : secrets) if (t.toString().contains(p)) return true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (shows(n.getChild(i), secrets, left)) return true;
+        return false;
+    }
+
     private String typeText(JSONObject a) throws Exception {
         String text = a.getString("text");
         AccessibilityNodeInfo target = node(a);
@@ -3114,11 +4221,17 @@ final class Tools {
         // passwords, PINs and codes are the user's to type: Buddy doesn't put one in for an agent, and so none ends up
         // in the steps kept of a run
         if (target.isPassword()) {
-            return "Not typed: this is a password field. Passwords, PINs and codes are the user's to type: call ask "
+            return "Not typed: this is a password field. (To use Vexa's own account in an allowed app or site, call "
+                    + "account_fill.) Passwords, PINs and codes are the user's to type: call ask "
                     + "with this field in highlight so they enter it themselves, then go on.";
         }
         firstUse(str(target.getPackageName()));
         REC_NODE.set(target);
+        if (McpServer.CALLER_CHAT.get() != null && Prefs.learnWays(svc)) {
+            // (Enter that may send something is the model's each time; in a browser or a search it looks something up)
+            LEARN.set(new JSONObject().put("typed", text).put("stop", a.optBoolean("append") || a.optBoolean("submit")
+                    && !Guard.searchField(target) && !Guard.browser(svc, target.getPackageName())));
+        }
         if (!target.isFocused()) target.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
         String value = text;
         CharSequence cur = target.isShowingHintText() ? null : target.getText();
@@ -3297,11 +4410,52 @@ final class Tools {
         p.moveTo(xy[0], xy[1]);
         p.lineTo(xy[2], xy[3]);
         String before = beforeAction();
-        boolean ok = gesture(p, 350);
+        AccessibilityNodeInfo list = background() || dir.equals("left") || dir.equals("right") ? null : listAt(n, cx, cy);
+        int move = list == null ? 0 : listMove(list, dir.equals("down"));
+        boolean ok = move != 0 && !svc.paused() && list.performAction(move);
+        if (ok) svc.followCursor(p.points, 200);
+        else ok = gesture(p, 350);
         if (!ok) return "Scroll was cancelled.";
         String after = afterAction(before, 900, 1200); // (quiet comes when the fling has stopped)
         return "Scrolled " + dir + "." + (after.isEmpty() ? " Call read_screen to see the new content."
                 : after.contains(NOTHING_CHANGED) ? " " + NOTHING_CHANGED + ": this is probably the end of the list, or that spot doesn't scroll." : after);
+    }
+
+    /** The list (up and down) at this place that can be told to move, with no finger to drag it; null: none. */
+    private AccessibilityNodeInfo listAt(AccessibilityNodeInfo aimed, int x, int y) {
+        if (aimed != null) return aimed.isScrollable() && upright(aimed) ? aimed : null;
+        AccessibilityNodeInfo found = null;
+        for (AccessibilityNodeInfo n = Guard.nodeAt(windows(), x, y); n != null; n = n.getParent()) {
+            if (n.isScrollable() && upright(n)) { // (the innermost, as a finger there would move)
+                found = n;
+                break;
+            }
+        }
+        return found;
+    }
+
+    /** Moves up and down for sure: it says so, or what is in it is one under the other. */
+    private static boolean upright(AccessibilityNodeInfo n) {
+        List<AccessibilityNodeInfo.AccessibilityAction> can = n.getActionList();
+        if (can.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN)
+                || can.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP)) return true;
+        Rect a = new Rect(), b = new Rect();
+        int count = n.getChildCount();
+        if (count < 2) return false;
+        AccessibilityNodeInfo first = n.getChild(0), last = n.getChild(count - 1);
+        if (first == null || last == null) return false;
+        first.getBoundsInScreen(a);
+        last.getBoundsInScreen(b);
+        return !a.isEmpty() && !b.isEmpty() && b.top >= a.bottom;
+    }
+
+    /** What moves it that way, or 0 (nothing, and the finger is tried): it is at its end, or doesn't say. */
+    private static int listMove(AccessibilityNodeInfo n, boolean down) {
+        List<AccessibilityNodeInfo.AccessibilityAction> can = n.getActionList();
+        AccessibilityNodeInfo.AccessibilityAction page = down ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+                : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP, step = down
+                ? AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD;
+        return can.contains(page) ? page.getId() : can.contains(step) ? step.getId() : 0;
     }
 
     private String swipe(JSONObject a) throws Exception {
@@ -3331,6 +4485,103 @@ final class Tools {
             ok = gesture(p, d);
         }
         return ok ? "Swiped." + afterAction(before, 1000) : "Swipe was cancelled.";
+    }
+
+    /** Two fingers at once (see TwoHands), each through the checks a swipe or a tap gets. */
+    private String hands(JSONObject a) throws Exception {
+        if (background()) return "Not done: on the background screen there is only one finger. Use tap, swipe or scroll.";
+        Rect s = svc.getSystemService(android.view.WindowManager.class).getMaximumWindowMetrics().getBounds();
+        float density = svc.getResources().getDisplayMetrics().density;
+        AccessibilityNodeInfo n = node(a);
+        Rect r = new Rect(s);
+        if (n != null) n.getBoundsInScreen(r);
+        float x = n == null && a.has("x") ? a.getInt("x") : r.centerX(), y = n == null && a.has("y") ? a.getInt("y") : r.centerY();
+        List<TwoHands.Finger[]> all = new ArrayList<>();
+        String came = "";
+        switch (a.getString("action")) {
+            case "pinch": {
+                double scale = a.optDouble("scale", 1), degrees = a.optDouble("degrees", 0);
+                if (!(scale > 0) || Double.isNaN(degrees) || scale == 1 && degrees == 0)
+                    throw new IllegalArgumentException("pinch needs a scale above 0 (other than 1) or degrees");
+                all.addAll(TwoHands.pinch(x, y, scale, degrees, s.width(), s.height(), density));
+                double[] to = TwoHands.comesTo(all);
+                came = String.format(Locale.ROOT, " The fingers did %.2f times the size and %.0f degrees; the app may do less.", to[0], to[1]);
+                break;
+            }
+            case "pan": {
+                int dx = a.optInt("dx"), dy = a.optInt("dy");
+                if (dx == 0 && dy == 0) throw new IllegalArgumentException("pan needs dx or dy");
+                all.add(TwoHands.pan(x, y, dx, dy, s.width(), s.height(), density));
+                break;
+            }
+            case "strokes": {
+                JSONArray in = a.getJSONArray("strokes");
+                if (in.length() < 1 || in.length() > 2) throw new IllegalArgumentException("one or two strokes");
+                TwoHands.Finger[] f = new TwoHands.Finger[in.length()];
+                for (int i = 0; i < f.length; i++) {
+                    JSONObject o = in.getJSONObject(i);
+                    JSONArray p = o.getJSONArray("points");
+                    if (p.length() < 2 || p.length() % 2 != 0 || p.length() > 400) throw new IllegalArgumentException("points: x, y, x, y… (200 points at most)");
+                    List<float[]> pts = new ArrayList<>();
+                    for (int k = 0; k < p.length(); k += 2) {
+                        float px = (float) p.getDouble(k), py = (float) p.getDouble(k + 1);
+                        if (!(px >= 0 && px < s.width() && py >= 0 && py < s.height())) throw new IllegalArgumentException("a point is off the screen: " + px + ", " + py);
+                        pts.add(new float[]{px, py});
+                    }
+                    if (!o.optBoolean("straight")) pts = TwoHands.curve(pts, s.width(), s.height());
+                    long ms = o.has("ms") ? o.optLong("ms") : Math.round(200 + TwoHands.length(pts) / density * 1.5);
+                    f[i] = new TwoHands.Finger(pts, Math.max(0, Math.min(10_000, o.optLong("start_ms"))), Math.max(50, Math.min(10_000, ms)));
+                }
+                all.add(f);
+                break;
+            }
+            default: throw new IllegalArgumentException("action must be pinch, pan or strokes");
+        }
+        for (TwoHands.Finger[] f : all) {
+            for (TwoHands.Finger g : f) {
+                float[] p = g.points.get(0), q = g.points.get(g.points.size() - 1);
+                String blocked = guardStroke(null, Math.round(p[0]), Math.round(p[1]), Math.round(q[0]), Math.round(q[1]));
+                if (blocked != null) return blocked;
+                // a finger that ends on what it began on presses it, as a tap does: the same question first
+                AccessibilityNodeInfo on = Guard.nodeAt(windows(), Math.round(p[0]), Math.round(p[1]));
+                Rect b = new Rect();
+                if (on != null) on.getBoundsInScreen(b);
+                if (on != null && b.contains(Math.round(q[0]), Math.round(q[1])) && (blocked = guard(null, on)) != null) return blocked;
+            }
+        }
+        String before = beforeAction();
+        for (int i = 0; i < all.size(); i++) {
+            if (i > 0) Thread.sleep(120);
+            if (!fingers(all.get(i))) return i == 0 ? "Not done: the gesture was cancelled." : "Moved, but only " + i + " of " + all.size() + " times: then it was cancelled.";
+        }
+        return "Moved." + came + afterAction(before, 1000);
+    }
+
+    /** Both in one gesture: a second one would cut the first short. */
+    private boolean fingers(TwoHands.Finger[] f) throws InterruptedException {
+        List<float[]> points = new ArrayList<>();
+        GestureDescription.Builder b = new GestureDescription.Builder();
+        long all = 0;
+        for (TwoHands.Finger g : f) {
+            Path p = new Path();
+            for (int i = 0; i < g.points.size(); i++) {
+                float[] q = g.points.get(i);
+                if (i == 0) p.moveTo(q[0], q[1]);
+                else p.lineTo(q[0], q[1]);
+            }
+            points.addAll(g.points);
+            all = Math.max(all, g.at + g.ms);
+            b.addStroke(new GestureDescription.StrokeDescription(p, g.at, g.ms));
+        }
+        svc.setBubblePassThrough(true, points);
+        try {
+            if (svc.paused()) return false; // the user took the phone since this call began
+            svc.autoPauser().ownGesture(all);
+            svc.showHands(f);
+            return BuddyMouse.dispatch(svc, b.build(), all);
+        } finally {
+            svc.setBubblePassThrough(false);
+        }
     }
 
     /**
@@ -3418,7 +4669,7 @@ final class Tools {
             } catch (Exception e) {
                 return "Could not press back: " + e.getMessage();
             }
-            return "Pressed back." + afterAction(before, 1000, 800);
+            return "Pressed back." + afterAction(before, 1000, 600);
         }
         int action;
         switch (button) {
@@ -3432,7 +4683,7 @@ final class Tools {
         String before = "back".equals(button) ? beforeAction() : null;
         actionMark.set(svc.ui.mark());
         boolean ok = svc.performGlobalAction(action);
-        return ok ? "Pressed " + button + "." + afterAction(before, 1000, 800) : "Could not press " + button + ".";
+        return ok ? "Pressed " + button + "." + afterAction(before, 1000, 600) : "Could not press " + button + ".";
     }
 
     private List<ResolveInfo> launchables() {
@@ -3502,6 +4753,150 @@ final class Tools {
         return out;
     }
 
+    /** Insistent mode (see Insist): the user's no is noted, a failure says to try another way, and steps are counted. */
+    private void insist(String name, String chat, org.json.JSONArray parts) throws org.json.JSONException {
+        Sessions.Session s = chat == null || parts == null ? null : ChatHub.get(svc).sessions.find(chat);
+        if (s == null || !s.persist) return;
+        JSONObject first = parts.optJSONObject(0);
+        String said = first == null ? "" : first.optString("text");
+        if (Insist.refused(said)) {
+            s.persistRefused = true;
+            return;
+        }
+        if (STEPPED.contains(name) && ++s.persistSteps >= Insist.STEPS) {
+            parts.put(new JSONObject().put("type", "text").put("text", Insist.ENOUGH));
+        } else if (Memory.isFailed(said)) {
+            parts.put(new JSONObject().put("type", "text").put("text", Insist.FAILED));
+        }
+    }
+
+    /** add_automation: saved only once the user approves it on a card (see Automations). */
+    private String addAutomation(JSONObject a) throws Exception {
+        String chat = McpServer.CALLER_CHAT.get();
+        if (chat == null) return "Only in Vexa's own chats.";
+        if (ruleRun()) return "Not available in a notification rule's run.";
+        if (Helpers.is(svc, chat)) return "Not for a sub-agent.";
+        Automations.Item item = new Automations.Item();
+        item.type = a.optString("when").trim().toLowerCase(Locale.ROOT);
+        item.action = a.optString("action").trim().toLowerCase(Locale.ROOT);
+        item.text = a.optString("text").trim();
+        if (!Automations.TYPES.contains(item.type)) return "when must be one of " + Automations.TYPES + ".";
+        if (!Automations.ACTIONS.contains(item.action)) return "action must be one of " + Automations.ACTIONS + ".";
+        if (Automations.TIME.equals(item.type)) {
+            item.minute = AutoRules.minute(a.optString("time"));
+            if (item.minute < 0) return "Give time as \"08:00\".";
+            item.days = AutoRules.days(a.optString("days"));
+            if (item.days == 0) return "Couldn't read days: use mon,tue,wed,thu,fri,sat,sun.";
+        }
+        if (Automations.BATTERY_LOW.equals(item.type) || Automations.BATTERY_HIGH.equals(item.type)) {
+            item.level = a.optInt("level", 0);
+            if (item.level < 1 || item.level > 100) return "Give level: a percentage from 1 to 100.";
+        }
+        if (Automations.APP.equals(item.type)) {
+            String[] found = oneApp(a.optString("trigger_app"));
+            if (found.length == 1) return found[0];
+            item.pkg = found[0];
+        }
+        if (Automations.OPEN.equals(item.action) || Automations.PLAY.equals(item.action)) {
+            String[] found = oneApp(a.optString("app"));
+            if (found.length == 1) return found[0];
+            item.app = found[0];
+        }
+        if (!Automations.OPEN.equals(item.action) && item.text.isEmpty()) return "Give text.";
+        if (item.text.length() > 1000) return "text is too long (at most 1000 characters).";
+        String answer = svc.askConfirm(svc.getString(R.string.tools_card_auto, item.when(svc), item.what(svc)), false);
+        Guard.forget(chat); // the OK was for the automation, not for a tap or a message that comes next
+        if (!answer.startsWith("APPROVED")) return "Not created. " + answer;
+        java.util.concurrent.FutureTask<Void> save = new java.util.concurrent.FutureTask<>(
+                () -> Automations.put(svc, item), null);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(save);
+        save.get();
+        return "Created. It runs on its own from now on; don't do the action now. The user sees, tries and deletes it "
+                + "in Settings > Automations."
+                + (Automations.PLAY.equals(item.action) ? " Whether the app starts that exact song is up to the app: "
+                + "tell them to try it there." : "")
+                + (Automations.OPEN.equals(item.action) || Automations.PLAY.equals(item.action)
+                ? " With the phone locked it shows a notification to tap instead." : "");
+    }
+
+    /** The one app with an icon that the name means: {package, label}, or {why there's none}. */
+    private String[] oneApp(String name) {
+        String q = name.trim().toLowerCase(Locale.ROOT);
+        if (q.isEmpty()) return new String[]{"Give the app's name."};
+        PackageManager pm = svc.getPackageManager();
+        List<String[]> top = new ArrayList<>();
+        int best = 0;
+        for (ResolveInfo ri : launchables()) {
+            String pkg = ri.activityInfo.packageName, label = AppNames.of(pm, ri);
+            String l = label.toLowerCase(Locale.ROOT);
+            int score = pkg.equalsIgnoreCase(q) ? 4 : l.equals(q) ? 3 : l.startsWith(q) ? 2 : l.contains(q) ? 1 : 0;
+            if (score == 0 || score < best || pkg.equals(svc.getPackageName())) continue;
+            if (score > best) {
+                best = score;
+                top.clear();
+            }
+            if (top.stream().noneMatch(t -> t[0].equals(pkg))) top.add(new String[]{pkg, label});
+        }
+        if (top.isEmpty()) return new String[]{"No installed app matches '" + name + "'. Use list_apps to see names."};
+        if (top.size() > 1) {
+            StringBuilder sb = new StringBuilder("Several apps match '" + name + "', so nothing was created:");
+            for (String[] t : top) sb.append("\n- ").append(t[1]).append(" (").append(t[0]).append(")");
+            return new String[]{sb.append("\nCall it again with the exact name or package.").toString()};
+        }
+        return top.get(0);
+    }
+
+    /** open_app: the app, or straight to a page of Settings or to the app's results for some words (Places). */
+    private String openApp(JSONObject a) throws Exception {
+        String app = a.optString("app").trim(), page = a.optString("page").trim(), search = a.optString("search").trim();
+        if (!page.isEmpty()) return openPage(page);
+        if (app.isEmpty()) return "Say which app.";
+        if (search.isEmpty()) return openApp(app);
+        String[] found = oneApp(app);
+        String link = found.length == 1 ? null : Places.search(found[0], search);
+        Intent there = link == null ? null : new Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(found[0])
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (there == null || background() || svc.getPackageManager().resolveActivity(there, 0) == null) {
+            String r = openApp(app);
+            return !r.startsWith("Opened") ? r : r.replace(" Call read_screen to see it.", "") + " It can't be opened at its results: search in it. "
+                    + "Call read_screen to see it.";
+        }
+        if (ruleRun() && !Guard.takeApproval(false, link)) { // (as open_url: words can carry the user's data away)
+            String answer = svc.askConfirm(svc.getString(R.string.tools_card_open_url, link), false);
+            if (!answer.startsWith("APPROVED")) return "Not opened. " + answer;
+        }
+        String taken = Team.takeApp(svc, McpServer.CALLER_CHAT.get(), found[0]);
+        if (taken != null) return taken;
+        startThere(there, found[0]);
+        return "Opened " + found[1] + " at its results for \"" + search + "\" (" + found[0] + "). Call read_screen to see it.";
+    }
+
+    /** A page of Android's Settings, by its name (Places). */
+    private String openPage(String page) throws Exception {
+        String action = Places.action(page);
+        if (action == null) return "Not opened: no Settings page is called \"" + page + "\". There are: " + String.join(", ", Places.pages())
+                + ". For another, open the Settings app.";
+        Intent there = new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ResolveInfo to = svc.getPackageManager().resolveActivity(there, 0);
+        if (to == null || to.activityInfo == null) return "Not opened: this phone has no page of its own for \"" + page + "\". Look for it in the Settings app.";
+        String pkg = to.activityInfo.packageName;
+        String taken = Team.takeApp(svc, McpServer.CALLER_CHAT.get(), pkg);
+        if (taken != null) return taken;
+        if (background()) {
+            Background.call(svc, "start\t" + screenKey() + "\t" + new android.content.ComponentName(pkg, to.activityInfo.name).flattenToString());
+            Thread.sleep(1500);
+        } else startThere(there, pkg);
+        return "Opened Settings at " + page + " (" + pkg + "). Call read_screen to see it.";
+    }
+
+    private void startThere(Intent there, String pkg) throws InterruptedException {
+        long mark = svc.ui.mark();
+        part("checks");
+        svc.startActivity(there);
+        if (pkg.equals(svc.foregroundPkg())) svc.ui.awaitAfter(mark, 700); // (it was in front already: its other page comes)
+        awaitOpened(pkg);
+    }
+
     private String openApp(String query) throws InterruptedException {
         PackageManager pm = svc.getPackageManager();
         String q = query.trim().toLowerCase(Locale.ROOT);
@@ -3554,6 +4949,7 @@ final class Tools {
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         long started = android.os.SystemClock.elapsedRealtime();
+        part("checks");
         svc.startActivity(launch);
         awaitOpened(best);
         android.util.Log.i("BuddyPerf", "open_app wait " + (android.os.SystemClock.elapsedRealtime() - started) + " ms");
@@ -3562,7 +4958,7 @@ final class Tools {
 
     /**
      * Waits for the app just started to be in front, drawn and quiet: a fraction of a second for one already running,
-     * up to 4 s for a cold start on a slow phone. The floor of 400 ms keeps a splash screen from passing for the app.
+     * up to 4 s for a cold start on a slow phone. A splash screen has nothing to read: it doesn't pass for the app.
      */
     private void awaitOpened(String pkg) throws InterruptedException {
         long start = android.os.SystemClock.elapsedRealtime();
@@ -3571,8 +4967,18 @@ final class Tools {
             if (pkg.equals(svc.foregroundPkg())) break;
             svc.ui.awaitAfter(mark, 150);
         }
-        Thread.sleep(Math.max(0, 400 - (android.os.SystemClock.elapsedRealtime() - start)));
-        svc.ui.awaitQuiet(250, 1000); // (content events come every 100 ms while a screen is still drawing)
+        part("front");
+        if (QUICK.get() || shown(NEXT.get(), 1000)) return;
+        Thread.sleep(Math.max(0, 200 - (android.os.SystemClock.elapsedRealtime() - start)));
+        svc.ui.awaitQuiet(QUIET_MS, 600); // (content events come every 100 ms while a screen is still drawing)
+        long shown = android.os.SystemClock.elapsedRealtime();
+        boolean empty = false;
+        while (drawnScreen() && android.os.SystemClock.elapsedRealtime() - shown < 1500) { // (a game never has any: not for long)
+            empty = true;
+            svc.ui.awaitAfter(svc.ui.mark(), 100);
+        }
+        if (empty) svc.ui.awaitQuiet(QUIET_MS, 600);
+        part("drawn");
     }
 
     private long installedVersion(String pkg) {
@@ -4023,7 +5429,11 @@ final class Tools {
         return "Opened " + url + ". Call read_screen to see it.";
     }
 
-    private JSONObject screenshot() throws Exception {
+    /** What the screenshot being taken on this thread was asked for. */
+    private final ThreadLocal<JSONObject> shotAsked = new ThreadLocal<>();
+
+    private JSONObject screenshot(JSONObject asked) throws Exception {
+        shotAsked.set(asked);
         if (background()) {
             byte[] jpg = Background.frame(svc, screenKey(), 0, 92);
             Bitmap full = jpg == null ? null : android.graphics.BitmapFactory.decodeByteArray(jpg, 0, jpg.length);
@@ -4042,7 +5452,13 @@ final class Tools {
     private JSONObject screenshotOnce() throws Exception {
         // Prefer MediaProjection (official screen-capture permission) when available.
         if (ScreenCapture.hasPermission() || ScreenCapture.ensureStarted(svc)) {
-            Bitmap full = ScreenCapture.captureBitmap();
+            Bitmap full;
+            svc.setIslandAside(true); // not part of what the agent sees
+            try {
+                full = ScreenCapture.captureBitmap();
+            } finally {
+                svc.setIslandAside(false);
+            }
             if (full != null) return picture(full);
         }
         svc.setBubblePassThrough(true);
@@ -4089,20 +5505,35 @@ final class Tools {
      * manager ended Buddy for it.
      */
     private JSONObject picture(Bitmap full) throws JSONException {
-        float scale = Math.min(1f, (float) SCREENSHOT_SHORT_SIDE / Math.min(full.getWidth(), full.getHeight()));
-        Bitmap small = scale < 1f
-                ? Bitmap.createScaledBitmap(full, Math.round(full.getWidth() * scale), Math.round(full.getHeight() * scale), true)
-                : full;
+        JSONObject asked = shotAsked.get();
+        if (asked == null) asked = new JSONObject();
+        int[] part = ScreenMarks.region(full.getWidth(), full.getHeight(), asked.optInt("zoom_x"), asked.optInt("zoom_y"),
+                asked.optInt("zoom_width"), asked.optInt("zoom_height"));
+        boolean zoom = part[2] < full.getWidth() || part[3] < full.getHeight();
+        float scale = ScreenMarks.scale(part, zoom, SCREENSHOT_SHORT_SIDE);
+        // (numbers only on the user's own screen: a background one has no windows to read them from)
+        ScreenMarks marks = background() || "user".equals(asked.optString("screen")) && Background.onFor(svc, screenKey())
+                ? null : findMarks(full, part);
+        Bitmap cut = zoom ? Bitmap.createBitmap(full, part[0], part[1], part[2], part[3]) : full;
+        Bitmap small = scale != 1f
+                ? Bitmap.createScaledBitmap(cut, Math.round(part[2] * scale), Math.round(part[3] * scale), true)
+                : cut;
+        if (cut != full && cut != small) cut.recycle();
         ByteArrayOutputStream jpg = new ByteArrayOutputStream();
         small.compress(Bitmap.CompressFormat.JPEG, 70, jpg);
-        byte[] jpgBytes = jpg.toByteArray();
+        byte[] jpgBytes = jpg.toByteArray(); // without the numbers: what the vision engine gets
         String note = String.format(Locale.ROOT,
                 "Screenshot %dx%d (screen is %dx%d). To tap something you see, multiply image coordinates by %.3f.",
                 small.getWidth(), small.getHeight(), full.getWidth(), full.getHeight(), 1f / scale);
+        if (zoom) {
+            note = String.format(Locale.ROOT, "Zoomed picture %dx%d of the screen part from (%d, %d), %dx%d. Screen x = %d "
+                            + "+ image x * %.3f, screen y = %d + image y * %.3f.", small.getWidth(), small.getHeight(),
+                    part[0], part[1], part[2], part[3], part[0], 1f / scale, part[1], 1f / scale);
+        }
 
         // Feed this frame to the vision engine (local + optional AI) and include textual vision context.
         try {
-            if (Prefs.visionEnabled(svc)) {
+            if (!zoom && Prefs.visionEnabled(svc)) { // (a zoomed part must not pass for the screen)
                 VisionEngine.submit(svc, jpgBytes, full.getWidth(), full.getHeight(), true);
             }
         } catch (Exception ignored) {}
@@ -4118,6 +5549,22 @@ final class Tools {
             }
         } catch (Exception ignored) {}
 
+        if (marks != null && !marks.list.isEmpty()) {
+            Bitmap numbered = drawMarks(small, marks, part, scale);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            numbered.compress(Bitmap.CompressFormat.JPEG, 70, out);
+            jpgBytes = out.toByteArray();
+            numbered.recycle();
+            StringBuilder list = new StringBuilder("\nNumbered on the picture (tap or long_press with mark):");
+            for (int i = 0; i < marks.list.size(); i++) {
+                list.append('\n').append(i + 1).append(' ').append(marks.list.get(i).what);
+            }
+            note += list;
+            marksByChat.put(marksKey(), marks);
+            marksApp.put(marksKey(), String.valueOf(svc.foregroundPkg()));
+        } else {
+            marksByChat.remove(marksKey());
+        }
         if (small != full) small.recycle();
         full.recycle();
         return new JSONObject().put("content", new JSONArray()

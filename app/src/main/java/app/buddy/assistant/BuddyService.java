@@ -64,6 +64,8 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     private AutoPause autoPause;
     private final KeepAwake keepAwake = new KeepAwake(this);
     private final WorkNotice workNotice = new WorkNotice(this);
+    /** The Dynamic Island at the top of the screen; made when the service connects. */
+    private DynamicIsland island;
 
     /** An outside session started or stopped working on the phone (main thread): the notification follows. */
     void outsideChanged() {
@@ -158,6 +160,9 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         mouse = new BuddyMouse(this, cursor);
         panel = new BuddyPanel(this, mouse);
         control = new ControlIndicator(this);
+        island = new DynamicIsland(this);
+        ChatHub.get(this).addListener(island);
+        island.poke();
         ChatHub.get(this).addListener(workNotice);
         workNotice.update(); // (clears one left by a process that was killed mid-run)
         bubble.show();
@@ -197,6 +202,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         Schedules.serviceStarted(this); // scheduled tasks' alarms, again after an update or a restart
         WarmUp.start(this); // the on-phone engine reads an agent's saved instructions again after an update
         Events.start(this); // and the events that start them (charger, Wi-Fi, Bluetooth, the day's first unlock)
+        Automations.watch(this);
         HiddenMute.check(this); // apps an earlier Buddy silenced on a hidden screen are heard again
         DebugLock.start(this); // Wireless debugging back on when the phone switches it off
         // background mode's helper, when the phone was restarted and the user asked for that (not right away: the
@@ -298,7 +304,13 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     public void onAccessibilityEvent(AccessibilityEvent event) {
         // Buddy's own bubble and cursor moving isn't the app answering
         CharSequence from = event.getPackageName();
-        if (from == null || !getPackageName().contentEquals(from)) ui.ping();
+        if (from == null || !getPackageName().contentEquals(from)) {
+            // (what these say needn't be found out by reading the whole screen again: see Tools.afterAction)
+            int what = event.getEventType();
+            if (from != null && (what == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED || what == AccessibilityEvent.TYPE_VIEW_SCROLLED
+                    || what == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)) ui.changed();
+            else ui.ping();
+        }
         if (bubble == null) return;
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) { // only toasts; notifications aren't read here
@@ -341,6 +353,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             marks.clear("LEFT: the user switched to another app before doing it.");
         }
         frontApp = front;
+        Automations.appInFront(this, front);
     }
 
     private String toast;
@@ -369,6 +382,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     /** The app in front (the home screen and Recents count as apps). */
     private String frontApp;
+
+    /** The app in front, as last seen (null before the first window). */
+    String frontApp() {
+        return frontApp;
+    }
 
     private java.util.Set<String> launchers;
 
@@ -539,6 +557,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         try {
             Background.stopWifiWait(this);
             Events.stop(this);
+            Automations.stop();
             DebugLock.stop(this);
             unregisterReceiver(lockReceiver);
             unregisterReceiver(cardReceiver);
@@ -547,6 +566,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         }
         if (panel != null) panel.remove();
         if (cursor != null) cursor.setPinned(false);
+        if (other != null) other.hide();
         BuddyVision.release();
         Florence.release();
         RemoteSession.stop();
@@ -559,6 +579,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         keepAwake.remove();
         ChatHub.get(this).removeListener(workNotice);
         workNotice.remove();
+        if (island != null) {
+            ChatHub.get(this).removeListener(island);
+            island.remove();
+            island = null;
+        }
         if (marks != null) marks.clear();
         if (bubble != null) bubble.remove();
         if (control != null) control.end();
@@ -588,6 +613,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     void applyTheme() {
         main.post(() -> {
             if (bubble != null) bubble.applyTheme();
+            if (panel != null) panel.onScreenChanged();
         });
     }
 
@@ -824,6 +850,25 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         cursor.follow(a[0], a[1], b[0], b[1], ms);
     }
 
+    /** The other hand's pointer (white, to tell them apart): there only while two fingers work. */
+    private CursorOverlay other;
+    private final Runnable otherGoes = () -> {
+        if (other != null) other.hide();
+    };
+
+    void showHands(TwoHands.Finger[] f) {
+        if (cursor == null) return;
+        main.post(() -> {
+            main.removeCallbacks(otherGoes);
+            cursor.follow(f[0].points, f[0].at, f[0].ms);
+            if (f.length < 2) return;
+            if (other == null) other = new CursorOverlay(this, true);
+            other.setLocked(cursor.locked());
+            other.follow(f[1].points, f[1].at, f[1].ms);
+            main.postDelayed(otherGoes, Math.max(f[0].at + f[0].ms, f[1].at + f[1].ms) + 500);
+        });
+    }
+
     void pulseCursor() {
         if (cursor != null) cursor.tapPulse();
     }
@@ -871,7 +916,33 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     @Override
     public JSONObject callTool(String name, JSONObject args) throws Exception {
-        return tools.call(name, args);
+        JSONObject r = tools.call(name, args);
+        String chat = McpServer.CALLER_CHAT.get();
+        Sessions.Session ses = chat == null ? null : ChatHub.get(this).sessions.find(chat);
+        Learned.Track t = ses == null ? null : ses.track;
+        if (t != null) {
+            t.used.add(name);
+            t.disturbed |= Direct.between(chat, r);
+        }
+        return r;
+    }
+
+    /** For VoiceControl: see Tools.quick, Tools.ready and Tools.acted. */
+    JSONObject quick(String name, JSONObject args) throws Exception {
+        return tools.quick(name, args);
+    }
+
+    int readyForNext() throws InterruptedException {
+        return tools.ready();
+    }
+
+    void acted(int window) {
+        tools.acted(window);
+    }
+
+    /** See Tools.tapHeard. */
+    String tapHeard(java.util.List<String> names) throws Exception {
+        return tools.tapHeard(names);
     }
 
     @Override
@@ -991,6 +1062,28 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         return paused;
     }
 
+    /** The island out of a screen capture's way, and back (tool thread); waits for the screen only if it was up. */
+    void setIslandAside(boolean on) {
+        final CountDownLatch done = new CountDownLatch(1);
+        final boolean[] wasUp = {false};
+        main.post(() -> {
+            wasUp[0] = island != null && island.setAside(on, null);
+            done.countDown();
+        });
+        try {
+            done.await(1, TimeUnit.SECONDS);
+            if (on && wasUp[0]) Thread.sleep(120);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Something the Dynamic Island shows may have changed (any thread). */
+    void pokeIsland() {
+        DynamicIsland i = island;
+        if (i != null) i.poke();
+    }
+
     /** An agent is using the phone's own screen (the control chip shows). */
     boolean controlActive() {
         return control != null && control.active();
@@ -999,6 +1092,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
     /** The control chip came or went (main thread): the notice for work off the screen goes or comes back. */
     void onControlChanged() {
         workNotice.update();
+        pokeIsland();
     }
 
     /** Pause (main thread): the agent's next phone action waits until resume, so the user can use the phone. */
@@ -1055,6 +1149,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         if (ses != null) hub.note(ses, Bubble.Kind.STEP, getString(note));
         if (bubble != null) bubble.onPauseChanged();
         workNotice.update();
+        pokeIsland();
         android.widget.Toast.makeText(this, toast, android.widget.Toast.LENGTH_SHORT).show();
     }
 
@@ -1160,6 +1255,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         keepAwake.update();
         if (bubble != null) bubble.onPauseChanged();
         workNotice.update();
+        pokeIsland();
         Triggers.get(this).wake(); // rule runs wait while paused
     }
 
@@ -1215,7 +1311,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     /** Tools that act on what the agent last read on the screen (element ids, points), so a stale read misleads them. */
     private static final java.util.Set<String> ON_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
-            "tap", "long_press", "type_text", "scroll", "swipe", "press", "do_steps", "collect", "find"));
+            "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "do_steps", "collect", "find"));
 
     /** Short vibration to get the user's attention (e.g. "tap Update"). */
     void nudge() {
@@ -1259,18 +1355,22 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         main.post(() -> {
             dimmed[0] = bubble.dimming();
             if (stroke != null) inWay[0] = bubble.blocks(stroke);
-            if (stroke != null && panel != null) {
+            // (only what the finger would hit steps aside: moving windows twice for every touch, and waiting for it,
+            // was a good part of each step on a slow phone)
+            if (stroke != null && panel != null && panel.blocks(stroke)) {
                 panel.setAside(on);
                 inWay[0] = true;
             }
-            bubble.setPassThrough(on);
+            if (!on || stroke == null || inWay[0]) bubble.setPassThrough(on);
+            if (island != null && island.setAside(on, stroke)) inWay[0] = true;
             marks.setPassThrough(on);
             done.countDown();
         });
+        if (!on) return; // (back in its place whenever the main thread gets to it: nothing waits for that)
         try {
             done.await(1, TimeUnit.SECONDS);
             // the compact panel's dimming fades out first
-            if (on && inWay[0]) Thread.sleep(dimmed[0] ? 350 : 120);
+            if (inWay[0]) Thread.sleep(dimmed[0] ? 350 : 120);
         } catch (InterruptedException ignored) {
         }
     }

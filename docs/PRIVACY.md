@@ -2,7 +2,7 @@
 
 *Last updated: 1 December 2026*
 
-Vexa is an open-source Android app (Apache 2.0), a modified version of Buddy by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) use your phone's apps for you. This policy explains what data Vexa handles. The source code is public at https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64, so every statement here can be checked.
+Vexa is an open-source Android app (Apache 2.0), a modified version of Vexa by Hamdi Ghorbel. It lets an AI agent of your choice (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot or Pi) use your phone's apps for you. This policy explains what data Vexa handles. The source code is public at https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64, so every statement here can be checked.
 
 ## Vexa has no servers
 

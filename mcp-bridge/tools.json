@@ -55,6 +55,27 @@
     }
   },
   {
+    "name": "account_fill",
+    "description": "Register or sign in with Vexa's own account in an app the user allowed, or in Chrome on a site they allowed: Vexa writes its email and a password of its own into the fields you give by element id (from read_screen). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email_element": {
+          "type": "integer",
+          "description": "The email field's element id"
+        },
+        "password_element": {
+          "type": "integer",
+          "description": "The password field's element id"
+        },
+        "confirm_element": {
+          "type": "integer",
+          "description": "The \"repeat password\" field's element id"
+        }
+      }
+    }
+  },
+  {
     "name": "type_text",
     "description": "Type into the focused text field (or the given element). Replaces its content unless append is true. Set submit to press the keyboard's enter/send action afterwards.",
     "inputSchema": {
@@ -684,7 +705,7 @@
   },
   {
     "name": "team",
-    "description": "Work that splits into parts that can run at the same time (compare a price in three shops, gather facts from several sites or apps, write it and review it): add a member per part with add and a message; they all work at once, each on a screen or browser tab of its own, which is much faster than doing the parts one after another yourself. In a chat without a team the first ones start one (the user sees it and can keep it or turn it off). A new member knows nothing of this conversation: give it everything it needs. Members are the chat's team, which you lead; each is an agent of its own, on the agent and model it was given (another one when the user names it, or one better at that part), that remembers what it did in this chat before. Members named in one call work at the same time; the call waits for what they answer (up to 8 minutes). Without a message it waits for the members still working; with stop it ends them. Give members different apps or sites (an app can only be open in one place). A single quick step needs no member. What a member answers shows in the chat under its name, so don't repeat it to the user. A team the user asks for goes through team_start instead: add is for the parts of a task. Remove members you added and no longer need with team_change (remove).",
+    "description": "Work that splits into parts that can run at the same time (compare a price in three shops, gather facts from several sites or apps, write it and review it): add a member per part with add and a message; Vexa first asks the user to approve that plan; then they all work at once, each on a screen or browser tab of its own, which is much faster than doing the parts one after another yourself. In a chat without a team the first ones start one (the user sees it and can keep it or turn it off). A new member knows nothing of this conversation: give it everything it needs. Members are the chat's team, which you lead; each is an agent of its own, on the agent and model it was given (another one when the user names it, or one better at that part), that remembers what it did in this chat before. Members named in one call work at the same time; the call waits for what they answer (up to 8 minutes). Without a message it waits for the members still working; with stop it ends them. Give members different apps or sites (an app can only be open in one place). A single quick step needs no member. What a member answers shows in the chat under its name, so don't repeat it to the user. A team the user asks for goes through team_start instead: add is for the parts of a task. Remove members you added and no longer need with team_change (remove).",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -958,6 +979,24 @@
         "app",
         "instruction"
       ]
+    }
+  },
+  {
+    "name": "add_automation",
+    "description": "Create an automation of the phone: something that happens each time on its own (headphones, charger, battery, Wi-Fi, a time, an app opened). Vexa shows it on a card and saves it only if the user approves.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "when": {"type": "string", "description": "time, charger_on, charger_off, battery_low, battery_high, headset_on, headset_off, wifi_on, wifi_off or app"},
+        "time": {"type": "string", "description": "For time: HH:MM"},
+        "days": {"type": "string", "description": "For time: mon,tue,wed,thu,fri,sat,sun; empty: every day"},
+        "level": {"type": "integer", "description": "For battery: percentage"},
+        "trigger_app": {"type": "string", "description": "For app: the app whose opening starts it"},
+        "action": {"type": "string", "description": "notify, open, play or ask"},
+        "app": {"type": "string", "description": "For open and play: the app"},
+        "text": {"type": "string", "description": "Notice, what to play, or the message to yourself"}
+      },
+      "required": ["when", "action"]
     }
   },
   {
@@ -1362,6 +1401,27 @@
         "ref",
         "text"
       ]
+    }
+  },
+  {
+    "name": "browser_account_fill",
+    "description": "Register or sign in with Vexa's own account on a site the user approved in Vexa's Settings: Vexa's app writes its email address and a password of its own for that site into the fields you give by number (from browser_read). You never see the password. Then tap the sign-up button yourself. Not for banks, payments or anything that costs money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "email_ref": {
+          "type": "integer",
+          "description": "The email field's number"
+        },
+        "password_ref": {
+          "type": "integer",
+          "description": "The password field's number"
+        },
+        "confirm_ref": {
+          "type": "integer",
+          "description": "The \"repeat password\" field's number"
+        }
+      }
     }
   },
   {

@@ -212,6 +212,31 @@ final class Routines {
         }
     }
 
+    /** What was already so when the run began, as its first step. */
+    static void first(String chat, JSONObject step) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return;
+        synchronized (runs) {
+            if (runs.peekFirst() != null) runs.peekFirst().add(0, step);
+        }
+    }
+
+    /** What came next (tap, type…) didn't work: kept with the last step that did, for Paths.learn. */
+    static void failed(String chat, String action) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return;
+        synchronized (runs) {
+            List<JSONObject> run = runs.peekFirst();
+            if (run == null || run.isEmpty()) return;
+            try {
+                JSONObject st = run.get(run.size() - 1), more = st.optJSONObject("_");
+                if (more == null) st.put("_", more = new JSONObject());
+                if (!"type".equals(more.optString("failed"))) more.put("failed", action);
+            } catch (JSONException ignored) {
+            }
+        }
+    }
+
     /** The last noted step waited for something after it (a do_steps "until"): so does its routine step. */
     static void untilLast(String chat, JSONObject until) {
         Deque<List<JSONObject>> runs = noted.get(key(chat));
@@ -226,8 +251,29 @@ final class Routines {
         }
     }
 
+    /** A copy of the steps noted in the chat's run in progress (or just over). */
+    static List<JSONObject> lastRun(String chat) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return new ArrayList<>();
+        synchronized (runs) {
+            return runs.peekFirst() == null ? new ArrayList<>() : new ArrayList<>(runs.peekFirst());
+        }
+    }
+
     static void forget(String chat) {
         noted.remove(key(chat));
+    }
+
+    /** Without what was noted only for Learned (what was typed, a switch's state). */
+    private static JSONObject plain(JSONObject st) {
+        if (!st.has("_")) return st;
+        try {
+            JSONObject out = new JSONObject(st.toString());
+            out.remove("_");
+            return out;
+        } catch (JSONException e) {
+            return new JSONObject();
+        }
     }
 
     /** The steps noted in this chat: its current run, and the ones before it, as routine steps for the agent. */
@@ -242,7 +288,7 @@ final class Routines {
                     continue;
                 }
                 b.append(i == 0 ? "This run" : i == 1 ? "The run before" : "Two runs before").append(":\n");
-                for (JSONObject st : run) b.append(st).append('\n');
+                for (JSONObject st : run) b.append(plain(st)).append('\n');
                 i++;
             }
         }

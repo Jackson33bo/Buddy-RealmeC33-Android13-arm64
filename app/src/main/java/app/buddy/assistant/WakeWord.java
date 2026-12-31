@@ -16,7 +16,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * "Vexa": while the switch is on, the screen is on and unlocked and nothing else is using the voice, the
+ * "Buddy": while the switch is on, the screen is on and unlocked and nothing else is using the voice, the
  * microphone goes to a small keyword spotter on this phone (native/kws.c, sherpa-onnx), a process of its own. Nothing
  * is kept or sent. Hearing the phrase starts listening as the assistant button does.
  */
@@ -32,6 +32,8 @@ final class WakeWord implements Runnable {
     private volatile boolean stopped;
     private volatile boolean heard;
     private Process helper;
+    /** The word the helper is listening for. */
+    private String spoken = "";
 
     /** Whether this build carries the model (tools/kws.sh): a Gradle build doesn't. */
     static boolean built(Context c) {
@@ -73,6 +75,10 @@ final class WakeWord implements Runnable {
                     end(); // no memory held while it can't be used for long
                     Thread.sleep(1500);
                     continue;
+                }
+                if (!spoken.equals(Prefs.wakeName(c))) { // changed in Settings: listen for the new one
+                    end();
+                    writeKeywords(dir);
                 }
                 if (helper == null || !helper.isAlive()) start(dir);
                 if (mic == null) {
@@ -153,8 +159,8 @@ final class WakeWord implements Runnable {
         byte[] buf = new byte[64 * 1024];
         for (String name : FILES) {
             File to = new File(dir, name);
-            // (keywords.txt is small: written afresh, a build may change the phrase)
-            if (to.isFile() && !"keywords.txt".equals(name)) continue;
+            if ("keywords.txt".equals(name)) continue; // written from the user's word (writeKeywords)
+            if (to.isFile()) continue;
             File part = new File(dir, name + ".part");
             try (InputStream in = c.getAssets().open("kws/" + name); OutputStream out = new FileOutputStream(part)) {
                 int n;
@@ -164,6 +170,31 @@ final class WakeWord implements Runnable {
             if (!part.renameTo(to)) throw new java.io.IOException("can't write " + to);
         }
         return dir;
+    }
+
+    private void writeKeywords(File dir) throws java.io.IOException {
+        java.util.Map<String, Double> scores = new java.util.HashMap<>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getAssets().open("wake-pieces.txt"),
+                StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                int space = line.indexOf(' ');
+                scores.put(line.substring(0, space), Double.parseDouble(line.substring(space + 1)));
+            }
+        }
+        spoken = Prefs.wakeName(c);
+        java.util.List<String> pieces = WakePhrase.pieces(spoken, scores);
+        if (pieces == null) pieces = WakePhrase.pieces("Vexa", scores);
+        try (OutputStream out = new FileOutputStream(new File(dir, "keywords.txt"))) {
+            out.write((android.text.TextUtils.join(" ", pieces) + " :2.0 #" + THRESHOLD + " @WAKE\n")
+                    .getBytes(StandardCharsets.UTF_8));
+            // "Vexa" as the English model takes it from Spanish speakers
+            if (WakePhrase.clean(spoken).equals("VEXA")) for (String as : new String[]{"VIXA", "BEXA", "BIXA", "VEXER"}) {
+                java.util.List<String> p = WakePhrase.pieces(as, scores);
+                if (p != null) out.write((android.text.TextUtils.join(" ", p) + " :2.0 #" + THRESHOLD + " @WAKE\n")
+                        .getBytes(StandardCharsets.UTF_8));
+            }
+        }
     }
 
     private void start(File dir) throws Exception {
@@ -208,6 +239,13 @@ final class WakeWord implements Runnable {
         }
         BuddyService svc = BuddyService.get();
         if (svc == null) return;
+        String hello = c.getString(R.string.wake_greeting);
+        if (!hello.isEmpty()) {
+            svc.runOnMain(() -> Voice.filler(svc, hello));
+            // listening would cut it off: wait for it to start (a voice takes a moment) and to end
+            for (int i = 0; i < 20 && !Voice.isSpeaking(); i++) Thread.sleep(100);
+            for (int i = 0; i < 40 && Voice.isSpeaking(); i++) Thread.sleep(100);
+        }
         svc.runOnMain(() -> {
             Bubble bubble = svc.bubble();
             if (bubble != null) bubble.assist();

@@ -1,4 +1,4 @@
-// Vexa's wake word ("Vexa"): sherpa-onnx's keyword spotter over the microphone, all on the phone.
+// Buddy's wake word ("Hey Buddy"): sherpa-onnx's keyword spotter over the microphone, all on the phone.
 // Started by app.buddy.assistant.WakeWord as its own process; the sherpa-onnx libraries lie beside the model.
 // Build: native/build.sh → libbuddykws.so (a program)
 //   usage: libbuddykws.so <model dir> <threshold> <sherpa-onnx version it was built against>
@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
     c.model_config.tokens = tok;
     c.model_config.num_threads = 1;
     c.model_config.provider = "cpu";
-    c.max_active_paths = 4;
+    c.max_active_paths = 8; // (4 missed "Buddy" said the Spanish way far more often)
     c.num_trailing_blanks = 1;
     c.keywords_score = 2.0f;
     c.keywords_threshold = (float) atof(argv[2]);

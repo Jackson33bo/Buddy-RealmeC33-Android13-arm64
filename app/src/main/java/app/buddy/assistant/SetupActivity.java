@@ -49,7 +49,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private void build() {
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         root.setFitsSystemWindows(true);
         if (page != null) { // a page: Back and its name on top, no tabs below
             LinearLayout top = row(this);
@@ -65,6 +65,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             root.addView(top, full());
         }
         scroll = new ScrollView(this);
+        Glass.melt(scroll);
         list = column(this);
         list.setPaddingRelative(0, dp(this, 12), 0, dp(this, 24));
         scroll.addView(list);
@@ -478,8 +479,8 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         FrameLayout ft = new FrameLayout(this);
         ft.setBackground(oval(ACCENT_SOFT));
         ImageView fv = new ImageView(this);
-        Face.set(fv, R.drawable.bubble_face);
-        int fs = dp(this, Face.size(this, 30, 36));
+        Face.set(fv, true);
+        int fs = dp(this, Face.size(this, 38, 36));
         ft.addView(fv, new FrameLayout.LayoutParams(fs, fs, Gravity.CENTER));
         fr.addView(ft, new LinearLayout.LayoutParams(dp(this, 38), dp(this, 38)));
         LinearLayout.LayoutParams fp = weight1();
@@ -541,7 +542,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         tt.addView(title(this, Account.nameOf(backend), 17));
         String d = Models.agentDefault(backend);
         tt.addView(single(text(this, d.isEmpty() ? getString(R.string.agents_model_default) : Models.label(backend, d), 14, TEXT2)));
-        boolean ready = SetupState.signedIn(this, backend);
+        boolean ready = SetupState.ready(this, backend);
         String on = ready ? runsOn(backend, d) : getString(R.string.agents_not_set_up);
         if (!on.isEmpty()) tt.addView(single(text(this, on, 13, ready ? MUTED : ERR)));
         top.addView(tt, weight1());
@@ -554,6 +555,54 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         nc.addView(line, lp);
         nc.addView(protect(smallJobsRow()), full()); // what checks the agents' taps: the user's own choice
         addCard(nc);
+
+        // ---- the direct engine: chats that need no Linux
+        list.addView(sectionLabel(this, getString(R.string.direct_section)));
+        LinearLayout dc = card();
+        dc.addView(switchRow(this, getString(R.string.direct_title), getString(R.string.direct_info), Prefs.direct(this), use -> {
+            Prefs.setDirect(this, use);
+            ChatHub.get(this).changed();
+            render();
+        }), full());
+        if (Prefs.direct(this)) {
+            dc.addView(divider(), lineParams());
+            Providers.P now = "opencode".equals(backend) && !Prefs.devMode(this) ? Providers.of(d) : null;
+            dc.addView(valueRow(getString(R.string.direct_new_chats), now != null && !now.openai.isEmpty() && !OnPhone.ID.equals(now.id)
+                    ? now.name : getString(Direct.first(this).isEmpty() ? R.string.direct_none : R.string.direct_choose), v -> pickDirect()), full());
+            dc.addView(divider(), lineParams());
+            dc.addView(switchRow(this, getString(R.string.direct_fast), getString(R.string.direct_fast_info),
+                    Prefs.fastModel(this), fast -> Prefs.setFastModel(this, fast)), full());
+            dc.addView(divider(), lineParams());
+            dc.addView(switchRow(this, getString(R.string.direct_think_ahead), getString(R.string.direct_think_ahead_info),
+                    Prefs.thinkAhead(this), ahead -> Prefs.setThinkAhead(this, ahead)), full());
+            TextView risk = text(this, getString(R.string.direct_think_ahead_risk), 13, ERR);
+            risk.setPadding(dp(this, 16), 0, dp(this, 16), dp(this, 16));
+            dc.addView(risk, full());
+        }
+        addCard(dc);
+
+        // ---- what makes every agent quicker, those in Linux too
+        list.addView(sectionLabel(this, getString(R.string.quick_section)));
+        LinearLayout qc = card();
+        qc.addView(switchRow(this, getString(R.string.direct_ways), getString(R.string.direct_ways_info), Prefs.learnWays(this), ways -> {
+            Prefs.setLearnWays(this, ways);
+            render();
+        }), full());
+        int known = Prefs.learnWays(this) ? Learned.all(this).size() : 0;
+        if (known > 0) {
+            qc.addView(divider(), lineParams());
+            qc.addView(valueRow(getString(R.string.direct_ways_forget), String.valueOf(known), v -> {
+                Learned.forgetAll(this);
+                render();
+            }), full());
+        }
+        qc.addView(divider(), lineParams());
+        qc.addView(switchRow(this, getString(R.string.quick_early), getString(R.string.quick_early_info),
+                Prefs.earlyAgent(this), early -> Prefs.setEarlyAgent(this, early)), full());
+        qc.addView(divider(), lineParams());
+        qc.addView(switchRow(this, getString(R.string.quick_lite), getString(R.string.quick_lite_info),
+                Prefs.liteOrders(this), lite -> Prefs.setLiteOrders(this, lite)), full());
+        addCard(qc);
 
         // ---- connected
         list.addView(sectionLabel(this, getString(R.string.agents_connected)));
@@ -681,6 +730,49 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     }
 
     /** The default agent: the ones ready to answer, then the others, which lead to their setup. Then its model. */
+    /** Which service new chats use, on the direct engine: they become OpenCode's by default (Direct), without Linux tools. */
+    private void pickDirect() {
+        final List<Providers.P> can = new ArrayList<>();
+        for (Providers.P p : Providers.forAgent("opencode")) {
+            if (!p.openai.isEmpty() && !OnPhone.ID.equals(p.id) && !p.defaultModel().isEmpty()) can.add(p);
+        }
+        if (can.isEmpty()) {
+            startActivity(new Intent(this, AddConnectionActivity.class));
+            return;
+        }
+        LinearLayout c = column(this);
+        c.addView(title(this, getString(R.string.direct_pick), 18));
+        TextView about = text(this, getString(R.string.direct_plan_note), 13, MUTED);
+        about.setPaddingRelative(0, dp(this, 6), 0, dp(this, 8));
+        c.addView(about);
+        final Dialog[] sheet = new Dialog[1];
+        for (Providers.P p : can) {
+            LinearLayout r = row(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPaddingRelative(dp(this, 4), dp(this, 10), dp(this, 4), dp(this, 10));
+            r.setBackgroundResource(ripple(this, false));
+            r.addView(letterTile(p.name));
+            LinearLayout t = column(this);
+            t.setPaddingRelative(dp(this, 14), 0, 0, 0);
+            t.addView(title(this, p.name, 15));
+            t.addView(text(this, p.defaultModel(), 13, MUTED));
+            r.addView(t, weight1());
+            r.setOnClickListener(v -> {
+                sheet[0].dismiss();
+                Prefs.setAgentDefault(this, "opencode", Providers.ref(p, p.defaultModel()));
+                Prefs.setBackend(this, "opencode");
+                Prefs.setNewChatDefaultAgent(this, true);
+                Prefs.setDevMode(this, false);
+                ChatHub.get(this).changed();
+                Toast.makeText(this, getString(R.string.direct_picked, p.name), Toast.LENGTH_LONG).show();
+                render();
+            });
+            c.addView(r, full());
+        }
+        sheet[0] = bottomSheet(this, c);
+        sheet[0].show();
+    }
+
     private void pickAgentSheet() {
         LinearLayout c = column(this);
         TextView h = title(this, getString(R.string.agents_pick_title), 18);
@@ -1452,6 +1544,18 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     render();
                 }), topGap(8));
         vc.addView(text(this, getString(R.string.setup_voice_pause_info), 13, MUTED), topGap(8));
+        vc.addView(switchRow(this, getString(R.string.setup_local_orders), getString(R.string.setup_local_orders_info),
+                Prefs.localOrders(this), on -> Prefs.setLocalOrders(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_voice_spelling), getString(R.string.setup_voice_spelling_info),
+                Prefs.voiceSpelling(this), on -> Prefs.setVoiceSpelling(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_voice_early), getString(R.string.setup_voice_early_info),
+                Prefs.voiceEarly(this), on -> Prefs.setVoiceEarly(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_voice_control), getString(R.string.setup_voice_control_info),
+                Prefs.voiceControl(this), on -> Prefs.setVoiceControl(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_correct_live), getString(R.string.setup_correct_live_info),
+                Prefs.correctLive(this), on -> Prefs.setCorrectLive(this, on)), topGap(16));
+        vc.addView(switchRow(this, getString(R.string.setup_voice_ahead), getString(R.string.setup_voice_ahead_info, Ahead.TRIES),
+                Prefs.voiceAhead(this), on -> Prefs.setVoiceAhead(this, on)), topGap(16));
         vc.addView(fieldLabel(getString(R.string.setup_voice_max), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"0", getString(R.string.setup_voice_no_limit)},
                         {"60000", getString(R.string.rules_minutes, 1)}, {"120000", getString(R.string.rules_minutes, 2)},
@@ -1502,6 +1606,11 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             });
             vc.addView(voices, topGap(8));
         }
+        TextView check = text(this, getString(R.string.voice_check), 15, ACCENT_TEXT);
+        check.setPaddingRelative(dp(this, 4), dp(this, 14), dp(this, 4), dp(this, 14));
+        check.setBackgroundResource(ripple(this, false));
+        check.setOnClickListener(v -> VoiceCheck.run(this));
+        vc.addView(check, topGap(8));
         vc.addView(fieldLabel(getString(R.string.setup_languages), Voice.languageName(Prefs.voiceLang(this))), topGap(16));
         TextView lh = text(this, getString(R.string.setup_languages_hint), 13, MUTED);
         vc.addView(lh, topGap(4));
@@ -1559,12 +1668,30 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         vc.addView(text(this, getString(R.string.setup_assist_info), 13, MUTED), topGap(8));
         vc.addView(switchRow(this, getString(R.string.setup_assist_unlocked), getString(R.string.setup_assist_unlocked_info),
                 Prefs.assistUnlockedOnly(this), on -> Prefs.setAssistUnlockedOnly(this, on)), topGap(8));
-        if (WakeWord.built(this)) vc.addView(switchRow(this, getString(R.string.wake_word), getString(R.string.wake_word_info),
-                Prefs.wakeWord(this), on -> {
-                    Prefs.setWakeWord(this, on);
-                    if (on && !Voice.micAllowed(this)) Voice.askMic(this, 71);
-                    else WakeService.apply(this);
-                }), topGap(8));
+        if (WakeWord.built(this)) {
+            vc.addView(switchRow(this, WakePhrase.named(this, R.string.wake_word), WakePhrase.named(this, R.string.wake_word_info),
+                    Prefs.wakeWord(this), on -> {
+                        Prefs.setWakeWord(this, on);
+                        if (on && !Voice.micAllowed(this)) Voice.askMic(this, 71); // (onResume starts it after the answer)
+                        else WakeService.apply(this);
+                    }), topGap(8));
+            // the user's own word, saved with its button
+            vc.addView(fieldLabel(getString(R.string.wake_name), null), topGap(12));
+            EditText name = mirrorField(Prefs.wakeName(this), "Jarvis");
+            vc.addView(name, topGap(8));
+            android.widget.Button save = button(this, getString(R.string.wake_name_save), false);
+            save.setOnClickListener(v -> {
+                String word = name.getText().toString().trim();
+                if (!WakePhrase.usable(word)) {
+                    Toast.makeText(this, R.string.wake_name_short, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Prefs.setWakeName(this, word);
+                WakeService.apply(this); // (its notification says the new word)
+                render();
+            });
+            vc.addView(save, topGap(8));
+        }
         // the agent of the new chat that live voice starts from the hold menu or the power button
         vc.addView(fieldLabel(getString(R.string.setup_live_agent), null), topGap(16));
         vc.addView(segmented(this, new String[][]{{"", getString(R.string.setup_live_agent_default)},
@@ -1606,7 +1733,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             st.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             RemoteSession.State rs = RemoteSession.state;
             st.addView(dot(this, rs == RemoteSession.State.ACTIVE ? OK : rs == RemoteSession.State.ERROR ? ERR : ACCENT, 8));
-            TextView stt = monoText(this, rs == RemoteSession.State.ACTIVE
+            TextView stt = text(this, rs == RemoteSession.State.ACTIVE
                     ? getString(R.string.setup_remote_active, Prefs.remoteName(this))
                     : rs == RemoteSession.State.ERROR ? RemoteSession.detail
                     : getString(rs == RemoteSession.State.STARTING ? R.string.setup_remote_starting
@@ -1649,7 +1776,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             cs.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             CodexRemote.State cr = CodexRemote.state;
             cs.addView(dot(this, cr == CodexRemote.State.ACTIVE ? OK : cr == CodexRemote.State.ERROR ? ERR : ACCENT, 8));
-            TextView cst = monoText(this, cr == CodexRemote.State.ACTIVE ? getString(R.string.setup_codex_active)
+            TextView cst = text(this, cr == CodexRemote.State.ACTIVE ? getString(R.string.setup_codex_active)
                     : cr == CodexRemote.State.ERROR ? CodexRemote.detail
                     : getString(cr == CodexRemote.State.STARTING ? R.string.setup_remote_starting : R.string.setup_remote_stopped),
                     12, cr == CodexRemote.State.ERROR ? ERR : MUTED);
@@ -1678,7 +1805,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             st.setPaddingRelative(dp(this, 16), 0, dp(this, 16), dp(this, 14));
             SshServer.State ss = SshServer.state;
             st.addView(dot(this, ss == SshServer.State.ACTIVE ? OK : ss == SshServer.State.ERROR ? ERR : ACCENT, 8));
-            TextView stt = monoText(this, ss == SshServer.State.ACTIVE ? getString(R.string.setup_ssh_active, SshServer.PORT)
+            TextView stt = text(this, ss == SshServer.State.ACTIVE ? getString(R.string.setup_ssh_active, SshServer.PORT)
                     : ss == SshServer.State.ERROR ? SshServer.detail
                     : getString(ss == SshServer.State.STARTING ? R.string.setup_remote_starting : R.string.setup_remote_stopped),
                     12, ss == SshServer.State.ERROR ? ERR : MUTED);
@@ -1744,6 +1871,13 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             if (on) HiddenNotice.cancel(this);
             BuddyService svc = BuddyService.get();
             if (svc != null) svc.applyBubbleSetting();
+        }), full());
+        ex.addView(divider(), lineParams());
+        ex.addView(switchRow(this, getString(R.string.setup_island), getString(R.string.setup_island_info),
+                Prefs.island(this), on -> {
+            Prefs.setIsland(this, on);
+            BuddyService svc = BuddyService.get();
+            if (svc != null) svc.pokeIsland();
         }), full());
         ex.addView(divider(), lineParams());
         // not over Buddy's own screens (issue #73); this screen is one of them, so the change shows at once
@@ -1834,7 +1968,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         rules.addView(rt, weight1());
         int ruleCount = Rules.all(this).size();
         if (ruleCount > 0) {
-            TextView rc = monoText(this, String.valueOf(ruleCount), 13, Prefs.rulesOn(this) ? ACCENT_TEXT : MUTED);
+            TextView rc = text(this, String.valueOf(ruleCount), 13, Prefs.rulesOn(this) ? ACCENT_TEXT : MUTED);
             rc.setPaddingRelative(dp(this, 12), 0, dp(this, 4), 0);
             rules.addView(rc);
         }
@@ -1895,6 +2029,24 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                 BackgroundActivity.class);
         bgm.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
         ex.addView(bgm, full());
+        ex.addView(divider(), lineParams());
+        View aut = navRow(R.drawable.ms_auto_awesome, getString(R.string.auto_title), getString(R.string.auto_row), false,
+                AutomationsActivity.class);
+        aut.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(aut, full());
+        ex.addView(divider(), lineParams());
+        ex.addView(protect(switchRow(this, getString(R.string.memory_title), getString(R.string.memory_info),
+                MemoryLog.on(this), on -> MemoryLog.setOn(this, on))), full());
+        ex.addView(divider(), lineParams());
+        View mem = navRow(R.drawable.ms_replay, getString(R.string.memory_manage), getString(R.string.memory_manage_sub),
+                false, MemoryActivity.class);
+        mem.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(mem, full());
+        ex.addView(divider(), lineParams());
+        View acc = navRow(R.drawable.ms_devices, getString(R.string.account_title), getString(R.string.account_row),
+                !BuddyAccount.email(this).isEmpty(), BuddyAccountActivity.class);
+        acc.setPaddingRelative(dp(this, 16), dp(this, 10), dp(this, 16), dp(this, 10));
+        ex.addView(acc, full());
         ex.addView(divider(), lineParams());
         View sch = navRow(R.drawable.ms_schedule, getString(R.string.schedules_title), getString(R.string.schedules_row), false,
                 SchedulesActivity.class);
@@ -2038,7 +2190,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         c.setPaddingRelative(dp(this, 16), dp(this, 14), dp(this, 16), dp(this, 14));
         LinearLayout head = row(this);
         head.addView(title(this, getString(R.string.setup_card_title), 17));
-        TextView n = monoText(this, done + "/5", 12, complete ? OK : ACCENT_TEXT);
+        TextView n = text(this, done + "/5", 12, complete ? OK : ACCENT_TEXT);
         n.setTypeface(mono(this, 600));
         n.setPaddingRelative(dp(this, 8), dp(this, 2), 0, 0);
         head.addView(n, weight1());
@@ -2099,7 +2251,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
                     circle.addView(ck, new FrameLayout.LayoutParams(dp(this, 16), dp(this, 16), Gravity.CENTER));
                 } else {
                     circle.setBackground(outlined(this, 0x00000000, 12, isNext ? ACCENT : CARD2, 2));
-                    TextView num = monoText(this, String.valueOf(i + 1), 12, isNext ? ACCENT_TEXT : MUTED);
+                    TextView num = text(this, String.valueOf(i + 1), 12, isNext ? ACCENT_TEXT : MUTED);
                     num.setTypeface(mono(this, 600));
                     num.setGravity(Gravity.CENTER);
                     circle.addView(num, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
@@ -2152,7 +2304,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     private View fieldLabel(String s, String right) {
         LinearLayout r = row(this);
         r.addView(title(this, s, 15), weight1());
-        if (right != null) r.addView(monoText(this, right, 12, MUTED));
+        if (right != null) r.addView(text(this, right, 12, MUTED));
         return r;
     }
 
@@ -2573,7 +2725,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout names = column(this);
         names.addView(text(this, Parakeet.NAME, 15, TEXT));
-        names.addView(monoText(this, getString(R.string.onphone_size_license,
+        names.addView(text(this, getString(R.string.onphone_size_license,
                 android.text.format.Formatter.formatShortFileSize(this, Parakeet.size()), Parakeet.LICENSE), 12, MUTED));
         head.addView(names, weight1());
         final boolean have = Parakeet.downloaded(this), going = Parakeet.busy;
@@ -2678,7 +2830,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
 
     private LinearLayout card() {
         LinearLayout c = column(this);
-        c.setBackground(rounded(this, CARD, 20));
+        c.setBackground(rounded(this, CARD, 24));
         c.setClipToOutline(true);
         return c;
     }
@@ -2727,7 +2879,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             Browser.State bs = Browser.state;
             boolean busy = bs == Browser.State.INSTALLING || bs == Browser.State.STARTING;
             st.addView(dot(this, bs == Browser.State.READY ? OK : bs == Browser.State.ERROR ? ERR : busy ? ACCENT : MUTED, 8));
-            TextView stt = monoText(this, bs == Browser.State.ERROR ? Browser.detail
+            TextView stt = text(this, bs == Browser.State.ERROR ? Browser.detail
                     : getString(bs == Browser.State.INSTALLING ? R.string.browser_state_installing
                     : bs == Browser.State.STARTING ? R.string.browser_state_starting
                     : bs == Browser.State.READY ? R.string.browser_state_running
@@ -2869,7 +3021,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
     /** Agents that can't answer chats yet (not installed or not signed in): greyed out in pickers. */
     private java.util.Set<String> notReady() {
         java.util.Set<String> s = new java.util.HashSet<>();
-        for (Account a : Account.ALL) if (!SetupState.signedIn(this, a.agent)) s.add(a.agent);
+        for (Account a : Account.ALL) if (!SetupState.ready(this, a.agent)) s.add(a.agent);
         return s;
     }
 
@@ -2967,7 +3119,7 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         LinearLayout t = column(this);
         t.setPaddingRelative(dp(this, 12), 0, dp(this, 8), 0);
         t.addView(title(this, title, 15));
-        t.addView(single(monoText(this, sub, 12, on ? OK : MUTED)));
+        t.addView(single(text(this, sub, 12, on ? OK : MUTED)));
         r.addView(t, weight1());
         r.addView(icon(this, R.drawable.ms_chevron_right, MUTED, 22));
         r.setOnClickListener(v -> startActivity(new Intent(this, screen)));

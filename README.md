@@ -17,13 +17,13 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 
 <p align="center"><a href="https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml"><b>Get the APK (latest build)</b></a> · Android 11+, 64-bit</p>
 
-> Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. Inside, Vexa keeps Buddy's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Buddy signed with the same key and keeps its data.
+> Vexa is a modified version of [Vexa](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Vexa, not Vexa. Inside, Vexa keeps Vexa's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Vexa signed with the same key and keeps its data.
 
 <div align="center">
 
 https://github.com/user-attachments/assets/d07936fc-4788-4ab5-a105-31b3e9aeba4f
 
-<sub>Codex turns on the lights while OpenCode's free model adds a Switch 2 to the Amazon cart (real recordings of the original Buddy, waiting sped up)</sub>
+<sub>Codex turns on the lights while OpenCode's free model adds a Switch 2 to the Amazon cart (real recordings of the original Vexa, waiting sped up)</sub>
 </div>
 
 <table>
@@ -139,7 +139,7 @@ More in [Security in detail](docs/GUIDE.md#security-in-detail). Found a problem?
 - [Benchmark](benchmark/README.md): which model uses a phone best
 - [Privacy policy](docs/PRIVACY.md)
 
-**In the press (about the original Buddy):** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
+**In the press (about the original Vexa):** [ProPakistani](https://propakistani.pk/2026/10/12/this-free-android-app-lets-claude-code-use-your-phone/), [The Neutral](https://theneutral.pk/this-free-android-app-lets-ai-control-your-phone-without-a-pc/), [Trendshift](https://trendshift.io/repositories/289557) (October 2026)
 
 ## Linux Desktop (port)
 

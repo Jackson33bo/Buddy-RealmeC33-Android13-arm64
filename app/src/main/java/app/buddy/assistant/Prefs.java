@@ -452,6 +452,15 @@ final class Prefs {
         sp(c).edit().putInt("helper_version", v).apply();
     }
 
+    /** The Dynamic Island at the top of the screen while Buddy listens, works or speaks. */
+    static boolean island(Context c) {
+        return sp(c).getBoolean("island", true);
+    }
+
+    static void setIsland(Context c, boolean on) {
+        sp(c).edit().putBoolean("island", on).apply();
+    }
+
     /** Whether the floating bubble is shown. When off, it still appears for approval cards. */
     static boolean bubbleEnabled(Context c) {
         return sp(c).getBoolean("bubble", true);
@@ -520,7 +529,17 @@ final class Prefs {
         sp(c).edit().putString("assist_mode", mode).apply();
     }
 
-    /** Listen for the one-word wake phrase "Vexa"; off until the user switches it on. */
+    /** The assistant gesture does nothing while the phone is locked (issue #80: power held in a pocket or on standby). */
+    /** Listen for "Buddy" (WakeWord); off until the user switches it on. */
+    /** What the user says to wake Buddy. */
+    static String wakeName(Context c) {
+        return sp(c).getString("wake_name", "Vexa");
+    }
+
+    static void setWakeName(Context c, String name) {
+        sp(c).edit().putString("wake_name", name).apply();
+    }
+
     static boolean wakeWord(Context c) {
         return sp(c).getBoolean("wake_word", false);
     }
@@ -529,7 +548,6 @@ final class Prefs {
         sp(c).edit().putBoolean("wake_word", on).apply();
     }
 
-    /** The assistant gesture does nothing while the phone is locked (issue #80: power held in a pocket or on standby). */
     static boolean assistUnlockedOnly(Context c) {
         return sp(c).getBoolean("assist_unlocked_only", false);
     }
@@ -611,6 +629,132 @@ final class Prefs {
 
     static void setVoicePauseMs(Context c, long ms) {
         sp(c).edit().putLong("voice_pause_ms", ms).apply();
+    }
+
+    /** Simple orders are done by Buddy itself, without an agent (see LocalOrder). On unless switched off. */
+    static boolean localOrders(Context c) {
+        return sp(c).getBoolean("local_orders", true);
+    }
+
+    static void setLocalOrders(Context c, boolean on) {
+        sp(c).edit().putBoolean("local_orders", on).apply();
+    }
+
+    /** Chats on a saved service without Linux tools run in Buddy itself, no Linux started (see Direct). On unless switched off. */
+    static boolean direct(Context c) {
+        return sp(c).getBoolean("direct", true);
+    }
+
+    static void setDirect(Context c, boolean on) {
+        sp(c).edit().putBoolean("direct", on).apply();
+    }
+
+    /** The first-run guide's "Without Linux": a service with a key instead of an agent. */
+    static boolean directSetup(Context c) {
+        return sp(c).getBoolean("direct_setup", false);
+    }
+
+    static void setDirectSetup(Context c, boolean on) {
+        sp(c).edit().putBoolean("direct_setup", on).apply();
+    }
+
+    /** What is dictated gets its accents, capitals and punctuation (see Spelling). On unless switched off. */
+    static boolean voiceSpelling(Context c) {
+        return sp(c).getBoolean("voice_spelling", true);
+    }
+
+    static void setVoiceSpelling(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_spelling", on).apply();
+    }
+
+    /** The model starts on the answer at the user's pauses, before the message is sent (see Ahead). On unless switched off. */
+    static boolean voiceAhead(Context c) {
+        return sp(c).getBoolean("voice_ahead", true);
+    }
+
+    static void setVoiceAhead(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_ahead", on).apply();
+    }
+
+    /** The direct engine doesn't let the model think before a simple step, and tells it its tools in few words (see DirectCore.fast). */
+    static boolean fastModel(Context c) {
+        return sp(c).getBoolean("fast_model", true);
+    }
+
+    static void setFastModel(Context c, boolean on) {
+        sp(c).edit().putBoolean("fast_model", on).apply();
+    }
+
+    /** The least thinking this model (a service's, as Providers.ref) takes, as found out: an index of DirectCore.LEAST. */
+    static int leastThinking(Context c, String ref) {
+        return sp(c).getInt("least_thinking_" + ref, 0);
+    }
+
+    static void setLeastThinking(Context c, String ref, int level) {
+        sp(c).edit().putInt("least_thinking_" + ref, level).apply();
+    }
+
+    /** The agent in Linux starts while the user talks (see Ready). */
+    static boolean earlyAgent(Context c) {
+        return sp(c).getBoolean("early_agent", true);
+    }
+
+    static void setEarlyAgent(Context c, boolean on) {
+        sp(c).edit().putBoolean("early_agent", on).apply();
+    }
+
+    /** OpenCode gets the short prompt and few tools for an order that is only for the phone (see Lite.auto). */
+    static boolean liteOrders(Context c) {
+        return sp(c).getBoolean("lite_orders", true);
+    }
+
+    static void setLiteOrders(Context c, boolean on) {
+        sp(c).edit().putBoolean("lite_orders", on).apply();
+    }
+
+    /** What the model did once is done again without it (see Learned). */
+    static boolean learnWays(Context c) {
+        return sp(c).getBoolean("learn_ways", true);
+    }
+
+    static void setLearnWays(Context c, boolean on) {
+        sp(c).edit().putBoolean("learn_ways", on).apply();
+    }
+
+    /** The direct engine thinks out the next step while the phone does this one (see DirectCore.Guess). Off unless switched on. */
+    static boolean thinkAhead(Context c) {
+        return sp(c).getBoolean("think_ahead", false);
+    }
+
+    static void setThinkAhead(Context c, boolean on) {
+        sp(c).edit().putBoolean("think_ahead", on).apply();
+    }
+
+    /** The bubble's talk goes on listening and does each order as it is said (see VoiceControl). On unless switched off. */
+    static boolean voiceControl(Context c) {
+        return sp(c).getBoolean("voice_control", true);
+    }
+
+    /** During a task that was spoken, Buddy goes on listening for corrections (see Correct). */
+    static boolean correctLive(Context c) {
+        return sp(c).getBoolean("correct_live", true);
+    }
+
+    static void setCorrectLive(Context c, boolean on) {
+        sp(c).edit().putBoolean("correct_live", on).apply();
+    }
+
+    static void setVoiceControl(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_control", on).apply();
+    }
+
+    /** Hands-free voice acts while the user still talks (see EarlyVoice). On unless switched off. */
+    static boolean voiceEarly(Context c) {
+        return sp(c).getBoolean("voice_early", true);
+    }
+
+    static void setVoiceEarly(Context c, boolean on) {
+        sp(c).edit().putBoolean("voice_early", on).apply();
     }
 
     /** Voice input ends after this long at most (ms); 0: no limit (#60). */
@@ -716,6 +860,8 @@ final class Prefs {
 
     /** Surface style: "warm", "neutral" or "black" (black applies in dark mode only). */
     static String surface(Context c) {
+        // the new look comes with Crystal: move there once, and whatever is picked afterwards stays
+        if (!sp(c).getBoolean("hud_look", false)) sp(c).edit().putString("surface", "crystal").putBoolean("hud_look", true).apply();
         return sp(c).getString("surface", "crystal");
     }
 

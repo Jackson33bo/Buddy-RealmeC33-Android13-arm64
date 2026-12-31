@@ -43,7 +43,8 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
     private static final Object[][] KEY_SECTIONS = {
             {R.string.conn_keys_many, new Object[][]{
                     {"OpenRouter", R.string.conn_what_openrouter, ""},
-                    {"AI/ML API", R.string.conn_what_aimlapi, ""}}},
+                    {"AI/ML API", R.string.conn_what_aimlapi, ""},
+                    {"NVIDIA", R.string.conn_what_models, "Nemotron, GLM, Kimi"}}},
             {R.string.conn_keys_makers, new Object[][]{
                     {"Anthropic", R.string.conn_what_models, "Claude"},
                     {"OpenAI", R.string.conn_what_models, "GPT"},
@@ -69,7 +70,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         String last = Prefs.connectionTab(this);
         tab = known(asked) ? asked : known(last) ? last : FREE;
         LinearLayout root = column(this);
-        root.setBackgroundColor(BG);
+        Glass.page(root);
         LinearLayout top = row(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPaddingRelative(dp(this, 4), dp(this, 4), dp(this, 16), dp(this, 4));
@@ -94,7 +95,7 @@ public class AddConnectionActivity extends Screen implements Account.Listener, C
         scroll.addView(body);
         root.addView(scroll, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         FrameLayout frame = new FrameLayout(this);
-        frame.setBackgroundColor(BG);
+        Glass.page(frame);
         frame.setFitsSystemWindows(true);
         frame.addView(root);
         setContentView(protect(frame)); // sign-ins and keys: the user's own

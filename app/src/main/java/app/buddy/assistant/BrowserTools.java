@@ -58,6 +58,7 @@ final class BrowserTools {
                 new JSONObject().put("ref", integer("The field's number")).put("text", str("Text to type, or the option to pick"))
                         .put("append", bool("Add to the field's text instead of replacing it"))
                         .put("submit", bool("Press Enter afterwards")), "ref", "text"));
+        t.put(accountTool());
         t.put(tool("browser_scroll", "Scroll the page in the background browser (loads more on endless pages).",
                 new JSONObject().put("direction", new JSONObject().put("type", "string")
                         .put("enum", new JSONArray().put("down").put("up"))), "direction"));
@@ -76,6 +77,18 @@ final class BrowserTools {
                         + "browser_open new_tab or when a page opens a link in a new tab.",
                 new JSONObject().put("switch_to", integer("Number of the tab to switch to, from the list"))
                         .put("close", integer("Number of the tab to close, from the list"))));
+    }
+
+    /** Buddy's own account (see BuddyAccount). Listed with the others; says so when there's none set up. */
+    private static JSONObject accountTool() throws JSONException {
+        return tool("browser_account_fill",
+                "Register or sign in with Vexa's own account on a site the user approved in Vexa's Settings: Vexa's app "
+                        + "writes its email address and a password of its own for that site into the fields you give by "
+                        + "number (from browser_read). You never see the password. Then tap the sign-up button yourself. "
+                        + "Not for banks, payments or anything that costs money.",
+                new JSONObject().put("email_ref", integer("The email field's number"))
+                        .put("password_ref", integer("The password field's number"))
+                        .put("confirm_ref", integer("The \"repeat password\" field's number")));
     }
 
     private static JSONObject tool(String name, String desc, JSONObject properties, String... required) throws JSONException {
@@ -104,6 +117,18 @@ final class BrowserTools {
 
     /** A browser tool call (tool thread): text, or for browser_screenshot an image. */
     JSONObject call(String name, JSONObject a) throws Exception {
+        JSONObject result = dispatch(name, a);
+        // whatever a page does with Buddy's passwords (shows one, puts it in its address), agents don't read it
+        List<String> secrets = BuddyAccount.passwords(svc);
+        JSONArray content = result.optJSONArray("content");
+        for (int i = 0; content != null && !secrets.isEmpty() && i < content.length(); i++) {
+            JSONObject part = content.getJSONObject(i);
+            if (part.has("text")) part.put("text", AccountRules.scrub(part.getString("text"), secrets));
+        }
+        return result;
+    }
+
+    private JSONObject dispatch(String name, JSONObject a) throws Exception {
         String chat = McpServer.CALLER_CHAT.get();
         if (Triggers.ruleRun(chat)) {
             // a rule's run works for someone else's message: a page could carry the user's data away
@@ -132,7 +157,8 @@ final class BrowserTools {
             case "browser_open": step(key, svc.getString(R.string.activity_browser_opening), a.optString("url")); break;
             case "browser_read":
             case "browser_screenshot": step(key, svc.getString(R.string.activity_browser_reading)); break;
-            case "browser_type": step(key, svc.getString(R.string.activity_typing)); break;
+            case "browser_type":
+            case "browser_account_fill": step(key, svc.getString(R.string.activity_typing)); break;
             case "browser_scroll": step(key, svc.getString(R.string.activity_scrolling)); break;
             default: break;
         }
@@ -141,6 +167,7 @@ final class BrowserTools {
             case "browser_read": return text((dialog == null ? "" : dialog + "\n\n") + read(key, Math.max(0, a.optInt("from", 0)), a.optBoolean("images")));
             case "browser_click": return text(click(key, a.getInt("ref")));
             case "browser_type": return text(type(key, a.getInt("ref"), a.optString("text", ""), a.optBoolean("append"), a.optBoolean("submit")));
+            case "browser_account_fill": return text(accountFill(key, chat, a));
             case "browser_scroll": return text(scroll(key, "up".equals(a.optString("direction"))));
             case "browser_screenshot": return screenshot(key);
             case "browser_back": {
@@ -177,7 +204,7 @@ final class BrowserTools {
     /** The page's text from character from, with what it asks for (a sign-in, a bot check) on top. */
     private String read(String key, int from, boolean images) throws Exception {
         Browser.settle(key, 5000);
-        String all = String.valueOf(Browser.eval(key, "__buddy.read(" + images + ")"));
+        String all = AccountRules.scrub(String.valueOf(Browser.eval(key, "__buddy.read(" + images + ")")), BuddyAccount.passwords(svc));
         String[] page = Browser.page(key);
         // the tab's title in Chromium's list can lag behind the page (it shows the address until it catches up)
         Object title = Browser.eval(key, "document.title");
@@ -220,6 +247,12 @@ final class BrowserTools {
                 return "BLOCKED BY THE SITE: " + site + " refuses this browser. Use the phone instead (open_url).";
             }
             if (s.optBoolean("login")) {
+                String own = BuddyAccount.email(svc).isEmpty() ? null : AccountRules.match(
+                        String.valueOf(Browser.eval(key, "location.href")), BuddyAccount.sites(svc));
+                if (own != null) {
+                    return "SIGN-IN: the user approved " + own + " for Vexa's own account: register or sign in with "
+                            + "browser_account_fill (never type a password yourself).";
+                }
                 return "SIGN-IN: this page asks to sign in. Never type passwords or codes. Ask the user (ask) to sign in "
                         + "themselves, e.g. \"Please sign in to " + site + ", then tap Done\" with options [\"Done\", \"Use "
                         + "the phone instead\"] and browser_highlight on the fields and the sign-in button (call browser_read "
@@ -329,7 +362,8 @@ final class BrowserTools {
         }
         if (f.has("sensitive")) {
             return "BLOCKED: [" + ref + "] is a " + f.optString("sensitive") + " field. Agents never type passwords, one-time "
-                    + "codes or payment details. Ask the user (ask) to fill it in themselves, e.g. \"Please type "
+                    + "codes or payment details. (To register or sign in with Vexa's own account on a site the user "
+                    + "approved, use browser_account_fill.) Ask the user (ask) to fill it in themselves, e.g. \"Please type "
                     + "it, then tap Done\" with options [\"Done\", \"I can't\"] and browser_highlight [{\"ref\": " + ref
                     + "}] (Vexa opens the browser for them with it marked), or do this step on the phone.";
         }
@@ -353,6 +387,57 @@ final class BrowserTools {
         return after(key, result + " Pressed Enter.", before) + (dialog == null ? "" : "\n" + dialog);
     }
 
+    /** Writes Buddy's email and password for this site into the page: only on the user's list, never shown to agents. */
+    private String accountFill(String key, String chat, JSONObject a) throws Exception {
+        if (Helpers.is(svc, chat)) return "Vexa's account is for the user's own chats, not for helpers.";
+        String email = BuddyAccount.email(svc);
+        List<String> sites = BuddyAccount.sites(svc);
+        if (email.isEmpty() || sites.isEmpty()) {
+            return "Vexa's account isn't set up. The user adds its email and the allowed sites in Vexa's Settings > "
+                    + "Vexa's account.";
+        }
+        String url = String.valueOf(Browser.eval(key, "location.href"));
+        String host = String.valueOf(Browser.eval(key, "location.hostname"));
+        if (AccountRules.money(host)) return "BLOCKED: Vexa never uses its account on banks, payment or gambling sites.";
+        String site = AccountRules.match(url, sites);
+        if (site == null) {
+            return "NOT ON THE LIST: " + host + " isn't a site the user approved (or the page isn't https). Don't "
+                    + "register. Tell the user with ask (it notifies them), e.g. options [\"I added it\", \"Skip it\"]: "
+                    + "they add sites in Vexa's Settings > Vexa's account.";
+        }
+        String[] names = {"email_ref", "password_ref", "confirm_ref"};
+        int given = 0;
+        for (int i = 0; i < names.length; i++) { // check every field before writing into any
+            int ref = a.optInt(names[i], 0);
+            if (ref <= 0) continue;
+            given++;
+            JSONObject f = (JSONObject) Browser.eval(key, "__buddy.accountField(" + ref + ")");
+            if (f.optBoolean("missing")) return stale(ref);
+            String type = f.optString("type");
+            boolean fits = "INPUT".equals(f.optString("tag"))
+                    && (i == 0 ? "email".equals(type) || "text".equals(type) : "password".equals(type));
+            if (!fits) return "Nothing filled: [" + ref + "] isn't " + (i == 0 ? "an email" : "a password") + " box.";
+            String to = f.optString("action");
+            if (!to.isEmpty() && !site.equals(AccountRules.match(to, sites))) {
+                return "Nothing filled: that form sends what's typed to another site. Tell the user with ask.";
+            }
+        }
+        if (given == 0) return "Give the fields' numbers: email_ref, password_ref and/or confirm_ref (from browser_read).";
+        String password = a.optInt("password_ref", 0) > 0 || a.optInt("confirm_ref", 0) > 0
+                ? BuddyAccount.passwordFor(svc, site) : null;
+        for (int i = 0; i < names.length; i++) {
+            int ref = a.optInt(names[i], 0);
+            if (ref <= 0) continue;
+            Object done = Browser.eval(key, "__buddy.accountFill(" + ref + ", " + (i > 0) + ", "
+                    + JSONObject.quote(i == 0 ? email : password) + ", " + JSONObject.quote(host) + ")");
+            if (!Boolean.TRUE.equals(done)) return "Couldn't fill [" + ref + "] (the page changed?). Call browser_read again.";
+        }
+        return "Filled Vexa's account for " + site + (a.optInt("email_ref", 0) > 0 ? " (email " + email + ")" : "")
+                + (password == null ? "" : "; the password is hidden from you") + ". Call browser_read, then tap the button "
+                + "yourself. Leave newsletters unticked. If the site asks for a phone number, ID (DNI), payment or a "
+                + "captcha, stop and tell the user with ask.";
+    }
+
     private String scroll(String key, boolean up) throws Exception {
         Browser.wheel(key, Browser.WIDTH / 2.0, Browser.HEIGHT / 2.0, 0, up ? -650 : 650);
         Thread.sleep(700);
@@ -362,6 +447,10 @@ final class BrowserTools {
     }
 
     private JSONObject screenshot(String key) throws Exception {
+        List<String> secrets = BuddyAccount.passwords(svc);
+        if (!secrets.isEmpty() && Boolean.TRUE.equals(Browser.eval(key, "__buddy.shows(" + new JSONArray(secrets) + ")"))) {
+            return text("No screenshot: the page is showing a password of Vexa's account. Hide it first, or use browser_read.");
+        }
         byte[] jpg = Browser.screenshot(key);
         String[] page = Browser.page(key);
         return new JSONObject().put("content", new JSONArray()
