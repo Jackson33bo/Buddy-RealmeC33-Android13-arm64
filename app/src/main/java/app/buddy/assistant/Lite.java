@@ -46,7 +46,7 @@ final class Lite {
                     "browser_screenshot", "browser_tabs"},
             {"schedule", "messages to yourself at a later time, rules for incoming notifications",
                     "schedule_message", "list_scheduled", "cancel_scheduled", "add_notification_rule"},
-            {"advanced", "a team of other agents, phone commands, installing an app, saving a file to Downloads, updating Buddy"},
+            {"advanced", "a team of other agents, phone commands, installing an app, saving a file to Downloads, updating Vexa"},
     };
 
     /** Set while a call loaded tools: the reply tells the agent's client the list changed (see McpServer). */
@@ -193,7 +193,7 @@ final class Lite {
             return "No group \"" + want + "\". The groups: " + names + ".";
         }
         if ("browser".equals(g[0]) && !Browser.available(c)) {
-            return "The background browser is off in Buddy's Settings, so there are no browser tools. Open web pages "
+            return "The background browser is off in Vexa's Settings, so there are no browser tools. Open web pages "
                     + "in the phone's browser with phone_open_app instead.";
         }
         // the group's tools that are on for this chat (Settings, or its Chat options → Tools); "advanced" is every
@@ -216,7 +216,7 @@ final class Lite {
             }
         }
         if (names.length() == 0) {
-            return "The user turned the " + g[0] + " tools off (Buddy's Settings → Tools and connections → Tools, or "
+            return "The user turned the " + g[0] + " tools off (Vexa's Settings → Tools and connections → Tools, or "
                     + "this chat's Chat options → Tools).";
         }
         boolean added = ses.liteGroups.add(g[0]);

@@ -1,4 +1,4 @@
-name: Deploy Buddy website to GitHub Pages
+name: Deploy Vexa website to GitHub Pages
 on:
   push:
     branches: [main]

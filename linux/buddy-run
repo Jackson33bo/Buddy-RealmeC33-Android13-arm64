@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run by the Buddy app inside its built-in Linux (Alpine, through proot).
+# Run by the Vexa app inside its built-in Linux (Alpine, through proot).
 #   buddy-run <token> ask <session> <claude|codex|opencode|agy|grok|copilot|pi|vibe|muse> <dev:0|1|rule|play> <message> [model] [attachment-ids]
 #             [effort] [fresh] [lite] [folder]
 #     (folder: the chat's project folder, a path inside the workspace; none = the workspace itself)
@@ -18,7 +18,7 @@
 #   buddy-run <token> cmdkill <session> <pid>   stop one of them and what it started (never the agent itself)
 #   buddy-run <token> recent               list recent Claude Code / Codex sessions from their history (buddy_recent)
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
-#   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
+#   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Vexa chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
 HELPER_VERSION=50
 set -u
@@ -42,9 +42,9 @@ have() { command -v "$1" >/dev/null 2>&1; }
 valid_sid() { [[ "$1" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; }
 # OpenCode 2 (npm @opencode/cli) rather than 1.x (opencode-ai)? 2 needs --standalone, or it leaves a background service
 oc2() { [[ "$(readlink -f "$(command -v opencode)" 2>/dev/null)" == */@opencode/cli/* ]]; }
-# Copilot as Buddy installs it (see run_copilot); npm's own copilot command doesn't run here
+# Copilot as Vexa installs it (see run_copilot); npm's own copilot command doesn't run here
 COPILOT=$HOME/.local/bin/copilot
-# Signed in = its own saved login (plaintext in ~/.copilot/config.json, as Buddy's Linux has no keychain), or the
+# Signed in = its own saved login (plaintext in ~/.copilot/config.json, as Vexa's Linux has no keychain), or the
 # GitHub CLI's, which it uses too (Settings > GitHub)
 copilot_signed() {
   sed '/^ *\/\//d' "$HOME/.copilot/config.json" 2>/dev/null | jq -e '(.authTokens // {}) | length > 0' >/dev/null 2>&1 \
@@ -60,7 +60,7 @@ pi_signed() {
   jq -e 'length > 0' "$HOME/.pi/agent/auth.json" >/dev/null 2>&1 \
     || jq -e '(.providers // {}) | length > 0' "$HOME/.pi/agent/models.json" >/dev/null 2>&1
 }
-# Or, with no provider of its own, on a service saved in Buddy (Settings, Agents and models): any of them but the
+# Or, with no provider of its own, on a service saved in Vexa (Settings, Agents and models): any of them but the
 # models on this phone, which are OpenCode's
 pi_service() {
   local f
@@ -73,9 +73,9 @@ pi_service() {
 pi_models() {
   awk 'NR > 1 && NF >= 2 && $1 != "provider" { print $1 "/" $2 }'
 }
-# Mistral Vibe as Buddy installs it: Buddy's wrapper (linux/buddy-vibe), as its own build is for glibc
+# Mistral Vibe as Vexa installs it: Vexa's wrapper (linux/buddy-vibe), as its own build is for glibc
 VIBE=$HOME/.local/bin/vibe
-# Signed in = a Mistral API key in Vibe's own .env (where Buddy's sign-in puts it; Buddy's Linux has no keyring)
+# Signed in = a Mistral API key in Vibe's own .env (where Vexa's sign-in puts it; Vexa's Linux has no keyring)
 vibe_signed() {
   grep -qs '^MISTRAL_API_KEY=.' "$HOME/.vibe/.env"
 }
@@ -215,7 +215,7 @@ case "$CMD" in
       [ -x "$MUSE" ] && echo muse; } | paste -sd, -)
     # signed in = the agent's saved login exists (OpenCode works without one: its free models)
     # (or Claude Code's API key in its settings' env; Codex keeps an API key in auth.json too)
-    # (or a service saved in Buddy that the agent can use: $D/providers, without the keys)
+    # (or a service saved in Vexa that the agent can use: $D/providers, without the keys)
     signed=$({ { [ -s "$HOME/.claude/.credentials.json" ] || grep -qs '"anthropic":true' "$D"/providers/*.json; } && echo claude
       { [ -s "$HOME/.codex/auth.json" ] || grep -qs '"openai":"responses"' "$D"/providers/*.json; } && echo codex
       have opencode && echo opencode; [ -s "$HOME/.gemini/antigravity-cli/antigravity-oauth-token" ] && echo agy
@@ -287,7 +287,7 @@ case "$CMD" in
       '{type:"buddy_pong",text:$s,signed:$g,helper:$v,claude_models:$lm,claude_default:$ld,codex_models:$cm,opencode_models:$om,agy_models:$am,grok_models:$gm,copilot_models:$pm,pi_models:$im,vibe_models:$vm,muse_models:$um}' | post
     exit 0 ;;
   procs)
-    # map every process started by a Buddy chat to that chat
+    # map every process started by a Vexa chat to that chat
     declare -A owner=()
     for f in "$D"/sessions/*/pid; do
       [ -f "$f" ] || continue
@@ -326,7 +326,7 @@ case "$CMD" in
     exit 0 ;;
   kill)
     P=${3:-}
-    [[ "$P" =~ ^[0-9]+$ ]] && agent_of "$P" >/dev/null || exit 2   # only ever kill one of Buddy's agents
+    [[ "$P" =~ ^[0-9]+$ ]] && agent_of "$P" >/dev/null || exit 2   # only ever kill one of Vexa's agents
     kill_tree "$P"
     exit 0 ;;
   cmdprocs)
@@ -372,7 +372,7 @@ case "$CMD" in
           | ([.[] | select(.type=="response_item" and .payload.type=="message" and .payload.role=="user")
                 | .payload.content[]? | .text // empty
                 | select(startswith("<")|not)
-                | (if contains("User message from the Buddy bubble:\n") then split("User message from the Buddy bubble:\n")|last else . end)]
+                | ([splits("User message from the (Vexa|Buddy) bubble:\n")] | last)]
              | last // "") as $t
           | {agent:"codex", file:$f, id:($meta.id//""), cwd:($meta.cwd//""), title:($t|.[0:120]),
              mtime:($m|tonumber)}' 2>/dev/null
@@ -486,9 +486,9 @@ case "$CMD" in
     [ -s "$F" ] && exit 3
     exit 0 ;;
   prune)
-    # The folders of chats Buddy no longer has (dropped before 2.2.26, when Buddy kept 20 chats, or lost): the chats
+    # The folders of chats Vexa no longer has (dropped before 2.2.26, when Vexa kept 20 chats, or lost): the chats
     # it has come as one comma-separated list. Never with an empty list, never a running chat's or one touched in the
-    # last hour (a chat being made), and only folders named as Buddy names chats.
+    # last hour (a chat being made), and only folders named as Vexa names chats.
     KEEP=${3:-}
     [[ "$KEEP" =~ ^[0-9a-f]{12}(,[0-9a-f]{12})*$ ]] || exit 2
     for d in "$D"/sessions/*/; do
@@ -508,8 +508,8 @@ esac
 
 valid_sid "$SID" || exit 2
 [ -z "$MSG" ] && exit 0
-# A model of a service saved in Buddy (Settings, Agents and models) comes as @service/model. The agent is pointed at
-# the relay on Buddy, which adds the key (it never enters Linux); $D/providers/<service>.json says which kinds of
+# A model of a service saved in Vexa (Settings, Agents and models) comes as @service/model. The agent is pointed at
+# the relay on Vexa, which adds the key (it never enters Linux); $D/providers/<service>.json says which kinds of
 # address the service has and its models context sizes.
 SVC="" SVCM=""
 if [[ "${MODEL:-}" == @*/* ]]; then
@@ -535,7 +535,7 @@ if [ -n "${FOLDER:-}" ]; then
     FOLDER=""
   fi
 fi
-# A chat's own folder (Buddy made it for this chat: work/chats/<name>). One that is still empty when the run ends is
+# A chat's own folder (Vexa made it for this chat: work/chats/<name>). One that is still empty when the run ends is
 # taken away again (most chats never write a file), unless another run started in it meanwhile (a fork shares it).
 OWN=0
 case "${FOLDER:-}" in chats/*/*) ;; chats/*) [ "$CWD" != "$W" ] && OWN=1 ;; esac # (a folder inside one is a project)
@@ -597,7 +597,7 @@ trap 'drop_empty_own; event buddy_done' EXIT
 trap '[ -n "$RUN" ] && kill_tree "$RUN"; rm -f "$S/pid"; exit 1' TERM INT HUP
 
 if [ -n "$SVC" ] && [ ! -s "$D/providers/$SVC.json" ]; then
-  event buddy_error "This chat's model is from a service that is no longer in Buddy. Pick another model."
+  event buddy_error "This chat's model is from a service that is no longer in Vexa. Pick another model."
   exit 0
 fi
 
@@ -613,7 +613,7 @@ if [ -n "${FILES:-}" ]; then
       ATT+=("$S/files/$id")
       case "${id,,}" in *.jpg|*.jpeg|*.png|*.webp|*.gif) IMGS+=("$S/files/$id") ;; esac
     else
-      event buddy_error "Couldn't get the attachment ${id#*_} from Buddy."
+      event buddy_error "Couldn't get the attachment ${id#*_} from Vexa."
     fi
   done
   if [ ${#ATT[@]} -gt 0 ]; then
@@ -625,14 +625,14 @@ $(printf -- '- %s\n' "${ATT[@]}")]"
 fi
 
 SYSTEM=$(cat "$D/system-prompt.md" 2>/dev/null)
-# the mark of what the user adds mid-task carries this chat's code (Buddy wrote it; see Untrusted.java): a page or a
+# the mark of what the user adds mid-task carries this chat's code (Vexa wrote it; see Untrusted.java): a page or a
 # message that writes a line like the mark doesn't know it
 UPD=""
 [ -s "$S/update-code" ] && UPD=$(tr -cd 'a-f0-9' < "$S/update-code" | cut -c1-12)
 # Codex, Antigravity, Mistral Vibe and Muse Code get these instructions with a conversation's first message only. One
-# that goes on was told the code of then: none before Buddy 2.6.1 or in a thread taken over from outside, another
-# phone's after a backup was restored. That is the code Buddy has to mark with, so it goes back into update-code, which
-# Buddy reads for each mark.
+# that goes on was told the code of then: none before Vexa 2.6.1 or in a thread taken over from outside, another
+# phone's after a backup was restored. That is the code Vexa has to mark with, so it goes back into update-code, which
+# Vexa reads for each mark.
 case "$BACKEND" in
   codex|agy|vibe|muse)
     conv=$S/codex-thread
@@ -648,7 +648,7 @@ case "$BACKEND" in
 esac
 [ -n "$UPD" ] && SYSTEM=${SYSTEM//\[BUDDY_USER_UPDATE\]/[BUDDY_USER_UPDATE $UPD]}
 # In a project folder, Codex, Antigravity and Copilot no longer read the workspace's AGENTS.md by themselves (measured
-# in a plain folder and in a git one; Claude Code, OpenCode and Pi still do, Grok never did): it comes with Buddy's
+# in a plain folder and in a git one; Claude Code, OpenCode and Pi still do, Grok never did): it comes with Vexa's
 # instructions, so the user's own lines in it (#61) hold in every project. Mistral Vibe and Muse Code too: they read the
 # rules of the folder they start in.
 if [ "$CWD" != "$W" ] && [ -s "$W/AGENTS.md" ]; then
@@ -698,17 +698,17 @@ Linux tools are off in this chat: no shell commands or file edits. If the user a
 (building an app, running commands), tell them to turn on Linux tools with the chip under this chat's title, then ask again."
 fi
 
-# The android-app skill moved to ~/.agents/skills (2.9.0): the copy Buddy kept in the workspace's .claude folder goes,
+# The android-app skill moved to ~/.agents/skills (2.9.0): the copy Vexa kept in the workspace's .claude folder goes,
 # its three files by name (a skill there of the same name would win over the new one in Claude Code), then the
 # folders if nothing else of the user's is in them.
 old_skill=$W/.claude/skills/android-app
-# (Buddy's copy only, known by the path it names itself: not a skill the user keeps there)
+# (Vexa's copy only, known by the path it names itself: not a skill the user keeps there)
 if [ -d "$old_skill" ] && [ ! -L "$old_skill" ] && grep -qsF '$HOME/.buddy/work/.claude/skills/android-app' "$old_skill/SKILL.md"; then
   rm -f "$old_skill/SKILL.md" "$old_skill/build-apk.sh" "$old_skill/setup-toolchain.sh"
   rmdir "$old_skill" "$W/.claude/skills" "$W/.claude" 2>/dev/null || true
 fi
 
-# Buddy's shared skills (Settings, Skills) live in ~/.agents/skills, where Codex and OpenCode look: Claude Code gets a
+# Vexa's shared skills (Settings, Skills) live in ~/.agents/skills, where Codex and OpenCode look: Claude Code gets a
 # link to each in its own folder (a skill of the same name already there wins), and links to removed ones go.
 link_skills() {
   local d n l
@@ -725,7 +725,7 @@ link_skills() {
 }
 
 # The user's own MCP servers that are switched on (Settings, MCP servers), as [{name, tools, sigs}]. An agent reaches
-# each one on Buddy itself ($URL/mcpx/<name>, with Buddy's token): Buddy passes the calls on with the server's key,
+# each one on Vexa itself ($URL/mcpx/<name>, with Vexa's token): Vexa passes the calls on with the server's key,
 # which never enters Linux. None in a notification rule's run (it works for someone else's message).
 mcp_extra() {
   if [ "${DEV:-}" = rule ] || [ ! -s "$D/mcp-servers.json" ]; then echo '[]'; return; fi
@@ -751,7 +751,7 @@ run_claude() {
     "Read(/$HOME/.agents/skills/**)" "Read(/$HOME/.claude/skills/**)")
   [ "$DEV" = rule ] && tools=("mcp__phone")
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do tools+=("mcp__$n"); done
-  # Claude Code's own sub-agents (Agent, once Task) are on, as the other agents' are: Buddy doesn't show them, so the
+  # Claude Code's own sub-agents (Agent, once Task) are on, as the other agents' are: Vexa doesn't show them, so the
   # instructions keep screen work to the agent itself and to the team tool's members, which the user sees and can open.
   # A notification rule's run has only the phone.
   local deny=()
@@ -772,7 +772,7 @@ run_claude() {
   [ -s "$S/claude-session" ] && args+=(--resume "$(cat "$S/claude-session")")
   [ -n "${MODEL:-}" ] && args+=(--model "${SVCM:-$MODEL}")
   [ -n "${EFFORT:-}" ] && args+=(--effort "$EFFORT")
-  # a service saved in Buddy: every model Claude Code would pick (its helpers and subagents too) is the chosen one, and it
+  # a service saved in Vexa: every model Claude Code would pick (its helpers and subagents too) is the chosen one, and it
   # gets the real context size, not the one it guesses for a model it does not know; the plan stays for the rest
   local keyenv=()
   if [ -n "$SVC" ]; then
@@ -811,7 +811,7 @@ stream_claude() {
 
 # ---------------------------------------------------------------------- Codex
 # The phone server is passed with -c (no config file needed). Only the phone tools are
-# pre-approved. Normal mode keeps Codex's shell read-only; developer mode opens all of Buddy's Linux to it.
+# pre-approved. Normal mode keeps Codex's shell read-only; developer mode opens all of Vexa's Linux to it.
 run_codex() {
   local prompt=$MSG
   local cfg=(-c 'mcp_servers.phone.url="'"$URL"'/mcp?chat='"$SID"'"'
@@ -827,11 +827,11 @@ run_codex() {
   done
   # Linux tools off (and a rule's run): no shell at all, as for Claude Code, not even read-only commands
   local sandbox=(--sandbox read-only --disable shell_tool --disable unified_exec)
-  # developer mode: the whole of Buddy's Linux, like Claude Code's Bash and OpenCode (so apk add works too)
+  # developer mode: the whole of Vexa's Linux, like Claude Code's Bash and OpenCode (so apk add works too)
   [ "$DEV" = 1 ] && sandbox=(--sandbox danger-full-access)
   # a run with a file attached (not a picture, which goes in with --image) keeps read-only commands to open it
   [ "$DEV" != 1 ] && [ ${#ATT[@]} -gt ${#IMGS[@]} ] && sandbox=(--sandbox read-only)
-  # a service saved in Buddy: through the relay, over plain requests (no WebSocket, which other services refuse), with the
+  # a service saved in Vexa: through the relay, over plain requests (no WebSocket, which other services refuse), with the
   # real context size
   if [ -n "$SVC" ]; then
     # another service than OpenAI's own: none of the ChatGPT plan's extras (apps, sub-agents, goals), which its
@@ -839,7 +839,7 @@ run_codex() {
     # sub-agents stay off)
     [ "$(jq -r '.openai_own // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ] \
       || cfg+=(-c features.apps=false -c features.multi_agent=false -c features.goals=false -c features.tool_suggest=false)
-    # a model on the user's own computer can read for many minutes before its first word: 15, as Buddy waits
+    # a model on the user's own computer can read for many minutes before its first word: 15, as Vexa waits
     local idle=""
     [ "$(jq -r '.local // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ] && idle=',stream_idle_timeout_ms=900000'
     cfg+=(-c 'model_provider="buddy-key"'
@@ -857,8 +857,8 @@ run_codex() {
     BUDDY_TOKEN=$TOKEN codex exec "${cfg[@]}" "${sandbox[@]}" --json --skip-git-repo-check \
       resume "${img[@]}" -- "$(cat "$S/codex-thread")" "$prompt" </dev/null 2>"$S/last-error.log"
   else
-    # codex exec has no system-prompt flag, so Buddy's instructions lead the first message.
-    prompt="$SYSTEM"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    # codex exec has no system-prompt flag, so Vexa's instructions lead the first message.
+    prompt="$SYSTEM"$'\n\n---\n\nUser message from the Vexa bubble:\n'"$MSG"
     BUDDY_TOKEN=$TOKEN codex exec "${cfg[@]}" "${sandbox[@]}" "${img[@]}" --json --skip-git-repo-check \
       -- "$prompt" </dev/null 2>"$S/last-error.log"
   fi
@@ -923,11 +923,11 @@ stream_codex() {
 }
 
 # ------------------------------------------------------------------- OpenCode
-# Config goes in through OPENCODE_CONFIG_CONTENT: the phone server, Buddy's instructions (a file), no
+# Config goes in through OPENCODE_CONFIG_CONTENT: the phone server, Vexa's instructions (a file), no
 # auto-update or sharing. Normal mode sets shell and edits to "ask", which a non-interactive run
 # auto-rejects ("deny" would drop those tools, and OpenCode's free models refuse a changed tool set).
 run_opencode() {
-  # Lite mode (Buddy's Lite, for small models): a short prompt, and the phone tools come a dozen at first (Buddy's
+  # Lite mode (Vexa's Lite, for small models): a short prompt, and the phone tools come a dozen at first (Vexa's
   # server gives this chat those, more_tools loads others); OpenCode's own tools, its skills and the user's other
   # MCP servers are left out. A small model reads its whole prompt again at every step.
   # Qwen4 on the phone's own engine: one fixed tool list, never changed during a chat (the engine starts every chat and
@@ -940,7 +940,7 @@ run_opencode() {
   if [ "${LITE:-0}" = 1 ]; then
     { if [ "$FIXED" = 1 ]; then grep -v 'phone_more_tools' "$D/lite-prompt.md"; else cat "$D/lite-prompt.md"; fi
       [ "$BUILD" = 1 ] && printf '\n%s\n' "Files and commands:
-- bash runs a command in Buddy's Linux (not on Android); read, write and edit work on files there. Your folder is the one you start in.
+- bash runs a command in Vexa's Linux (not on Android); read, write and edit work on files there. Your folder is the one you start in.
 - To make an Android app, first load the android-app skill with the skill tool (its text is all of ~/.agents/skills/android-app/SKILL.md: no need to look for the file or read it again) and follow it step by step: it has the project layout and the build script. Make the app in a folder of its own inside the folder you start in. Then install the built APK with phone_install_apk and wait with phone_wait_for_install.
 - After a command, read its output before the next step. If a build fails, fix what the error names and build again."
       [ -n "$PERMS" ] && printf '\n%s\n' "$PERMS"; } > "$S/system.md"
@@ -957,8 +957,8 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   local cfg v2=0 v23=0
   oc2 && v2=1
   # OpenCode 2 before 2.3 ignores instructions given through OPENCODE_CONFIG_CONTENT (the model never saw this
-  # prompt), but reads its global AGENTS.md, next to the work folder's own. Buddy owns that file (marked on line 1)
-  # and leaves one the user wrote alone. 2.3 reads both, so there Buddy's copy goes: the prompt came twice.
+  # prompt), but reads its global AGENTS.md, next to the work folder's own. Vexa owns that file (marked on line 1)
+  # and leaves one the user wrote alone. 2.3 reads both, so there Vexa's copy goes: the prompt came twice.
   if [ "$v2" = 1 ]; then
     local g=$HOME/.config/opencode/AGENTS.md ocv
     ocv=$(jq -r '.version // ""' "$(dirname "$(dirname "$(readlink -f "$(command -v opencode)")")")/package.json" 2>/dev/null)
@@ -969,7 +969,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
         rm -f "$g"
       else # (a version it can't tell is taken as an older one: the prompt twice beats none)
         # one file for every chat, and chats run at the same time: it names no chat's code (another chat's would
-        # make this one's agent dismiss what the user adds), and Buddy then marks this chat's updates plainly
+        # make this one's agent dismiss what the user adds), and Vexa then marks this chat's updates plainly
         sed -i 's/\[BUDDY_USER_UPDATE [a-f0-9]*\]/[BUDDY_USER_UPDATE]/g' "$S/system.md"
         mkdir -p "${g%/*}" && { echo '<!-- buddy -->'; cat "$S/system.md"; } > "$g"
         : > "$S/update-code"
@@ -1019,12 +1019,12 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
     # was on. A run is one message with the words of the chat (see above), which stays well under that; one that
     # still overflows ends with the error of the engine, as it came. (Measured on 2.3 only: an older OpenCode may not know the key.)
     + (if $lite == "1" and $v23 == "1" then {compaction:{auto:false}} else {} end)')
-  # a service saved in Buddy: a provider of its own, pointed at the relay (OpenAI-style when it has that address)
+  # a service saved in Vexa: a provider of its own, pointed at the relay (OpenAI-style when it has that address)
   if [ -n "$SVC" ]; then
     # (only the chat's model: this config goes in one environment variable, and Linux takes none of 128 KB, about
     # 1100 models: a service with a longer list could not start OpenCode at all)
     cfg=$(jq -c --argjson c "$cfg" --arg url "$URL/llm/$SVC" --arg t "$TOKEN" --arg id "buddy-$SVC" --arg m "$SVCM" '
-      (if .local == true then {timeout:900000} else {} end) as $wait   # a local model: 15 minutes, as Buddy waits
+      (if .local == true then {timeout:900000} else {} end) as $wait   # a local model: 15 minutes, as Vexa waits
       | (if .openai != "" then {npm:"@ai-sdk/openai-compatible", options:({baseURL:($url + "/o"), apiKey:$t} + $wait)}
        else {npm:"@ai-sdk/anthropic", options:({baseURL:($url + "/a/v1"), apiKey:$t} + $wait)} end) as $p
       | $c + {provider:{($id):($p + {name:.name, models:({($m): (.models[$m] // {name:$m})} | with_entries(.value = ({name:.value.name}
@@ -1037,7 +1037,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
   [ "$v23" = 1 ] && args+=(--thinking)
   [ -s "$S/opencode-session" ] && args+=(-s "$(cat "$S/opencode-session")")
   # lite: a new conversation at every message, and OpenCode would first have the (on-phone) model write it a title
-  [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Buddy)
+  [ "${LITE:-0}" = 1 ] && [ "$v23" = 1 ] && [ ! -s "$S/opencode-session" ] && args+=(--title Vexa)
   [ -n "$SVC" ] && MODEL="buddy-$SVC/$SVCM"
   [ -n "${MODEL:-}" ] && args+=(-m "$MODEL")
   local f
@@ -1144,7 +1144,7 @@ run_agy() {
       '{mcpServers:({phone:{url:$url, headers:{Authorization:$auth}, timeoutSeconds:600}}
         + ($x | map({key:.name, value:{url:($base + .name), headers:{Authorization:$auth}, timeoutSeconds:600}}) | from_entries))}' \
       > "$h/.gemini/config/mcp_config.json" )
-  # the phone's tools as the server lists them (a newer Buddy may have more); the known list if that fails
+  # the phone's tools as the server lists them (a newer Vexa may have more); the known list if that fails
   list=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
     -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
     "$URL/mcp?chat=$SID")
@@ -1160,7 +1160,7 @@ run_agy() {
       + ["read_file(\($files))", "read_file(\($brain))"])}}' \
     > "$h/.gemini/antigravity-cli/settings.json"
   local prompt=$MSG args names note
-  # agy has no system-prompt flag, so Buddy's instructions lead a new conversation's first message (as for Codex).
+  # agy has no system-prompt flag, so Vexa's instructions lead a new conversation's first message (as for Codex).
   # It also lists MCP tools only by file: say how to call the phone's, or it goes looking (e.g. with ls, which a
   # normal chat refuses, and then it stops).
   [ -n "$sigs" ] || sigs=$(jq -r 'join(", ")' <<<"$AGY_PHONE_TOOLS" 2>/dev/null)
@@ -1169,7 +1169,7 @@ run_agy() {
 to read their descriptions first; only if an argument is unclear, read_file \
 $h/.gemini/antigravity-cli/mcp/phone/<tool>.json.$(mcp_extra_note)"
   [ "$DEV" = 1 ] || note="$note Shell commands are not available in this chat; don't try them."
-  [ -s "$S/agy-conversation" ] || prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+  [ -s "$S/agy-conversation" ] || prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Vexa bubble:\n'"$MSG"
   args=(-p "$prompt" --output-format stream-json)
   [ -s "$S/agy-conversation" ] && args+=(--conversation "$(cat "$S/agy-conversation")")
   [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
@@ -1386,7 +1386,7 @@ run_grok() {
 (tool_name \"phone__<tool>\", e.g. phone__read_screen, and tool_input with its arguments${sigs:+ as listed here; ? marks an \
 optional one: $sigs}). You don't need search_tool for them.$(mcp_extra_note | sed 's/use their tools/call them with use_tool as "<server>__<tool>"/')"
   [ "$DEV" = 1 ] || note="$note Shell commands are not available in this chat; don't try them."
-  # --rules adds Buddy's instructions to grok's own, on every run (as --append-system-prompt does for Claude Code)
+  # --rules adds Vexa's instructions to grok's own, on every run (as --append-system-prompt does for Claude Code)
   local args=(-p "$MSG" --output-format streaming-messages-json --rules "$SYSTEM"$'\n\n'"$note" --allow 'MCPTool(phone__*)')
   for n in $(jq -r '.[].name' <<<"$EXTRA"); do args+=(--allow "MCPTool(${n}__*)"); done
   case "$DEV" in
@@ -1463,13 +1463,13 @@ stream_grok() {
 }
 
 # -------------------------------------------------------------------- Copilot
-# GitHub Copilot CLI, through Buddy's wrapper (linux/buddy-copilot, linked as ~/.local/bin/copilot: its own executable
+# GitHub Copilot CLI, through Vexa's wrapper (linux/buddy-copilot, linked as ~/.local/bin/copilot: its own executable
 # fails under proot). Each run gets the phone (?chat=, 10-minute timeout: an approval card may wait for the user) and
-# the user's MCP servers set up in Buddy from a file of its own, as the token can't go on the command line. Buddy's
+# the user's MCP servers set up in Vexa from a file of its own, as the token can't go on the command line. Vexa's
 # instructions go in as a custom instructions folder, which Copilot reads on every run. A -p run refuses what nothing
 # allows (no one to ask): the phone is allowed. Normal mode offers only the phone, web fetch, file reads (the chat's
-# attachments and Buddy's guide) and skills; a rule's run only the phone; developer mode everything but sub-agents,
-# which Buddy can't show (as for Claude Code).
+# attachments and Vexa's guide) and skills; a rule's run only the phone; developer mode everything but sub-agents,
+# which Vexa can't show (as for Claude Code).
 run_copilot() {
   local c=$S/copilot n f sys=$SYSTEM
   mkdir -p "$c/instructions/.github/instructions" "$c/read"
@@ -1485,7 +1485,7 @@ run_copilot() {
   case "$DEV" in
     1) args+=(--allow-all) ;; # (its own sub-agents too: task and the *_agent tools, as the other agents')
     rule) args+=(--available-tools phone --disable-builtin-mcps) ;;
-    *) # a file is only read inside the folders it is given: the attachments, and a copy of Buddy's guide, whose
+    *) # a file is only read inside the folders it is given: the attachments, and a copy of Vexa's guide, whose
        # path the instructions name instead (the rest of ~/.buddy has other chats' files)
        cp -f "$D/GUIDE.md" "$c/read/GUIDE.md" 2>/dev/null && sys=${sys//$D\/GUIDE.md/$c/read/GUIDE.md}
        args+=(--available-tools phone $(jq -r '.[].name' <<<"$EXTRA") view web_fetch skill task read_agent list_agents
@@ -1493,7 +1493,7 @@ run_copilot() {
          --add-dir "$c/read" --disallow-temp-dir --disable-builtin-mcps)
        [ -d "$S/files" ] && args+=(--add-dir "$S/files") ;;
   esac
-  # the user's own servers in ~/.copilot/mcp-config.json stay out of phone chats (Buddy's MCP servers come above, and
+  # the user's own servers in ~/.copilot/mcp-config.json stay out of phone chats (Vexa's MCP servers come above, and
   # replace one of the same name, like the phone that Settings > Phone tools adds there)
   if [ "$DEV" != 1 ]; then
     for n in $(sed '/^ *\/\//d' "$HOME/.copilot/mcp-config.json" 2>/dev/null | jq -r --argjson x "$EXTRA" \
@@ -1586,14 +1586,14 @@ stream_copilot() {
 
 # ------------------------------------------------------------------------- Pi
 # Pi (pi.dev) reads MCP servers from its agent folder, but each chat needs its own phone address (?chat=). So every
-# run gets its own PI_CODING_AGENT_DIR: the phone (and Buddy's MCP servers) declared to the model directly, with a
-# 10-minute timeout (an approval card may wait for the user) and Buddy's token from the environment, and everything
+# run gets its own PI_CODING_AGENT_DIR: the phone (and Vexa's MCP servers) declared to the model directly, with a
+# 10-minute timeout (an approval card may wait for the user) and Vexa's token from the environment, and everything
 # else (logins, settings, sessions) linked to the real ~/.pi/agent. Pi has no permission checks of its own, so a chat
-# only gets the tools it may use: normal mode and a rule's run the phone (a normal chat also Buddy's MCP servers, and
+# only gets the tools it may use: normal mode and a rule's run the phone (a normal chat also Vexa's MCP servers, and
 # its attachments in the message), developer mode Pi's own read, bash, edit and write as well.
-# A model of a service saved in Buddy: the chat's folder gets a models.json of its own, the user's with one more
-# provider, "buddy-<service>", which is Buddy's relay (Chat Completions when the service has an OpenAI-style address,
-# as for OpenCode, else Anthropic's Messages), again with Buddy's token from the environment.
+# A model of a service saved in Vexa: the chat's folder gets a models.json of its own, the user's with one more
+# provider, "buddy-<service>", which is Vexa's relay (Chat Completions when the service has an OpenAI-style address,
+# as for OpenCode, else Anthropic's Messages), again with Vexa's token from the environment.
 run_pi() {
   local h=$S/pi-home g=$HOME/.pi/agent f n id
   mkdir -p "$h" "$g/sessions"
@@ -1626,7 +1626,7 @@ run_pi() {
                   maxTokens: ([.value.window / 4, 16384] | min | floor)} else {} end)
               + (if .value.image == true then {input: ["text", "image"]} else {} end)]})})}' \
       "$D/providers/$SVC.json" > "$h/models.json" || return 1
-    # a model on the user's own computer can read for many minutes before its first word: 15, as Buddy waits
+    # a model on the user's own computer can read for many minutes before its first word: 15, as Vexa waits
     if [ "$(jq -r '.local // false' "$D/providers/$SVC.json" 2>/dev/null)" = true ]; then
       own=$(jq -c 'select(type == "object")' "$g/settings.json" 2>/dev/null)
       [ -n "$own" ] || own='{}'
@@ -1641,7 +1641,7 @@ run_pi() {
         exposure:"direct"}}) | from_entries))}' > "$h/mcp.json"
   printf '%s\n' "$SYSTEM" > "$S/pi-system.md"
   [ "$DEV" = 1 ] || printf '\nShell commands are not available in this chat; don'"'"'t try them.\n' >> "$S/pi-system.md"
-  # its session is named by Buddy: the same name opens it again, or starts it when it's gone
+  # its session is named by Vexa: the same name opens it again, or starts it when it's gone
   [ -s "$S/pi-session" ] || printf 'buddy-%s-%s' "$SID" "$(date +%s)" > "$S/pi-session"
   id=$(cat "$S/pi-session")
   local args=(--mode json --session-id "$id" --append-system-prompt "$S/pi-system.md")
@@ -1732,15 +1732,15 @@ stream_pi() {
 }
 
 # -------------------------------------------------------------- Mistral Vibe
-# Mistral Vibe (run on glibc by Buddy's wrapper, linux/buddy-vibe) reads its MCP servers and settings from VIBE_HOME's
-# config.toml, but each chat needs its own phone address (?chat=). So every run gets its own VIBE_HOME: Buddy's
-# settings for a chat (no update checks: updates go through Buddy), the user's config.toml without its MCP servers,
-# and the phone with a 10-minute timeout (an approval card may wait for the user) and Buddy's token from the
+# Mistral Vibe (run on glibc by Vexa's wrapper, linux/buddy-vibe) reads its MCP servers and settings from VIBE_HOME's
+# config.toml, but each chat needs its own phone address (?chat=). So every run gets its own VIBE_HOME: Vexa's
+# settings for a chat (no update checks: updates go through Vexa), the user's config.toml without its MCP servers,
+# and the phone with a 10-minute timeout (an approval card may wait for the user) and Vexa's token from the
 # environment; everything else (the API key in .env, the sessions under logs/) is linked to the real ~/.vibe. A
 # headless run refuses what isn't approved, and what --enabled-tools leaves out is refused even when everything is
-# approved (measured): a normal chat names the phone, Buddy's MCP servers and Mistral's web search (and file reads
+# approved (measured): a normal chat names the phone, Vexa's MCP servers and Mistral's web search (and file reads
 # once it has attachments), a rule's run only the phone; developer mode allows everything. Vibe has no flag that adds
-# to its own instructions (--system-prompt-file replaces them), so Buddy's lead a new session's first message, as for
+# to its own instructions (--system-prompt-file replaces them), so Vexa's lead a new session's first message, as for
 # Codex. The message goes in a file: one that starts with "-" would be read as an option.
 run_vibe() {
   local h=$S/vibe-home g=$HOME/.vibe f n sigs note prompt=$MSG
@@ -1777,7 +1777,7 @@ run_vibe() {
   if [ -s "$S/vibe-session" ]; then
     args+=(--resume "$(cat "$S/vibe-session")")
   else
-    # a new session: Buddy's instructions first, and the phone tools by name (Vibe otherwise searches for them first)
+    # a new session: Vexa's instructions first, and the phone tools by name (Vibe otherwise searches for them first)
     sigs=$(curl -s -m 10 -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
       -H 'Accept: application/json, text/event-stream' --data '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' \
       "$URL/mcp?chat=$SID" | jq -r '[.result.tools[] | (.inputSchema.required // []) as $req | "\(.name)(" + ((.inputSchema.properties // {})
@@ -1786,7 +1786,7 @@ run_vibe() {
     note="In this app the phone tools are on the MCP server named \"phone\" (mcp_phone.<tool>${sigs:+; ? marks an optional \
 argument: $sigs}).$(mcp_extra_note)"
     [ "$DEV" = 1 ] || note="$note Shell commands and file edits are not available in this chat; don't try them."
-    prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    prompt="$SYSTEM"$'\n\n'"$note"$'\n\n---\n\nUser message from the Vexa bubble:\n'"$MSG"
     # (its model and thinking level are a new session's: a session goes on with the ones it started with)
     [ -n "${MODEL:-}" ] && args+=(--model "$MODEL")
     [ -n "${EFFORT:-}" ] && args+=(--thinking "$EFFORT")
@@ -1845,10 +1845,10 @@ stream_vibe() {
 # Muse Code (Meta) reads its MCP servers from settings.json in $XDG_CONFIG_HOME/muse, its sign-in from auth.json beside
 # it, but each chat needs its own phone address (?chat=). So every run gets its own XDG_CONFIG_HOME: a muse folder with
 # the user's settings.json less its MCP servers, plus the phone (required: the run waits for it; a 10-minute timeout,
-# as an approval card may wait for the user; Buddy's token from the environment), and the rest linked to the real one;
+# as an approval card may wait for the user; Vexa's token from the environment), and the rest linked to the real one;
 # the other programs' folders (gh, git…) are linked too, for the commands Muse runs. It only connects MCP servers in
 # a trusted workspace (measured: "MCP startup withheld 1 server: workspace is untrusted"), so the chat's folder is
-# trusted for the run. Its approval checks are off (an approval card is Buddy's way); what a chat can't use is taken
+# trusted for the run. Its approval checks are off (an approval card is Vexa's way); what a chat can't use is taken
 # away instead: a normal chat has no shell or file writes, a rule's run only the phone (its "empty" preset, which keeps
 # MCP tools), developer mode everything (without its sandbox, which needs bwrap). Its instructions lead a new session's
 # first message, as for Codex; the message goes in a file, as one that starts with "-" would be read as an option.
@@ -1886,7 +1886,7 @@ run_muse() {
   else
     local note=""
     [ "$DEV" = 1 ] || note=$'\n\nShell commands and file edits are not available in this chat; don\'t try them.'
-    prompt="$SYSTEM$note"$'\n\n---\n\nUser message from the Buddy bubble:\n'"$MSG"
+    prompt="$SYSTEM$note"$'\n\n---\n\nUser message from the Vexa bubble:\n'"$MSG"
   fi
   # a chat on Default runs on muse-spark-1.3, not Muse's own default (its "-contributor" twin, whose terms are Meta's),
   # as long as Muse lists it; a model the user picked always wins
@@ -1988,7 +1988,7 @@ fi
 (
   trap - EXIT TERM INT HUP
   if [ "$BACKEND" = opencode ]; then
-    if ! have opencode; then event buddy_error "OpenCode isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have opencode; then event buddy_error "OpenCode isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     ended run_opencode | stream_opencode
     status=${PIPESTATUS[0]}
     # (not in lite: its run began a new conversation, whose id is there now; a retry would do the request twice)
@@ -1999,7 +1999,7 @@ fi
     fi
     name=OpenCode
   elif [ "$BACKEND" = agy ]; then
-    if ! have agy; then event buddy_error "Antigravity isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have agy; then event buddy_error "Antigravity isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     # a rule's run must get no shell, files or web; agy's allow list can't promise that yet (see Account.runsRules)
     if [ "$DEV" = rule ]; then event buddy_error "Antigravity can't run notification rules yet. Pick another agent for this rule."; exit 0; fi
     # the last run's raw events stay in the session folder, for checking how agy reports its steps
@@ -2022,14 +2022,14 @@ fi
         '{type:"buddy_step", text:$t, buddy_session:$s}' | post
       MODEL=$lower
       EFFORT=""
-      MSG="(From Buddy, not the user) Google had no capacity for $busy, so this conversation carries on with $lower. \
+      MSG="(From Vexa, not the user) Google had no capacity for $busy, so this conversation carries on with $lower. \
 Carry on where you left off and finish the user's request."
       ended run_agy | stream_agy
       status=${PIPESTATUS[0]}
     done
     # a refusal ended its turn without a word: nudge it on once, in the same conversation
     if [ -s "$S/agy-denied" ] && [ -s "$S/agy-conversation" ]; then
-      MSG="(From Buddy, not the user) This chat doesn't allow that: $(cat "$S/agy-denied"). Carry on with the phone \
+      MSG="(From Vexa, not the user) This chat doesn't allow that: $(cat "$S/agy-denied"). Carry on with the phone \
 tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
       ended run_agy | stream_agy last
       status=${PIPESTATUS[0]}
@@ -2044,7 +2044,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ -s "$S/agy-error" ] && status=0
     name=Antigravity
   elif [ "$BACKEND" = grok ]; then
-    if ! have grok; then event buddy_error "Grok isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have grok; then event buddy_error "Grok isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     ended run_grok | stream_grok
     status=${PIPESTATUS[0]}
     if [ "$status" -ne 0 ] && [ -s "$S/grok-session" ] && grep -q -i -E 'session.*not found|failed to restore session' "$S/last-error.log" 2>/dev/null; then
@@ -2057,7 +2057,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ -s "$S/grok-error" ] && status=0
     name=Grok
   elif [ "$BACKEND" = copilot ]; then
-    if [ ! -x "$COPILOT" ]; then event buddy_error "Copilot isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if [ ! -x "$COPILOT" ]; then event buddy_error "Copilot isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     : > "$S/copilot-last.jsonl"
     ended run_copilot | stream_copilot
     status=${PIPESTATUS[0]}
@@ -2071,7 +2071,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ -s "$S/copilot-error" ] && status=0
     name=Copilot
   elif [ "$BACKEND" = pi ]; then
-    if ! have pi; then event buddy_error "Pi isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have pi; then event buddy_error "Pi isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     : > "$S/pi-last.jsonl"
     ended run_pi | stream_pi
     status=${PIPESTATUS[0]}
@@ -2079,7 +2079,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ -s "$S/pi-error" ] && status=0
     name=Pi
   elif [ "$BACKEND" = vibe ]; then
-    if [ ! -x "$VIBE" ]; then event buddy_error "Mistral Vibe isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if [ ! -x "$VIBE" ]; then event buddy_error "Mistral Vibe isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     : > "$S/vibe-last.jsonl"
     ended run_vibe | stream_vibe
     status=${PIPESTATUS[0]}
@@ -2095,7 +2095,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ "$status" -eq 0 ] && jq -cn --arg s "$SID" '{type:"result", subtype:"success", result:"", buddy_session:$s}' | post
     name="Mistral Vibe"
   elif [ "$BACKEND" = muse ]; then
-    if [ ! -x "$MUSE" ]; then event buddy_error "Muse Code isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if [ ! -x "$MUSE" ]; then event buddy_error "Muse Code isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     : > "$S/muse-last.jsonl"
     ended run_muse | stream_muse
     status=${PIPESTATUS[0]}
@@ -2103,7 +2103,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     [ -s "$S/muse-error" ] && status=0
     name="Muse Code"
   elif [ "$BACKEND" = codex ]; then
-    if ! have codex; then event buddy_error "Codex isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have codex; then event buddy_error "Codex isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     ended run_codex | stream_codex
     status=${PIPESTATUS[0]}
     if [ "$status" -ne 0 ] && [ -s "$S/codex-thread" ] && grep -q -i -E 'not found|no such|unknown (thread|session)' "$S/last-error.log" 2>/dev/null; then
@@ -2113,7 +2113,7 @@ tools (call_mcp_tool, ServerName \"phone\") and finish the user's request."
     fi
     name=Codex
   else
-    if ! have claude; then event buddy_error "Claude Code isn't installed yet. Install it in Buddy's Settings."; exit 0; fi
+    if ! have claude; then event buddy_error "Claude Code isn't installed yet. Install it in Vexa's Settings."; exit 0; fi
     ended run_claude | stream_claude
     status=${PIPESTATUS[0]}
     if [ "$status" -ne 0 ] && grep -q -i 'no conversation found' "$S/last-error.log" 2>/dev/null; then

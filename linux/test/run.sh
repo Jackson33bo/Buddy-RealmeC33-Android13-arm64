@@ -261,8 +261,8 @@ oc_check() { # oc_check <case> <got> <want>
 }
 q='[.resumed, .title, (.config | if type == "object" then (.compaction | tojson) + " " + (.mcp.servers | keys | join(",")) else . end)] | join(" ")'
 rm -f "$H/oc-calls"
-oc_check opencode-lite-first "$(oc_run runlite lite | jq -r "$q")" 'ses_new1 Buddy {"auto":false} phone'
-oc_check opencode-lite-second "$(oc_run runlite lite | jq -r "$q")" 'ses_new2 Buddy {"auto":false} phone'
+oc_check opencode-lite-first "$(oc_run runlite lite | jq -r "$q")" 'ses_new1 Vexa {"auto":false} phone'
+oc_check opencode-lite-second "$(oc_run runlite lite | jq -r "$q")" 'ses_new2 Vexa {"auto":false} phone'
 oc_check opencode-lite-ids "$(cat "$H/.buddy/sessions/runlite/opencode-session") $(paste -sd, "$H/.buddy/sessions/runlite/opencode-session.old")" \
   'ses_new2 ses_new1'
 oc_check opencode-full-first "$(oc_run runfull | jq -r "$q")" 'ses_new3 - null phone'

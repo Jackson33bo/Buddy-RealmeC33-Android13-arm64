@@ -135,9 +135,9 @@ final class Computers {
     /** Runs a command on a computer; its output (stdout and stderr), with the exit code. */
     static String run(Context c, Computer m, String command, int timeoutSec) throws Exception {
         File key = keyFile(c);
-        if (!key.isFile()) return "FAILED: Buddy has no key for computers yet: add a computer in Settings → Other devices first.";
+        if (!key.isFile()) return "FAILED: Vexa has no key for computers yet: add a computer in Settings → Other devices first.";
         String script = "command -v ssh >/dev/null || " + Linux.apk(20) + "add -q openssh-client-default >/dev/null 2>&1 || "
-                + "{ echo 'Could not install the SSH client (openssh-client-default) in Buddy'\\''s Linux.'; exit 255; }\n"
+                + "{ echo 'Could not install the SSH client (openssh-client-default) in Vexa'\\''s Linux.'; exit 255; }\n"
                 + "d=$(mktemp -d) && chmod 700 $d || exit 255\n"
                 // the confirm program says yes once; a watcher ends the agent 2 s after that use (or after 25 s)
                 + "printf '#!/bin/sh\\nmkdir %s/used 2>/dev/null\\n' \"$d\" > $d/once && chmod 700 $d/once\n"

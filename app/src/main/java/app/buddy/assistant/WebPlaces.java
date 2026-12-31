@@ -346,7 +346,7 @@ final class WebPlaces {
             ok[0] = "Next: " + Schedules.when(c, p.next(System.currentTimeMillis()));
             return "";
         });
-        return r == null ? "Buddy didn't answer" : r.isEmpty() ? null : r;
+        return r == null ? "Vexa didn't answer" : r.isEmpty() ? null : r;
     }
 
     /** Run now, pause, resume or delete a chat's schedule. Null when done, else why not. */
@@ -366,7 +366,7 @@ final class WebPlaces {
                 default: return "unknown";
             }
         });
-        return r == null ? "Buddy didn't answer" : r.isEmpty() ? null : r;
+        return r == null ? "Vexa didn't answer" : r.isEmpty() ? null : r;
     }
 
     /** A routine runs on the phone as from the Routines screen (its cards and checks as always); how it went is a notification there. */
@@ -374,7 +374,7 @@ final class WebPlaces {
         String name = in.optString("name");
         if (Routines.find(c, name) == null) return "that routine isn’t there any more";
         BuddyService svc = BuddyService.get();
-        if (svc == null || svc.tools() == null) return "Buddy’s accessibility isn’t on on the phone";
+        if (svc == null || svc.tools() == null) return "Vexa’s accessibility isn’t on on the phone";
         if (!Routines.RUNNING.compareAndSet(null, name)) return "“" + Routines.RUNNING.get() + "” is running: one routine at a time";
         Context app = c.getApplicationContext();
         JSONObject values = in.optJSONObject("values");
@@ -421,7 +421,7 @@ final class WebPlaces {
     /** Why a screen isn't shown now (a money app is in front of it), or null. */
     static String hiddenWhy(Context c, String which) {
         BuddyService svc = BuddyService.get();
-        if (svc == null) return "Buddy’s accessibility isn’t on on the phone.";
+        if (svc == null) return "Vexa’s accessibility isn’t on on the phone.";
         String pkg = "phone".equals(which) ? svc.foregroundPkg() : Background.appOn(svc, which);
         return pkg != null && Guard.moneyApp(c, pkg) ? "A money app is in front: that screen is only shown on the phone." : null;
     }

@@ -427,7 +427,7 @@ final class OnPhone {
         return new long[]{before, freeMemory(c)};
     }
 
-    private static final String NO_BUDDY_ENGINE = "Qwen4 runs only on Buddy's own engine, which this build of Buddy doesn't have.";
+    private static final String NO_BUDDY_ENGINE = "Qwen4 runs only on Vexa's own engine, which this build of Vexa doesn't have.";
 
     /**
      * Fetches the engine (if needed) and the model, then lists it as one of the service's; null when done,
@@ -734,7 +734,7 @@ final class OnPhone {
         }
         Model m = model(modelId);
         if (m == null) return "No model \"" + modelId + "\" on this phone.";
-        if (!downloaded(c, m)) return m.name + " isn't downloaded. Download it again in Buddy's Settings → Models on this phone.";
+        if (!downloaded(c, m)) return m.name + " isn't downloaded. Download it again in Vexa's Settings → Models on this phone.";
         if (m.forBuddyEngine && !buddyEngine(c, m)) return NO_BUDDY_ENGINE; // (before another chat's model is stopped for it)
         // running with it: used as it is (a health check can be slow while it answers another request)
         if (proc != null && proc.isAlive() && m.id.equals(running)) return null;
@@ -830,11 +830,11 @@ final class OnPhone {
         String[] targets = BuddyEngine.targets(device(c), buddyDsp(lib), BuddyEngine.hasOverlay(models));
         // (the NPU picked, for the other models, on a phone whose NPU Buddy's engine can't use: it runs as on Auto)
         if (targets.length == 0) targets = BuddyEngine.targets("auto", buddyDsp(lib), BuddyEngine.hasOverlay(models));
-        if (m.parts.length < 1) return "Buddy Engine needs both Qwen4 model files.";
+        if (m.parts.length < 1) return "Vexa Engine needs both Qwen4 model files.";
         File first = new File(models, m.file), second = new File(models, m.parts[0].split(" ")[0]);
         File log = new File(c.getCacheDir(), "onphone.log");
         String key = Secrets.get(c, Providers.secretName(ID));
-        if (key == null || key.isEmpty()) return "Missing Buddy Engine API key.";
+        if (key == null || key.isEmpty()) return "Missing Vexa Engine API key.";
         writeSkinLimit(c);
         StringBuilder errors = new StringBuilder();
         loading = m.name;
@@ -1195,9 +1195,9 @@ final class OnPhone {
         Model m = model(BuddyEngine.ID);
         if (m == null || !downloaded(c, m)) return "Qwen4 isn't downloaded";
         if (!warmable(c)) return "Qwen4 doesn't run on the GPU path here";
-        if (sp(c).getLong(dev ? "warmed_for_linux" : "warmed_for_phone", 0) == startsSince(c)) return "already done for this Buddy";
+        if (sp(c).getLong(dev ? "warmed_for_linux" : "warmed_for_phone", 0) == startsSince(c)) return "already done for this Vexa";
         // (by the same rule as the Preload card: it said "Not preloaded" while this found nothing to do)
-        return preloaded(c)[dev ? 1 : 0] ? "a chat already saved one with this Buddy" : null;
+        return preloaded(c)[dev ? 1 : 0] ? "a chat already saved one with this Vexa" : null;
     }
 
     /** Saved prompts' tokens to read again (the replay warm-up, when no on-phone OpenCode chat is there to copy). */

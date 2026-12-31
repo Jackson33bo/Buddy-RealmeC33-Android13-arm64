@@ -1,6 +1,6 @@
-# Buddy Desktop (Linux)
+# Vexa Desktop (Linux)
 
-Port de escritorio Linux del proyecto [Buddy Android](../README.md), manteniendo la identidad de Buddy (morado/azul) y reutilizando su enfoque de asistente con chat, voz, visión y acciones controladas por el usuario.
+Port de escritorio Linux del proyecto [Vexa Android](../README.md), manteniendo la identidad de Vexa (morado/azul) y reutilizando su enfoque de asistente con chat, voz, visión y acciones controladas por el usuario.
 
 > **Estado:** versión inicial funcional (MVP de escritorio). No es un emulador Android ni una web app: es una aplicación GTK4/libadwaita nativa para Linux.
 
@@ -67,7 +67,7 @@ desktop/
 
 ## Reutilización desde Android
 
-Se reutilizó la **arquitectura y conceptos** del proyecto original (asistente Buddy, enfoque de herramientas/confirmación, voz, visión, prompts/contexto, configuración por proveedor). Los componentes dependientes de Android se adaptaron:
+Se reutilizó la **arquitectura y conceptos** del proyecto original (asistente Vexa, enfoque de herramientas/confirmación, voz, visión, prompts/contexto, configuración por proveedor). Los componentes dependientes de Android se adaptaron:
 
 | Android original | Port Linux |
 |---|---|
@@ -179,7 +179,7 @@ Pruebas ejecutadas en este entorno Linux (x86_64):
   - Factory de proveedores.
 - ✅ **Accesibilidad de escritorio real (AT-SPI)**: `windows_as_dicts()` detectó una ventana real (`Lite Terminal`, toolkit GTK, role frame) y `desktop_context_summary()` devolvió contexto.
 - ✅ **Captura de pantalla real**: `capture_screen()` capturó pantalla con `scrot` en X11 (`DISPLAY=:0.0`) y generó PNG real en caché (`~223 KB`).
-- ✅ **TTS real**: `spd-say --wait "Buddy test"` devolvió código de salida 0.
+- ✅ **TTS real**: `spd-say --wait "Vexa test"` devolvió código de salida 0.
 - ✅ **Construcción de paquetes**: generación de `.deb` y `.AppImage` con los scripts incluidos.
 
 No probado en esta ejecución automatizada:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Buddy</title>
+<title>Vexa</title>
 <style>
 :root{--bg:#121110;--side:#171614;--card:#1D1B19;--card2:#262320;--line:#2A2724;--text:#F3EFE8;--muted:#A39D93;--soft:#C9C3B9;
   --accent:#4F8BFF;--accent-text:#8FB4FF;--bubble:#22314F;--bubble-text:#EEF3FF;--err:#F0A090;--err-bg:#3A2220;--ok:#5CC08A;--shadow:0 8px 28px rgba(0,0,0,.45)}
@@ -476,7 +476,7 @@ function icon(d, size) {
   if (d[0] === '@') { // one of the app's icons: filled, in Material Symbols' box
     s.setAttribute('viewBox', '0 -960 960 960'); s.setAttribute('fill', 'currentColor');
     p.setAttribute('d', d.slice(1));
-  } else if (d[0] === '%') { // one of Buddy's own, drawn in lines in a 960-unit box
+  } else if (d[0] === '%') { // one of Vexa's own, drawn in lines in a 960-unit box
     s.setAttribute('viewBox', '0 0 960 960'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
     s.setAttribute('stroke-width', '64'); s.setAttribute('stroke-linejoin', 'round');
     p.setAttribute('d', d.slice(1));
@@ -515,7 +515,7 @@ function pairScreen(msg) {
   app.textContent = '';
   const name = el('input', {id: 'name', value: deviceName(), maxlength: '40'});
   const box = el('div', {class: 'pair'},
-    el('h1', {}, 'Buddy'),
+    el('h1', {}, 'Vexa'),
     el('p', {class: 'muted'}, 'Pair this device to see your chats and answer approval cards. You approve it on the phone.'),
     el('label', {for: 'name'}, 'This device'), name,
     msg ? el('p', {class: 'said'}, msg) : null);
@@ -526,7 +526,7 @@ function pairScreen(msg) {
     try {
       const r = await api('/web/pair', {name: name.value, code});
       if (r.key) { key = r.key; try { localStorage.setItem('buddy-key', key); } catch (e) {} start(); }
-      else pairScreen('Not paired. Check that Other devices is on in Buddy, then try again.');
+      else pairScreen('Not paired. Check that Other devices is on in Vexa, then try again.');
     } catch (e) { pairScreen('Not paired: ' + e.message); }
   }}, 'Pair');
   box.append(go);
@@ -537,7 +537,7 @@ function pairScreen(msg) {
 
 function start() {
   app.textContent = '';
-  const ta = el('textarea', {rows: '1', placeholder: 'Ask Buddy something', id: 'msg'});
+  const ta = el('textarea', {rows: '1', placeholder: 'Ask Vexa something', id: 'msg'});
   const send = el('button', {class: 'send', id: 'send', 'aria-label': 'Send', disabled: true, onclick: () => sendIt()}, icon(I.up));
   ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendIt(); } });
   ta.addEventListener('input', () => { grow(ta); canSend(); });
@@ -549,7 +549,7 @@ function start() {
   pane.addEventListener('drop', e => { if (view) return; e.preventDefault(); attach([...e.dataTransfer.files]); });
   app.append(el('div', {class: 'shell list', id: 'shell'},
     el('aside', {},
-      el('div', {class: 'brand'}, el('b', {}, 'Buddy'), el('span', {class: 'status'}, el('span', {class: 'dot', id: 'dot'}), el('span', {id: 'status'}, 'Your phone')),
+      el('div', {class: 'brand'}, el('b', {}, 'Vexa'), el('span', {class: 'status'}, el('span', {class: 'dot', id: 'dot'}), el('span', {id: 'status'}, 'Your phone')),
         el('button', {class: 'theme', id: 'theme', onclick: () => theme(true)})),
       el('button', {class: 'new', onclick: () => show(null)}, icon(I.plus, 18), 'New chat'),
       el('div', {class: 'places', id: 'places'},
@@ -764,8 +764,8 @@ function drawChat() {
   }
   $('model').hidden = !d || !d.model || !!d.memberOf; // (a member's model is the team's: tell the leader)
   if (d && d.model) { $('model').textContent = ''; $('model').append(el('span', {}, d.model), icon(I.chev, 14)); }
-  $('msg').placeholder = open ? 'Message this chat' : 'Ask Buddy something';
-  document.title = d && d.title ? d.title + ' · Buddy' : 'Buddy';
+  $('msg').placeholder = open ? 'Message this chat' : 'Ask Vexa something';
+  document.title = d && d.title ? d.title + ' · Vexa' : 'Vexa';
   // (a team's members can work while the chat's own agent doesn't: the line and Stop are theirs then)
   const working = !!(d && (d.running || d.busy));
   $('work').hidden = $('stopbtn').hidden = !working;
@@ -780,7 +780,7 @@ function drawChat() {
   if (!d) {
     col.append(open ? el('div', {class: 'working', style: 'margin:auto'}, chatData && chatData.error ? null : el('span', {class: 'spin'}),
         chatData && chatData.error ? 'This chat isn’t on the phone any more.' : 'Opening…')
-      : el('div', {class: 'empty'}, el('h2', {}, 'What should Buddy do?'),
+      : el('div', {class: 'empty'}, el('h2', {}, 'What should Vexa do?'),
           el('p', {class: 'muted'}, draft ? 'Set up the new chat, then write your message below.' : 'A new chat starts with the agent your phone uses for new chats.'),
           draft ? setup() : null));
     jump();
@@ -1212,14 +1212,14 @@ function row(r, live) {
 // ------------------------------------------------------------ a reply's formatting (built as elements: never as HTML text)
 
 function inline(into, s) {
-  // (a link to a file in Buddy's Linux, [answers](/root/.buddy/work/…/answers.md): its text, opening Files where it is)
+  // (a link to a file in Vexa's Linux, [answers](/root/.buddy/work/…/answers.md): its text, opening Files where it is)
   const re = /(`[^`\n]+`)|(\*\*[^\n]+?\*\*)|(\[([^\]\n]+)\]\((https?:\/\/[^\s)]+|~?\/[^\s)]+)\))|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"*])|(\*[^*\s](?:[^*\n]*[^*\s])?\*)/g;
   let at = 0, m;
   while ((m = re.exec(s))) {
     if (m.index > at) into.append(s.slice(at, m.index));
     if (m[1]) into.append(el('code', {}, m[1].slice(1, -1)));
     else if (m[2]) { const b = el('strong'); inline(b, m[2].slice(2, -2)); into.append(b); }
-    else if (m[3] && !/^https?:/.test(m[5])) { // in Buddy's Linux: Files at it (a file: at its folder, the phone says which)
+    else if (m[3] && !/^https?:/.test(m[5])) { // in Vexa's Linux: Files at it (a file: at its folder, the phone says which)
       const p = m[5].startsWith('~/') ? '/root' + m[5].slice(1) : m[5], dir = p;
       into.append(el('a', {href: '#', title: p, onclick: e => { e.preventDefault(); openView('files'); setTimeout(() => goFiles(dir), 300); }}, m[4]));
     }
@@ -1419,7 +1419,7 @@ function setup() {
     for (const m of o.models) box.append(m.heading ? el('h3', {}, m.heading) : option(m.name || m.id || 'Default', m.id === draft.model, () => { close(); draft.model = m.id; render(); }));
     filterable(box);
   })));
-  if (o.linux) row.append(flip('Linux tools', 'dev', 'The agent may run commands, install packages and edit files in Buddy’s Linux.'));
+  if (o.linux) row.append(flip('Linux tools', 'dev', 'The agent may run commands, install packages and edit files in Vexa’s Linux.'));
   if (o.canBackground) row.append(flip('Background mode', 'background', 'The agent works on a hidden screen, so the phone stays free.'));
   return row;
 }
@@ -1853,7 +1853,7 @@ function viewHead(title) {
   $('title').textContent = title;
   for (const id of ['agent', 'optbtn', 'scrchip', 'devchip', 'bgchip', 'work', 'runbtn', 'stopbtn']) $(id).hidden = true;
   $('scrpanel').hidden = true; panelFor = null; panelGen++; document.querySelector('.chat').classList.remove('withpanel');
-  document.title = title + ' · Buddy';
+  document.title = title + ' · Vexa';
 }
 
 async function loadView() {
@@ -1946,8 +1946,8 @@ function drawFiles(col) {
   const list = el('div', {class: 'files'});
   if (!fsv.path) {
     col.append(el('p', {class: 'muted', style: 'margin:0'}, fsv.chat
-      ? 'This chat’s files in Buddy’s Linux: where its agent works, what was sent to its Linux tools, and its attachments.'
-      : 'What’s in Buddy’s Linux, where agents with Linux tools work. Upload a file into a folder for them, or take out what they made. A chat’s own files are in its menu (⋯ → Files).'));
+      ? 'This chat’s files in Vexa’s Linux: where its agent works, what was sent to its Linux tools, and its attachments.'
+      : 'What’s in Vexa’s Linux, where agents with Linux tools work. Upload a file into a folder for them, or take out what they made. A chat’s own files are in its menu (⋯ → Files).'));
     for (const p of d.places) list.append(el('div', {class: 'frow'}, el('button', {class: 'nm', onclick: () => goFiles(p.path)},
       el('span', {class: 'tile dir'}, icon(I.folder, 18)), el('span', {}, p.name, el('small', {}, p.about)))));
     col.append(list);
@@ -2077,7 +2077,7 @@ function drawScreens(col) {
   col.append(grid);
   if (hidden) col.append(el('p', {class: 'muted', style: 'margin:0;font-size:13px'}, hidden + (hidden === 1 ? ' screen hidden on this page. ' : ' screens hidden on this page. '),
     el('button', {class: 'btn small', onclick: () => { try { localStorage.removeItem('buddy-noshot'); } catch (e) {} viewDrawn = ''; drawView(); }}, 'Show them')));
-  if (!d.phone && !d.screens.length) col.append(el('p', {class: 'muted'}, 'Nothing to show: Buddy’s accessibility isn’t on on the phone.'));
+  if (!d.phone && !d.screens.length) col.append(el('p', {class: 'muted'}, 'Nothing to show: Vexa’s accessibility isn’t on on the phone.'));
   else if (!d.screens.length) col.append(el('p', {class: 'muted', style: 'margin:0;font-size:13px'}, 'No hidden screen is open. A chat in background mode gets one when its agent uses the phone.'));
   restartShots();
 }
@@ -2177,7 +2177,7 @@ function drawDevices(col) {
     for (const m of d.computers) cl.append(el('div', {class: 'frow'}, el('span', {class: 'nm'}, el('span', {class: 'tile'}, icon(I.devices, 18)),
         el('span', {}, m.name, el('small', {}, m.where))),
       el('button', {class: 'btn small deny', onclick: () => confirmRemove('Remove “' + m.name + '”?',
-        'Agents can’t reach it any more. Buddy’s key stays in its authorized_keys until you take it out there.', 'Remove', async () => {
+        'Agents can’t reach it any more. Vexa’s key stays in its authorized_keys until you take it out there.', 'Remove', async () => {
           try { await api('/web/computer-remove', {id: m.id}); } catch (e) {}
           loadView();
         })}, 'Remove')));
@@ -2192,21 +2192,21 @@ function confirmRemove(title, text, yes, run) {
       el('button', {class: 'btn deny', onclick: () => { close(); run(); }}, yes))));
 }
 
-/** Adding a computer: its details, Buddy's key to copy onto it, and the phone's OK (a card there), then a try. */
+/** Adding a computer: its details, Vexa's key to copy onto it, and the phone's OK (a card there), then a try. */
 function addComputer(d) {
   const box = el('div', {class: 'pcard'});
   box.append(el('span', {class: 't'}, 'Add a computer'));
-  if (!d.linux) { box.append(el('div', {class: 'w'}, 'This needs Buddy’s Linux: install it on the phone first.')); return box; }
+  if (!d.linux) { box.append(el('div', {class: 'w'}, 'This needs Vexa’s Linux: install it on the phone first.')); return box; }
   const f = (label, attrs) => { const i = el('input', Object.assign({'aria-label': label, placeholder: label}, attrs)); return [i, el('label', {style: 'display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1 1 180px'}, label, i)]; };
   const [name, nl] = f('Name', {value: 'My computer', maxlength: '40'}), [host, hl] = f('Address (its Tailscale name or IP)', {}),
     [user, ul] = f('Your user name on it', {}), [port, pl] = f('Port', {value: '22', inputmode: 'numeric', style: 'max-width:110px'});
-  const keyBox = el('pre', {style: 'margin:0;background:var(--bg);border-radius:12px;padding:10px 12px;font:12.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere'}, 'Getting Buddy’s key…');
+  const keyBox = el('pre', {style: 'margin:0;background:var(--bg);border-radius:12px;padding:10px 12px;font:12.5px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere'}, 'Getting Vexa’s key…');
   const copyBtn = el('button', {class: 'btn small', disabled: true}, icon(I.copy, 16), 'Copy the key');
   copyBtn.style.cssText = 'display:flex;align-items:center;gap:6px;align-self:flex-start';
   const status = el('div', {class: 'w', role: 'status'});
   const go = el('button', {class: 'btn primary', style: 'align-self:flex-start'}, 'Add, and approve it on the phone');
   box.append(el('div', {class: 'row'}, nl, hl), el('div', {class: 'row'}, ul, pl),
-    el('div', {class: 'w'}, 'Put Buddy’s key on the computer: add this line to ~/.ssh/authorized_keys there. On Windows, turn on OpenSSH Server and use C:\\Users\\<you>\\.ssh\\authorized_keys, or C:\\ProgramData\\ssh\\administrators_authorized_keys for an administrator account.'),
+    el('div', {class: 'w'}, 'Put Vexa’s key on the computer: add this line to ~/.ssh/authorized_keys there. On Windows, turn on OpenSSH Server and use C:\\Users\\<you>\\.ssh\\authorized_keys, or C:\\ProgramData\\ssh\\administrators_authorized_keys for an administrator account.'),
     keyBox, copyBtn, go, status);
   api('/web/computer-key', {}).then(r => {
     if (r.error) { keyBox.textContent = r.error; return; }
@@ -2215,7 +2215,7 @@ function addComputer(d) {
   }).catch(e => { keyBox.textContent = e.message; });
   go.onclick = async () => {
     go.disabled = true;
-    status.textContent = 'Approve it on your phone: a card asks there. Then Buddy tries to get in…';
+    status.textContent = 'Approve it on your phone: a card asks there. Then Vexa tries to get in…';
     status.style.color = '';
     try {
       const r = await api('/web/computer-add', {name: name.value, host: host.value, user: user.value, port: Number(port.value) || 22});

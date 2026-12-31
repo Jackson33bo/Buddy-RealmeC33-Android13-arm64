@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Long-press Buddy's icon: Talk, New chat, Bubble (ShortcutActivity does them). Each can be dragged onto the home screen. -->
+<!-- Long-press Vexa's icon: Talk, New chat, Bubble (ShortcutActivity does them). Each can be dragged onto the home screen. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="talk"

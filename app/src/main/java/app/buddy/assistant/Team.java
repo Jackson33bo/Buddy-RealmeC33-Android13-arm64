@@ -325,7 +325,7 @@ final class Team {
                 + "the leader or from the user, again and again while the team lasts: you remember what you did before.\n"
                 + (m.goal.isEmpty() ? "" : "What you are for: " + m.goal + "\n")
                 + (look ? "- Only look things up. Never send, post, buy, pay, book, delete, install or change settings, and "
-                + "don't sign in anywhere: Buddy refuses those for you. If your part needs one, say what should be done.\n"
+                + "don't sign in anywhere: Vexa refuses those for you. If your part needs one, say what should be done.\n"
                 : "- You work like the chat's agent: you may make and change things. What you send, post, buy or delete "
                 + "comes to the user on a card first, in your name.\n")
                 + "- You can't ask the user questions: where something is unclear, decide sensibly and say what you assumed.\n"
@@ -620,7 +620,7 @@ final class Team {
                     set.countDown();
                 }
             });
-            if (!set.await(30, TimeUnit.SECONDS)) return "Buddy is still adding them. Call team again in a moment, with to and the message.";
+            if (!set.await(30, TimeUnit.SECONDS)) return "Vexa is still adding them. Call team again in a moment, with to and the message.";
             if (err[0] != null) return err[0];
             a.put("to", to);
             if (a.optString("message").trim().isEmpty()) return "Added " + names(adding) + ". Tell them what to do (to, message).";
@@ -669,7 +669,7 @@ final class Team {
                 started.countDown();
             }
         });
-        if (!started.await(60, TimeUnit.SECONDS)) return "Buddy is still starting them. Call team without a message in a moment to wait for them.";
+        if (!started.await(60, TimeUnit.SECONDS)) return "Vexa is still starting them. Call team without a message in a moment to wait for them.";
         told.removeIf(x -> x == null);
         if (told.isEmpty()) return errors.toString().trim();
         if (!a.optBoolean("wait", true)) {
@@ -743,7 +743,7 @@ final class Team {
         parent.carriedOn++;
         String names = android.text.TextUtils.join(", ", who);
         hub.carryOn(parent, hub.app.getString(R.string.team_carry_on, names),
-                "[Buddy: " + names + " answered the work you gave them (above, under \"Since your last turn\"). Carry on "
+                "[Vexa: " + names + " answered the work you gave them (above, under \"Since your last turn\"). Carry on "
                         + "with the team's task: give the next member its part, send work back, or tell the user it is done. "
                         + "Nobody wrote this turn's message: the user didn't.]");
     }
@@ -959,8 +959,8 @@ final class Team {
                 done.countDown();
             }
         });
-        if (!done.await(30, TimeUnit.SECONDS)) return "Buddy is still applying the change: it shows in the team in a moment.";
-        return out[0] == null ? "Buddy didn't answer." : out[0];
+        if (!done.await(30, TimeUnit.SECONDS)) return "Vexa is still applying the change: it shows in the team in a moment.";
+        return out[0] == null ? "Vexa didn't answer." : out[0];
     }
 
     /** team_change's changes on t; card gets a line for each the user is asked about, gone the members that go. */
@@ -1110,8 +1110,8 @@ final class Team {
         }
         parent.teamDraft = d; // the chat opens the setup with it (main thread: refresh)
         svc.runOnMain(hub::changed);
-        return "Buddy's team setup waits for the user with what they said, and asks them what they left open (they pick "
-                + "each member's agent there): it opens on the phone's chat screen, and Buddy on their computer shows it in "
+        return "Vexa's team setup waits for the user with what they said, and asks them what they left open (they pick "
+                + "each member's agent there): it opens on the phone's chat screen, and Vexa on their computer shows it in "
                 + "this chat too. The team starts when they tap Start the team, with defaults for what they didn't say "
                 + "(each member's goal, the hand-off, no rules): don't ask them about those, they tell you when they want "
                 + "one changed. Tell them in a line to finish it there, and end your turn.";

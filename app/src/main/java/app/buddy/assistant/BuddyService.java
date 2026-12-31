@@ -423,7 +423,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             if (instance != null) return false;
             if (!Prefs.accessWanted(c)) return not("it was switched off by you");
             if (!Background.setUp(c)) return not("background mode isn't set up");
-            if (!stoppedFromOutside(c)) return not("Buddy last ended with reason " + lastEnd(c) + ", not a stop from outside");
+            if (!stoppedFromOutside(c)) return not("Vexa last ended with reason " + lastEnd(c) + ", not a stop from outside");
             long now = System.currentTimeMillis(), last = Prefs.accessRestoredAt(c);
             if (last <= now && now - last < RESTORE_EVERY_MS) return not("it was put back less than 3 minutes ago");
             if (c.checkSelfPermission(SECURE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -1325,7 +1325,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
      */
     static final String NOT_NOW = "NOT ANSWERED: the user isn't answering right now, and a notification rule's run doesn't "
             + "wait for them. Don't do it; say in your last reply what you wanted to do. For a message, use "
-            + "reply_notification instead: Buddy keeps the reply for them.";
+            + "reply_notification instead: Vexa keeps the reply for them.";
 
     /** askRuleReply: the user didn't answer in time, so the reply goes to their Waiting list (the rest: why). */
     static final String LATER = "LATER:";
@@ -1524,7 +1524,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             main.post(() -> bubble.cancelConfirm(cb));
             String step = stepDone == null ? null : stepDone.get();
             if (step != null) {
-                return step + " Buddy saw it and closed the question for them. Call read_screen before going on.";
+                return step + " Vexa saw it and closed the question for them. Call read_screen before going on.";
             }
             return "NO ANSWER: the user did not answer within " + (rule ? "a minute" : "5 minutes")
                     + ". Don't guess; stop and ask in your reply.";

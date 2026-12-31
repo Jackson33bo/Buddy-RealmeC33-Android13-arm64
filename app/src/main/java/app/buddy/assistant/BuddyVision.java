@@ -114,7 +114,7 @@ final class BuddyVision {
         r.width = bitmap.getWidth();
         r.height = bitmap.getHeight();
         if (!load()) {
-            r.error = "Buddy Vision's native library is not in this build";
+            r.error = "Vexa Vision's native library is not in this build";
             return r;
         }
         if (idle != null) idle.cancel(false);
@@ -188,7 +188,7 @@ final class BuddyVision {
     private static Result scanLocked(BuddyService svc) {
         Result none = new Result();
         if (!ScreenCapture.hasPermission()) {
-            none.error = "screen capture is not connected: the user has to press CONNECT or RECONNECT in Buddy's panel";
+            none.error = "screen capture is not connected: the user has to press CONNECT or RECONNECT in Vexa's panel";
             return none;
         }
         Bitmap shot;
@@ -269,7 +269,7 @@ final class BuddyVision {
 
     /** The result as lines for an agent: kind, label, center and box, in screen pixels. */
     static String describe(Result r) {
-        if (r.error != null) return "Buddy Vision: " + r.error + ".";
+        if (r.error != null) return "Vexa Vision: " + r.error + ".";
         StringBuilder b = new StringBuilder("Screen " + r.width + "x" + r.height + " px (OpenCV + Tesseract, no AI; "
                 + "text may have reading errors). One element per line: kind \"label\" center=(x,y) box=[x,y,w,h]\n");
         for (Item i : r.items) {

@@ -1,4 +1,4 @@
-name: Build Buddy Desktop (Linux)
+name: Build Vexa Desktop (Linux)
 
 on:
   push:

@@ -1,12 +1,12 @@
 #!/bin/bash
-# Models on this phone (Buddy's OnPhone) and Parakeet's speech to text: fetches llama.cpp's engine, the models,
+# Models on this phone (Vexa's OnPhone) and Parakeet's speech to text: fetches llama.cpp's engine, the models,
 # sherpa-onnx's libraries and the speech model, each checked against its SHA-256.
 #   onphone-get engine <url> <sha256>              llama.cpp's official Android build → $D/engine/{bin,lib}
 #   onphone-get model <url> <sha256> <file>        a model → $D/models/<file>
 #   onphone-get stt-lib <url> <sha256> <version>   sherpa-onnx's Android libraries → $D/stt/lib (+ VERSION)
 #   onphone-get stt-model <url> <sha256> <file>    a file of the speech model → $D/stt/model/<file>
 # A download that stopped goes on where it left off. Prints the reason on failure. Every download goes to an absolute
-# path (Buddy's Cancel finds each one's curl by it) and has an error file of its own.
+# path (Vexa's Cancel finds each one's curl by it) and has an error file of its own.
 set -u
 D=${ONPHONE_DIR:-/root/.buddy/onphone} # (ONPHONE_DIR: for tests only)
 mkdir -p "$D/models" "$D/tmp"
@@ -62,12 +62,12 @@ case "${1:-}" in
     echo "OK"
     ;;
   model)
-    # (.bme: Qwen4's expert file for Buddy's own engine)
+    # (.bme: Qwen4's expert file for Vexa's own engine)
     [[ "${4:-}" =~ ^[A-Za-z0-9._-]+\.(gguf|bme)$ ]] || { echo "Bad file name."; exit 2; }
     fetch "$2" "$3" "$D/models/$4.part" || exit 1
     mv "$D/models/$4.part" "$D/models/$4" && echo "OK"
     ;;
-  stt-lib) # only the two libraries Buddy's speech helper loads: the C API and ONNX Runtime
+  stt-lib) # only the two libraries Vexa's speech helper loads: the C API and ONNX Runtime
     [[ "${4:-}" =~ ^[0-9.]+$ ]] || { echo "Bad version."; exit 2; }
     mkdir -p "$D/stt/tmp" && cd "$D/stt/tmp" || exit 1
     fetch "$2" "$3" "$D/stt/tmp/sherpa.tar.bz2" || exit 1

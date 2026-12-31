@@ -72,7 +72,7 @@ final class WarmUp {
             if (status.isFile()) Linux.write(status, "idle");
         } catch (Exception ignored) {
         }
-        OnPhone.warmUpLog(app, "watching (Buddy started)");
+        OnPhone.warmUpLog(app, "watching (Vexa started)");
         main.postDelayed(check, 60_000); // also when Buddy starts while charging
     }
 
@@ -140,7 +140,7 @@ final class WarmUp {
             try {
                 Sessions.Session t = ChatHub.get(c).warmTemplate();
                 String why = asked ? (OnPhone.warmable(c) ? null : "Qwen4 isn't set up for it") : OnPhone.warmUpWhyNot(c, t != null && t.dev);
-                if (why == null && !asked && failures >= 2) why = "failed twice since Buddy started";
+                if (why == null && !asked && failures >= 2) why = "failed twice since Vexa started";
                 if (why == null && OnPhone.busy()) why = "the engine is busy with a chat";
                 if (why != null) {
                     skip(c, why);

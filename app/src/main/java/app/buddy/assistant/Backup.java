@@ -144,7 +144,7 @@ final class Backup {
         File prefsDir = new File(c.getApplicationInfo().dataDir, "shared_prefs");
         try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(tmp))) {
             z.putNextEntry(new ZipEntry("buddy-backup.txt"));
-            z.write(("Buddy " + BuildInfo.VERSION + " backup\n").getBytes());
+            z.write(("Vexa " + BuildInfo.VERSION + " backup\n").getBytes());
             for (String p : PREFS) {
                 File f = new File(prefsDir, p + ".xml");
                 if (!f.isFile()) continue;

@@ -177,7 +177,7 @@ final class ChatHub {
         // (lite: the agent starts a conversation of its own, with no record of the task: it is told the task again)
         boolean lite = Lite.on(ses) && !ses.liteAsk.isEmpty();
         try {
-            return send(ses, app.getString(R.string.hub_resume_message), null, "(From Buddy, not the user) Android closed Buddy "
+            return send(ses, app.getString(R.string.hub_resume_message), null, "(From Vexa, not the user) Android closed Vexa "
                     + "in the middle of your last task, and stopped you with it. Check what is already done (the screen, the "
                     + (lite ? "files" : "files, the conversation so far") + "), then carry on from where you stopped. Don't "
                     + "redo steps that already happened, such as sending a message again."
@@ -710,7 +710,7 @@ final class ChatHub {
             svc.startActivity(launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
                     | android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
             android.util.Log.i("BuddyQuickOpen", "opened " + packages.get(i));
-            return "\n\n[Buddy already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
+            return "\n\n[Vexa already opened " + Untrusted.line(names.get(i)) + " (" + packages.get(i) + ") for this "
                     + "message, before you read it. Don't call open_app for it again: carry on with whatever else was "
                     + "asked; if nothing else was, just confirm in a few words.]";
         } catch (Exception e) {
@@ -1472,7 +1472,7 @@ final class ChatHub {
         if (fresh && ses.handover != null) {
             String[] t = transcript(ses, at);
             b.append("[This chat was with another agent (").append(from).append(") until now. The user set the chat to ")
-                    .append("Auto (free agents, one after the other), and Buddy moved it to you because that agent hit its ")
+                    .append("Auto (free agents, one after the other), and Vexa moved it to you because that agent hit its ")
                     .append("usage limit.");
             if (!t[0].isEmpty()) {
                 b.append(" Below is the conversation before the user's latest message").append(t[1].isEmpty() ? "" : " (its earlier part is left out)")
@@ -1484,14 +1484,14 @@ final class ChatHub {
             }
             b.append(steps ? "[The user's message, which the other agent started on:]\n\n" : "[The user's message to you now:]\n\n");
         } else if (same) { // (after a wait: the same agent and model, back from its limit)
-            b.append(steps ? "(From Buddy, not the user) Your usage limit stopped you in the middle of this task, and "
+            b.append(steps ? "(From Vexa, not the user) Your usage limit stopped you in the middle of this task, and "
                     + "you're back now. The user's message was:\n\n"
-                    : "(From Buddy, not the user) Your usage limit stopped you before you answered this message, and "
+                    : "(From Vexa, not the user) Your usage limit stopped you before you answered this message, and "
                     + "you're back now. The user's message again:\n\n");
         } else {
-            b.append(steps ? "(From Buddy, not the user) The model you were on hit its usage limit in the middle of this "
+            b.append(steps ? "(From Vexa, not the user) The model you were on hit its usage limit in the middle of this "
                     + "task, and you go on with another model now. The user's message was:\n\n"
-                    : "(From Buddy, not the user) The model you were on hit its usage limit before it answered, and you go "
+                    : "(From Vexa, not the user) The model you were on hit its usage limit before it answered, and you go "
                     + "on with another model now. The user's message again:\n\n");
         }
         b.append(ses.autoPrompt);

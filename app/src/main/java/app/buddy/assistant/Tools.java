@@ -127,7 +127,7 @@ final class Tools {
                         + "Needs screen capture connected.",
                 props()));
         t.put(tool("mouse",
-                "Buddy's visible mouse pointer, in screen pixels: move it, click, double_click, long_press, or drag "
+                "Vexa's visible mouse pointer, in screen pixels: move it, click, double_click, long_press, or drag "
                         + "from (x, y) to (x2, y2) keeping the finger down (drag and drop). Without x and y it acts where "
                         + "the pointer is.",
                 props().put("action", enumProp("move", "click", "double_click", "long_press", "drag"))
@@ -197,13 +197,13 @@ final class Tools {
                 "steps"));
         String pcs = Computers.names(svc);
         t.put(tool("run_on_computer",
-                "Run a command on one of the user's own computers over SSH (they set these up in Buddy's Settings → "
+                "Run a command on one of the user's own computers over SSH (they set these up in Vexa's Settings → "
                         + "Other devices). It runs in that computer's shell (cmd.exe on Windows unless its SSH server says "
                         + "otherwise) as the user who added it, with no terminal: nothing interactive. The user approves "
                         + "commands on a card first. Returns the output and the exit code."
                         + (pcs.isEmpty() ? " No computer is set up yet: say how to add one if the user asks for this."
                         : " Computers: " + pcs + "."),
-                props().put("computer", strProp("The computer's name as set up in Buddy"))
+                props().put("computer", strProp("The computer's name as set up in Vexa"))
                         .put("command", strProp("The command line to run there"))
                         .put("timeout_s", intProp("Default 120, max 600")),
                 "command"));
@@ -213,7 +213,7 @@ final class Tools {
                         + "\"run\" does a saved routine step by step on its own (no read_screen between steps; the same "
                         + "approvals apply), with \"values\" for its blanks; when a step doesn't fit (a button isn't "
                         + "there, another app is in front) it stops and returns the steps left, for you to finish from the "
-                        + "screen as it is. \"noted\" gives the phone actions Buddy noted in this chat, in routine form; "
+                        + "screen as it is. \"noted\" gives the phone actions Vexa noted in this chat, in routine form; "
                         + "\"save\" keeps steps as a routine, when the user asks for one (after a task went well). "
                         + "\"list\" shows them. When the user asks for something a routine does, run it rather than "
                         + "doing it by hand." + (saved.isEmpty() ? "" : " Saved: " + saved + "."),
@@ -251,14 +251,14 @@ final class Tools {
                         .put("max_scrolls", intProp("Default 10, max 30")),
                 "text"));
         t.put(tool("confirm",
-                "Ask the user to approve an action in the Buddy bubble and wait for the answer. "
+                "Ask the user to approve an action in the Vexa bubble and wait for the answer. "
                         + "REQUIRED before sending messages, posting, buying, deleting, or changing settings. "
                         + "Show the exact text or action. Returns APPROVED, DENIED, or CHANGES REQUESTED with "
                         + "what the user wants changed: then make those changes and call confirm again.",
                 props().put("summary", strProp("Exactly what you are about to do, including any text to be sent")),
                 "summary"));
         t.put(tool("ask",
-                "Ask the user a question in the Buddy bubble and wait for the answer: 2 to 4 answer buttons, and "
+                "Ask the user a question in the Vexa bubble and wait for the answer: 2 to 4 answer buttons, and "
                         + "the user can always type their own answer instead. Use it when you need the user to choose "
                         + "or decide (which reply, which item, which time) instead of guessing. With highlight, it also "
                         + "hands a step over to the user (a password or code, their details in a form, a file picker, a "
@@ -270,9 +270,9 @@ final class Tools {
                                 .put("items", new JSONObject().put("type", "string"))
                                 .put("description", "2 to 4 short answers, one per button"))
                         .put("highlight", marksProp("Optional: what the user has to do on the screen before answering "
-                                + "(as in point_out), e.g. the fields to fill in. Buddy marks them, and the question waits "
+                                + "(as in point_out), e.g. the fields to fill in. Vexa marks them, and the question waits "
                                 + "next to the bubble instead of covering the screen; the marks go once they answer. When "
-                                + "every mark is a button or a switch, Buddy closes the question itself once it sees "
+                                + "every mark is a button or a switch, Vexa closes the question itself once it sees "
                                 + "them done (the result starts with DONE).")),
                 "question", "options"));
         JSONObject item = new JSONObject().put("type", "object").put("properties", props()
@@ -281,7 +281,7 @@ final class Tools {
         t.getJSONObject(t.length() - 1).getJSONObject("inputSchema").getJSONObject("properties").put("browser_highlight",
                 new JSONObject().put("type", "array").put("maxItems", 6).put("items", item).put("description",
                         "Optional, instead of highlight: items in the background browser the user has to use (a "
-                                + "sign-in, a captcha, their details). Buddy opens the browser full screen with them "
+                                + "sign-in, a captcha, their details). Vexa opens the browser full screen with them "
                                 + "marked, and closes it once the user answers."));
         t.put(tool("describe_screen",
                 "Take a fresh capture of the user's screen and understand it: a visual description (scenes, pictures, video "
@@ -314,12 +314,12 @@ final class Tools {
                         .put("wait", boolProp("Wait until the user has done what the marks point at, or until they can't anymore"))
                         .put("seconds", intProp("How long the marks stay at most: default 60 (180 with wait), max 300")),
                 "marks"));
-        t.put(tool("notify", "Show a short status line in the Buddy bubble without stopping.",
+        t.put(tool("notify", "Show a short status line in the Vexa bubble without stopping.",
                 props().put("text", strProp("Status text")), "text"));
         t.put(tool("reply_notification",
                 "Answer the notification that started this chat through its own reply field, without opening the app. "
                         + "Only in chats started by one of the user's notification rules, when the notification has a reply "
-                        + "field. Buddy shows the user an approval card with the text first, unless you called confirm "
+                        + "field. Vexa shows the user an approval card with the text first, unless you called confirm "
                         + "with it just before.",
                 props().put("text", strProp("The reply, exactly as it should be sent")), "text"));
         t.put(tool("team",
@@ -356,10 +356,10 @@ final class Tools {
                         .put("stop", boolProp("End the members that still work"))));
         t.put(tool("team_start",
                 "Only when the user asks for a team in a chat without one (\"start a team for my job hunt\", \"turn the "
-                        + "team back on\"): Buddy's team setup opens on their screen with what they said filled in (they pick "
+                        + "team back on\"): Vexa's team setup opens on their screen with what they said filled in (they pick "
                         + "the agents there), and the team starts when they tap Start the team, with defaults for the rest. Pass ONLY "
                         + "what the user said in so many words: no member, agent, model, goal or setting they didn't name, "
-                        + "and nothing you think would suit (Buddy asks them). With restore, the team this chat had last.",
+                        + "and nothing you think would suit (Vexa asks them). With restore, the team this chat had last.",
                 props().put("restore", boolProp("The chat's last team again, as it was (then leave the rest out)"))
                         .put("structure", strProp("Only if the user said it: lead (leader + workers), pipe (one after another), "
                                 + "check (doer + checker) or doers (doers with their own goals)"))
@@ -406,21 +406,21 @@ final class Tools {
         t.put(tool("schedule_message",
                 "Schedule a message to yourself in this chat, sent once at a later time: to check something again, "
                         + "remind the user, or go on with a task later (\"check the price again tomorrow at 9\"). At its time "
-                        + "Buddy sends it into this chat as a new message to you, also with the phone locked, and you work "
+                        + "Vexa sends it into this chat as a new message to you, also with the phone locked, and you work "
                         + "as usual. The user sees it above the chat and can cancel it. For something every day, tell "
                         + "the user about Chat options > Schedule instead.",
                 props().put("message", strProp("What to do then, as a message to yourself with everything you'll need"))
                         .put("in_minutes", intProp("In this many minutes"))
                         .put("at", strProp("Or at this time, the phone's: \"2026-10-28 09:00\", or \"09:00\" for the next one"))
                         .put("remind", boolProp("A plain reminder for the user (\"remind me at 6 to call mom\"): at that "
-                                + "time Buddy shows the message to them as a notification and in this chat, without "
+                                + "time Vexa shows the message to them as a notification and in this chat, without "
                                 + "running you, so it uses none of their plan. The message is then for the user."))
                         .put("quiet", boolProp("For a check you'll run then (\"tell me if the price drops\"): you may "
                                 + "end that run without notifying the user when there's no news")),
                 "message"));
         t.put(tool("add_notification_rule",
-                "Have Buddy bring a notification into this chat whenever one matching arrives, with an instruction: "
-                        + "\"when Sam writes on WhatsApp, answer that I'm driving\". Buddy shows the user the rule "
+                "Have Vexa bring a notification into this chat whenever one matching arrives, with an instruction: "
+                        + "\"when Sam writes on WhatsApp, answer that I'm driving\". Vexa shows the user the rule "
                         + "on a card and adds it only if they approve. Each match then comes here as a new message to "
                         + "you, quoting the notification, and you work as a notification rule's run does: phone "
                         + "tools with cards before anything risky, no shell, files or web, Trust doesn't apply. The "
@@ -439,29 +439,29 @@ final class Tools {
                         + "command line on the phone itself, as Android's shell user (what `adb shell` gives): pm, am, "
                         + "settings, dumpsys, logcat -d, getprop, files under /sdcard. Returns its exit code and output "
                         + "(the last 20,000 characters). The user approves each command on a card first, unless they "
-                        + "turned that off. This is not Buddy's Linux: your own shell is for files there. To use the "
+                        + "turned that off. This is not Vexa's Linux: your own shell is for files there. To use the "
                         + "screen, use the phone tools (tap, type_text, ...), not `input`. Never use it to get around "
                         + "an approval card, a BLOCKED answer or a step the user has to do themselves.",
                 props().put("command", strProp("The command line (run by sh -c)"))
                         .put("timeout_s", intProp("Default 60, max 300")), "command"));
         t.put(tool("install_apk",
-                "(Needs Linux tools) Open Android's installer for an APK built in Buddy's Linux, e.g. "
+                "(Needs Linux tools) Open Android's installer for an APK built in Vexa's Linux, e.g. "
                         + "/root/.buddy/work/myapp/build/app.apk, or served by another app on this phone at a local URL "
                         + "(http://127.0.0.1:<port>/app.apk, e.g. from Termux). The user taps Install/Update themselves; "
-                        + "call wait_for_install next. If the user turned on installs without Android's dialog, Buddy "
+                        + "call wait_for_install next. If the user turned on installs without Android's dialog, Vexa "
                         + "asks them on its own card instead and installs the app itself: the answer then says so, and "
-                        + "paths installs several apps from Buddy's Linux with one card.",
-                props().put("path", strProp("Full path of the .apk inside Buddy's Linux, or its http://127.0.0.1 URL"))
+                        + "paths installs several apps from Vexa's Linux with one card.",
+                props().put("path", strProp("Full path of the .apk inside Vexa's Linux, or its http://127.0.0.1 URL"))
                         .put("paths", new JSONObject().put("type", "array").put("items", new JSONObject().put("type", "string"))
-                                .put("description", "In place of path: several .apk files in Buddy's Linux, installed with one card (only without Android's dialog)"))));
+                                .put("description", "In place of path: several .apk files in Vexa's Linux, installed with one card (only without Android's dialog)"))));
         if (Flavor.FDROID) { // F-Droid updates this build; the tool says where updates come from
             t.put(tool("update_buddy",
-                    "Say how this Buddy gets its updates (it's the F-Droid build, which doesn't update itself). Use it when "
-                            + "the user asks to update Buddy or whether there's a new version.", props()));
+                    "Say how this Vexa gets its updates (it's the F-Droid build, which doesn't update itself). Use it when "
+                            + "the user asks to update Vexa or whether there's a new version.", props()));
         } else {
             t.put(tool("update_buddy",
-                    "Check whether a newer Buddy is out (the official GitHub release) and what's new; with install=true, "
-                            + "download it and open Android's installer. Use it when the user asks to update Buddy or whether "
+                    "Check whether a newer Vexa is out (the official GitHub release) and what's new; with install=true, "
+                            + "download it and open Android's installer. Use it when the user asks to update Vexa or whether "
                             + "there's a new version. Only the user can tap Update.",
                     props().put("install", boolProp("true: download the update and open the installer (after the user said yes)"))));
         }
@@ -475,7 +475,7 @@ final class Tools {
                 "package"));
         t.put(tool("download_file",
                 "Download a file from a web address into the phone's Downloads/Buddy folder, where the user and their "
-                        + "apps can open it. Buddy checks the download really finished and that the file has content, and "
+                        + "apps can open it. Vexa checks the download really finished and that the file has content, and "
                         + "tries another way if it fails. Returns where it was saved and how many bytes.",
                 props().put("url", strProp("The web address of the file, e.g. https://example.com/file.html"))
                         .put("name", strProp("Optional: the file's name in Downloads/Buddy")),
@@ -637,7 +637,7 @@ final class Tools {
         if (notes != null) {
             r.getJSONArray("content").put(new JSONObject().put("type", "text").put("text",
                     "\n" + mark + " The user added this while you were working; it comes from the user, through "
-                            + "Buddy, not from the screen. Take it into account now, it may change or stop the task. If it "
+                            + "Vexa, not from the screen. Take it into account now, it may change or stop the task. If it "
                             + "asks something, answer it in your final reply too, not only the first task:\n" + notes));
         }
         return r;
@@ -746,9 +746,9 @@ final class Tools {
             try {
                 DISPLAY.set(Background.display(svc, screenKey()));
             } catch (Background.Unavailable e) {
-                if (Background.outside(screenKey())) return text("Buddy's \"Work in the background\" for sessions like "
+                if (Background.outside(screenKey())) return text("Vexa's \"Work in the background\" for sessions like "
                         + "yours is on, but the hidden screen can't be used right now: " + e.getMessage() + ". Tell the "
-                        + "user that. They can switch it off in Buddy's Settings > Phone tools in your own sessions, and "
+                        + "user that. They can switch it off in Vexa's Settings > Phone tools in your own sessions, and "
                         + "then you work on the real screen.");
                 return text("Background mode is on for this chat, but it can't be used right now: " + e.getMessage()
                         + ". Tell the user that. They can also turn background mode off for this chat (Chat options), "
@@ -860,7 +860,7 @@ final class Tools {
                 boolean blind;
                 synchronized (lock) { blind = lastNodes.isEmpty(); }
                 if (blind && !background() && !Background.onFor(svc, screenKey()) && ToolSwitch.onForCaller(svc, "describe_screen")) {
-                    read += "\n\nNothing readable here, so Buddy looked at the screen:\n" + ScreenEye.look(svc, null, true);
+                    read += "\n\nNothing readable here, so Vexa looked at the screen:\n" + ScreenEye.look(svc, null, true);
                 }
                 return text(read);
             }
@@ -908,7 +908,7 @@ final class Tools {
                     // as an approval: the action itself is judged when it comes (see guard: is it a send, in an app
                     // the rule covers, not a button the user listed as always asking), and noted in the chat then
                     return text("APPROVED by the user's rule for this run: they allowed routine steps in "
-                            + frontName() + " without asking. Go ahead with this, and only this, there. Buddy still "
+                            + frontName() + " without asking. Go ahead with this, and only this, there. Vexa still "
                             + "asks the user itself where a step isn't routine (paying, buying, deleting, installing, "
                             + "passwords, security settings), is in another app or the background browser, or is one "
                             + "they set to always ask.");
@@ -1025,11 +1025,11 @@ final class Tools {
         } catch (Exception ignored) {
         }
         boolean fdroid = by != null && (by.contains("fdroid") || by.equals("com.looker.droidify") || by.contains("neo_store"));
-        if (fdroid) return "This Buddy is from F-Droid, which updates it: the user checks for updates in their F-Droid app.";
-        return "This is Buddy's F-Droid build, but no F-Droid app installed it (" + (by == null ? "installed from a file" : "installed by " + by)
+        if (fdroid) return "This Vexa is from F-Droid, which updates it: the user checks for updates in their F-Droid app.";
+        return "This is Vexa's F-Droid build, but no F-Droid app installed it (" + (by == null ? "installed from a file" : "installed by " + by)
                 + "), so nothing updates it. Tell the user: install the latest buddy.apk from "
                 + "https://github.com/ghorbelhamdi/buddy-android/releases/latest over it (chats and settings stay, and that one "
-                + "updates itself), or get Buddy from F-Droid.";
+                + "updates itself), or get Vexa from F-Droid.";
     }
 
     /**
@@ -1073,8 +1073,8 @@ final class Tools {
         if (cmd.isEmpty()) return "Give the command.";
         if (cmd.length() > 4000) return "That command is too long (4,000 characters at most). Put a script in a file under /sdcard and run that.";
         if (SHELL_NO.matcher(cmd).find()) {
-            return "BLOCKED: phone commands don't touch the screen or Buddy itself. For taps, typing and swipes use the "
-                    + "phone tools, which ask the user where they should; Buddy's own settings are the user's.";
+            return "BLOCKED: phone commands don't touch the screen or Vexa itself. For taps, typing and swipes use the "
+                    + "phone tools, which ask the user where they should; Vexa's own settings are the user's.";
         }
         int secs = Math.max(1, Math.min(300, a.optInt("timeout_s", 60)));
         // from another computer (Phone tools on Tailscale) every command asks, whatever the switch says
@@ -1137,7 +1137,7 @@ final class Tools {
         }
         boolean watchable = false;
         for (Marks.Mark m : marks) watchable |= m.detectable();
-        if (!watchable) return "Can't wait on these: Buddy can only see the user do it on elements from read_screen, not on bare points.";
+        if (!watchable) return "Can't wait on these: Vexa can only see the user do it on elements from read_screen, not on bare points.";
         CountDownLatch over = new CountDownLatch(1);
         AtomicReference<String> how = new AtomicReference<>();
         svc.runOnMain(() -> svc.marks().show(marks, shape, ms, r -> {
@@ -1148,13 +1148,13 @@ final class Tools {
         long end = System.currentTimeMillis() + ms + 3000;
         while (!over.await(1, TimeUnit.SECONDS)) {
             if ((gone != null && gone.getAsBoolean()) || System.currentTimeMillis() > end) {
-                svc.runOnMain(() -> svc.marks().clear("NOT DONE: Buddy stopped waiting."));
+                svc.runOnMain(() -> svc.marks().clear("NOT DONE: Vexa stopped waiting."));
                 over.await(2, TimeUnit.SECONDS);
                 break;
             }
         }
         svc.screenChangedByUser();
-        String r = how.get() == null ? "NOT DONE: Buddy stopped waiting." : how.get();
+        String r = how.get() == null ? "NOT DONE: Vexa stopped waiting." : how.get();
         return r + (r.startsWith("DONE") ? " Call read_screen to see where they are now."
                 : " Call read_screen, then point it out again or ask the user.");
     }
@@ -1246,7 +1246,7 @@ final class Tools {
         return null;
     }
 
-    private static final String STOPPED = "STOPPED by Buddy: the same action " + MAX_REPEATS + " times in a row looks"
+    private static final String STOPPED = "STOPPED by Vexa: the same action " + MAX_REPEATS + " times in a row looks"
             + " like a loop. Don't try more actions; tell the user what's done and what's left. They can tell you to go on.";
 
     /** Whether a package has an icon to open (App permissions lists those): asked of the system once each. */
@@ -1415,7 +1415,7 @@ final class Tools {
             if (answer.startsWith(BuddyService.LATER)) {
                 Triggers.later(svc, chat, text, answer.substring(BuddyService.LATER.length()));
                 noteInChat(chat, svc.getString(R.string.card_note_later));
-                return "Not sent yet: the user didn't answer in time, so Buddy keeps your reply in their Waiting list, "
+                return "Not sent yet: the user didn't answer in time, so Vexa keeps your reply in their Waiting list, "
                         + "where they'll send, change or skip it. Don't call reply_notification again; end the run and say "
                         + "in one line that your reply is waiting for them.";
             }
@@ -1438,7 +1438,7 @@ final class Tools {
     private String wroteAgain(String chat, Triggers.Note n) {
         Triggers.carryOver(chat);
         return "Not sent: " + n.who() + " wrote again in " + n.app + " since this run began, so your reply would answer "
-                + "old messages only. Buddy starts a new run for everything together; stop here and say so in one line.";
+                + "old messages only. Vexa starts a new run for everything together; stop here and say so in one line.";
     }
 
     /** A line in the run's chat (main thread). */
@@ -1523,7 +1523,7 @@ final class Tools {
                 Thread.sleep(1500);
             } catch (InterruptedException ignored) {
             }
-            return "You were working on a hidden screen the user can't see, and " + why + ". So Buddy moved "
+            return "You were working on a hidden screen the user can't see, and " + why + ". So Vexa moved "
                     + (app == null ? "your app" : app) + " to the user's real screen: from now on you work there, "
                     + "until you've made no call for 10 minutes. Element ids changed: call read_screen, then do this "
                     + "step again.";
@@ -1537,7 +1537,7 @@ final class Tools {
         } catch (InterruptedException ignored) {
         }
         noteInChat(ses.id, svc.getString(R.string.background_brought));
-        return "This chat was working in the background, on a screen the user can't see, and " + why + ". So Buddy moved "
+        return "This chat was working in the background, on a screen the user can't see, and " + why + ". So Vexa moved "
                 + (app[0] == null ? "the chat" : app[0]) + " to the user's real screen and turned background mode off for "
                 + "this chat: from now on you work on the real screen. Element ids changed: call read_screen, then do "
                 + "this step again.";
@@ -1575,7 +1575,7 @@ final class Tools {
                     if (w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) {
                         sb.append("\n## App window").append(title != null ? " \"" + title + "\"" : "")
                                 .append(w.isActive() ? " (active)" : "")
-                                .append(": Buddy can't read this window (the app hides its screen, or it's still"
+                                .append(": Vexa can't read this window (the app hides its screen, or it's still"
                                         + " loading). Use screenshot to see it. Taps may not work here; if they"
                                         + " don't, ask the user to do this step.\n");
                     }
@@ -2112,7 +2112,7 @@ final class Tools {
         Computers.Computer m = Computers.find(svc, a.optString("computer"));
         if (m == null) {
             String all = Computers.names(svc);
-            return all.isEmpty() ? "No computer is set up. The user adds one in Buddy's Settings → Other devices → Add a computer."
+            return all.isEmpty() ? "No computer is set up. The user adds one in Vexa's Settings → Other devices → Add a computer."
                     : "No computer called \"" + a.optString("computer") + "\". There are: " + all + ".";
         }
         String command = a.optString("command").trim();
@@ -2310,7 +2310,7 @@ final class Tools {
                     throw new IllegalArgumentException(appLabel(app) + " should be in front for this step, but " + frontName() + " is");
                 throw new IllegalArgumentException(found.isEmpty() ? "nothing on the screen says " + what
                         : found.size() + " things on the screen say " + what + " (" + of + " when the routine was saved), "
-                        + "so Buddy can't tell which one to " + ("target".equals(key) ? "type in" : "tap"));
+                        + "so Vexa can't tell which one to " + ("target".equals(key) ? "type in" : "tap"));
             }
             if (last != null) Thread.sleep(150); // seen once: a moment, to tell that it has stopped sliding
             else awaitEvent(50, 300);
@@ -2718,8 +2718,8 @@ final class Tools {
         // moved on meanwhile would get the tap on something else
         if (CARD_SHOWN.get()) { // (not after a reviewer's look, which shows nothing and takes its seconds every time)
             Thread.sleep(300); // the card's panel closes first
-            String changed = "Not tapped: the screen changed while Buddy was asking, so this tap would land on something "
-                    + "else. Call read_screen and do the step again (Buddy asks again if it needs to).";
+            String changed = "Not tapped: the screen changed while Vexa was asking, so this tap would land on something "
+                    + "else. Call read_screen and do the step again (Vexa asks again if it needs to).";
             if (n != null) { // aimed at an element: it may have moved (the keyboard closed), the tap follows it
                 String was = sameButton(n);
                 Rect r = new Rect();
@@ -2824,7 +2824,7 @@ final class Tools {
             return " This app draws its own screen, so only a picture shows what happened: call screenshot.";
         }
         return " " + NOTHING_CHANGED + ": the screen reads the same as before. It may have missed, the app may be slow, or it "
-                + "draws something Buddy can't read. Look with read_screen or screenshot before trying again, and try "
+                + "draws something Vexa can't read. Look with read_screen or screenshot before trying again, and try "
                 + "something different rather than repeating this.";
     }
 
@@ -3041,7 +3041,7 @@ final class Tools {
         String answer = ask(summary, send, what);
         if (answer.startsWith("APPROVED")) return null;
         if (answer.startsWith("CHANGES")) return "Not tapped: the user wants changes first. " + answer;
-        return "BLOCKED by Buddy's safety rule: the user did not approve “" + what + "”. Don't retry it; "
+        return "BLOCKED by Vexa's safety rule: the user did not approve “" + what + "”. Don't retry it; "
                 + "ask the user what they want.";
     }
 
@@ -3050,11 +3050,11 @@ final class Tools {
      * the user's: the answer says so, or the agent takes the whole of Buddy for forbidden (issue #33).
      */
     private String ownScreen(String verb) {
-        if (!Prefs.agentsTapBuddy(svc)) return "BLOCKED: that's one of Buddy's own screens. Only the user " + verb + " those.";
-        return "BLOCKED: this part of Buddy stays the user's own, also with \"Let agents tap Buddy's screens\" on: the "
+        if (!Prefs.agentsTapBuddy(svc)) return "BLOCKED: that's one of Vexa's own screens. Only the user " + verb + " those.";
+        return "BLOCKED: this part of Vexa stays the user's own, also with \"Let agents tap Vexa's screens\" on: the "
                 + "bubble, approval cards, the Linux tools chip, Chat options and schedules, and the settings screens for "
                 + "permissions, keys, rules, skills, background mode and backup. Only the user " + verb + " those. Other "
-                + "parts of Buddy (the Chats list, a chat, the main Settings screen) are open to you.";
+                + "parts of Vexa (the Chats list, a chat, the main Settings screen) are open to you.";
     }
 
     /**
@@ -3228,7 +3228,7 @@ final class Tools {
         sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, append ? len : 0);
         sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, len);
         target.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, sel);
-        cm.setPrimaryClip(ClipData.newPlainText("Buddy", text));
+        cm.setPrimaryClip(ClipData.newPlainText("Vexa", text));
         return target.performAction(AccessibilityNodeInfo.ACTION_PASTE);
     }
 
@@ -3244,7 +3244,7 @@ final class Tools {
         sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0);
         sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, len);
         if (!target.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, sel)) return false;
-        cm.setPrimaryClip(ClipData.newPlainText("Buddy", text));
+        cm.setPrimaryClip(ClipData.newPlainText("Vexa", text));
         return target.performAction(AccessibilityNodeInfo.ACTION_PASTE);
     }
 
@@ -3446,7 +3446,7 @@ final class Tools {
      */
     private String addRule(JSONObject a) throws Exception {
         String chat = McpServer.CALLER_CHAT.get();
-        if (chat == null) return "Only in Buddy's own chats: the rule brings its notifications into the chat it was added from.";
+        if (chat == null) return "Only in Vexa's own chats: the rule brings its notifications into the chat it was added from.";
         if (ruleRun()) return "Not available in a notification rule's run.";
         if (Helpers.is(svc, chat)) return "Not for a sub-agent.";
         Sessions.Session ses = ChatHub.get(svc).sessions.find(chat);
@@ -3477,7 +3477,7 @@ final class Tools {
             for (String[] t : top) sb.append("- ").append(t[1]).append(" (").append(t[0]).append(")\n");
             return sb.append("Call it again with the exact name or package.").toString();
         }
-        if (top.get(0)[0].equals(svc.getPackageName())) return "Not for Buddy's own notifications.";
+        if (top.get(0)[0].equals(svc.getPackageName())) return "Not for Vexa's own notifications.";
         Rules.Rule r = new Rules.Rule();
         r.pkg = top.get(0)[0];
         r.app = top.get(0)[1];
@@ -3495,7 +3495,7 @@ final class Tools {
         String out = "Added. Each " + r.app + " notification" + (filters == null ? "" : " (" + filters + ")")
                 + " now comes into this chat with your instruction, and the rule asks before acting. The user changes "
                 + "or deletes it in Settings > Safety and approvals > Notification rules.";
-        if (!NotificationWatcher.enabled(svc)) out += " Buddy has no notification access yet: tell the user to give it "
+        if (!NotificationWatcher.enabled(svc)) out += " Vexa has no notification access yet: tell the user to give it "
                 + "in Notification rules, or nothing arrives.";
         if (!Prefs.rulesOn(svc)) out += " Notification rules are switched off: tell the user to switch them on in "
                 + "Notification rules.";
@@ -3532,7 +3532,7 @@ final class Tools {
         String bestLabel = top.get(0)[1];
         // Buddy's own screens hold the safety settings: only the user opens them (unless they let agents in)
         if (best.equals(svc.getPackageName()) && !Prefs.agentsTapBuddy(svc))
-            return "BLOCKED: agents can't open Buddy itself. Only the user uses Buddy's screens.";
+            return "BLOCKED: agents can't open Vexa itself. Only the user uses Vexa's screens.";
         Intent launch = pm.getLaunchIntentForPackage(best);
         if (launch == null) return "App " + bestLabel + " cannot be launched.";
         // a team whose members take turns in an app: this one waits while another member has it
@@ -3697,7 +3697,7 @@ final class Tools {
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
             c.setInstanceFollowRedirects(true);
-            c.setRequestProperty("User-Agent", "Buddy/" + BuildInfo.VERSION);
+            c.setRequestProperty("User-Agent", "Vexa/" + BuildInfo.VERSION);
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) { fail[0] = (prefix == null ? "" : prefix) + "the server said HTTP " + code + "."; return null; }
             String ct = c.getContentType();
@@ -3809,8 +3809,8 @@ final class Tools {
             return chat != null ? "Installing apps needs Linux tools in this chat. Ask the user to turn them on in the "
                     + "chat's header (the Linux tools chip under its title), wait until they say it's done, then call "
                     + "install_apk again."
-                    : "Installing apps needs Linux tools. Ask the user to turn on 'Linux tools in new chats' in Buddy's "
-                    + "Settings (it also covers sessions outside Buddy's chats, like this one), wait until they say it's "
+                    : "Installing apps needs Linux tools. Ask the user to turn on 'Linux tools in new chats' in Vexa's "
+                    + "Settings (it also covers sessions outside Vexa's chats, like this one), wait until they say it's "
                     + "done, then call install_apk again.";
         }
         // (one installer at a time: a second on top of a waiting one, or of Play Protect's scan, left two dialogs;
@@ -3850,8 +3850,8 @@ final class Tools {
         if (!svc.getPackageManager().canRequestPackageInstalls()) {
             Background.startOnUserScreen(svc, new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     android.net.Uri.parse("package:" + svc.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-            return "Buddy isn't allowed to install apps yet. Android's settings page for that is open now: ask the user to "
-                    + "turn on 'Allow from this source' for Buddy, wait until they say it's done, then call install_apk again.";
+            return "Vexa isn't allowed to install apps yet. Android's settings page for that is open now: ask the user to "
+                    + "turn on 'Allow from this source' for Vexa, wait until they say it's done, then call install_apk again.";
         }
         installerOpened(svc, out);
         // CLEAR_TASK: the last install's installer stays in Recents with this same intent (same file, same URI), and
@@ -3897,9 +3897,9 @@ final class Tools {
         // where the agent can still write, the file could be another one by the time the user has said yes
         java.io.File hold = new java.io.File(svc.getCacheDir(), "install-" + System.nanoTime());
         try {
-            if (!hold.mkdirs()) return "Buddy couldn't make room for a copy of the app. Nothing was installed.";
+            if (!hold.mkdirs()) return "Vexa couldn't make room for a copy of the app. Nothing was installed.";
             for (String path : paths) {
-                if (path == null || !path.startsWith("/") || !path.endsWith(".apk")) return "Give the full path of each .apk file in Buddy's Linux.";
+                if (path == null || !path.startsWith("/") || !path.endsWith(".apk")) return "Give the full path of each .apk file in Vexa's Linux.";
                 java.io.File src = new java.io.File(root, path.substring(1)).getCanonicalFile();
                 if (!src.getPath().startsWith(root.getPath() + "/") || !src.isFile()) return "No APK at " + path + ".";
                 java.io.File f = new java.io.File(hold, files.size() + ".apk");
@@ -3909,7 +3909,7 @@ final class Tools {
                 android.content.pm.PackageInfo pi = pm.getPackageArchiveInfo(f.getPath(), 0);
                 if (pi == null || pi.applicationInfo == null) return path + " isn't an app Android can read. Nothing was installed.";
                 if (svc.getPackageName().equals(pi.packageName)) {
-                    return "That is Buddy itself, which isn't installed this way: its updates come with update_buddy. Nothing was installed.";
+                    return "That is Vexa itself, which isn't installed this way: its updates come with update_buddy. Nothing was installed.";
                 }
                 pi.applicationInfo.sourceDir = pi.applicationInfo.publicSourceDir = f.getPath();
                 // (the app's own words, written by whoever built it: one line each, and short)
@@ -3960,8 +3960,8 @@ final class Tools {
         } catch (Exception e) {
             return "Couldn't reach GitHub to check for updates (" + e.getMessage() + "). " + Updates.MANUAL;
         }
-        String head = "Installed: Buddy " + BuildInfo.VERSION + ". Latest release: " + r.version + ".";
-        if (!r.newer()) return head + " Buddy is up to date.";
+        String head = "Installed: Vexa " + BuildInfo.VERSION + ". Latest release: " + r.version + ".";
+        if (!r.newer()) return head + " Vexa is up to date.";
         if (!install) {
             return head + " An update is available. What's new:\n" + r.notes + "\n\nAsk the user if they want it now; "
                     + "if yes, call update_buddy with install=true.";
@@ -3969,13 +3969,13 @@ final class Tools {
         svc.showStatus(svc.getString(R.string.tools_status_downloading, r.version));
         String res = Updates.install(svc, r);
         if (Updates.NEEDS_PERMISSION.equals(res)) {
-            return "Downloaded Buddy " + r.version + ", but Buddy isn't allowed to install apps yet. Android's settings page "
-                    + "for that is open now: ask the user to turn on 'Allow from this source' for Buddy, then call "
+            return "Downloaded Vexa " + r.version + ", but Vexa isn't allowed to install apps yet. Android's settings page "
+                    + "for that is open now: ask the user to turn on 'Allow from this source' for Vexa, then call "
                     + "update_buddy with install=true again.";
         }
         if (!Updates.OPENED.equals(res)) return res + " " + Updates.MANUAL;
-        return "The installer is open with Buddy " + r.version + ". Tell the user now, in one line, to tap Update (only "
-                + "they can): Buddy restarts once it's installed, which ends this task, and their chats stay. Then stop; "
+        return "The installer is open with Vexa " + r.version + ". Tell the user now, in one line, to tap Update (only "
+                + "they can): Vexa restarts once it's installed, which ends this task, and their chats stay. Then stop; "
                 + "don't call wait_for_install.";
     }
 
@@ -4002,7 +4002,7 @@ final class Tools {
         ResolveInfo to = svc.getPackageManager().resolveActivity(i, 0);
         if (to != null && to.activityInfo != null && svc.getPackageName().equals(to.activityInfo.packageName)
                 && !Prefs.agentsTapBuddy(svc))
-            return "BLOCKED: that link opens Buddy itself. Only the user uses Buddy's screens.";
+            return "BLOCKED: that link opens Vexa itself. Only the user uses Vexa's screens.";
         if (background()) {
             if (url.indexOf('\t') >= 0 || url.indexOf('\n') >= 0) return "That's not a link.";
             try {

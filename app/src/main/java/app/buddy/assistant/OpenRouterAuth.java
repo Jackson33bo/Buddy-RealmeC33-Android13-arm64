@@ -56,7 +56,7 @@ final class OpenRouterAuth {
         freeOnly = free;
         // the state rides in the callback address itself: OpenRouter's documented redirect carries only the code
         return "https://openrouter.ai/auth?callback_url=" + enc(CALLBACK + "?state=" + state) + "&code_challenge="
-                + challenge(verifier) + "&code_challenge_method=S256&key_label=Buddy";
+                + challenge(verifier) + "&code_challenge_method=S256&key_label=Vexa";
     }
 
     /** 32 random bytes → 43 characters, as RFC 7636 asks of a verifier. */
@@ -122,7 +122,7 @@ final class OpenRouterAuth {
 
     private static String page(String text) {
         return "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,"
-                + "initial-scale=1\"><title>Buddy</title></head><body style=\"font-family:sans-serif;margin:32px;font-size:18px\">"
+                + "initial-scale=1\"><title>Vexa</title></head><body style=\"font-family:sans-serif;margin:32px;font-size:18px\">"
                 + "<p>" + android.text.TextUtils.htmlEncode(text) + "</p></body></html>";
     }
 

@@ -1,12 +1,12 @@
 name: Idea or feature request
-description: Something Buddy could do, or do better
+description: Something Vexa could do, or do better
 labels: [enhancement]
 body:
   - type: textarea
     id: idea
     attributes:
       label: What would you like?
-      description: Describe what you want to do with Buddy, not only the solution. A real example helps.
+      description: Describe what you want to do with Vexa, not only the solution. A real example helps.
     validations:
       required: true
   - type: textarea

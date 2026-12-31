@@ -1,15 +1,15 @@
 #!/bin/sh
-# Mistral Vibe in Buddy's Linux: Settings > Mistral Vibe installs it with this script and links it as ~/.local/bin/vibe.
+# Mistral Vibe in Vexa's Linux: Settings > Mistral Vibe installs it with this script and links it as ~/.local/bin/vibe.
 #   buddy-vibe [vibe's own arguments]      run Vibe
 #   buddy-vibe --buddy-install [version]   install it, or bring it to the newest (or that) version
 #   buddy-vibe --buddy-sign-in             sign in with a Mistral account in the browser (prints the link, saves the key)
 #   buddy-vibe --buddy-app-server [...]    Vibe's Python side, which vibe starts by itself (VIBE_APP_SERVER_CMD)
-# Vibe is built for glibc only: its program (vibe-rs, Rust) and the Python modules beside it. Buddy's Linux is Alpine
+# Vibe is built for glibc only: its program (vibe-rs, Rust) and the Python modules beside it. Vexa's Linux is Alpine
 # (musl), where pip finds no wheels of them and would build them from source (a Rust toolchain of about 2 GB, measured).
 # So: the glibc wheels go in under a musllinux name; vibe-rs runs on Ubuntu's glibc, kept in a folder of its own and
 # named on the command line (nothing in the system changes, no other program sees it); the Python side loads its
 # glibc modules with Alpine's gcompat, also kept in that folder. See buddy_vibe_glibc.py below for how the Python
-# side gets gcompat without passing it on to the commands Vibe runs. Updates go through Buddy (Vibe's own updater
+# side gets gcompat without passing it on to the commands Vibe runs. Updates go through Vexa (Vibe's own updater
 # would run uv, which isn't here).
 V=${BUDDY_VIBE_DIR:-/root/.local/share/buddy-vibe}
 PY=$V/venv
@@ -94,7 +94,7 @@ install_vibe() {
   find "$s" -name '*-linux-gnu.so' | while IFS= read -r f; do mv -f "$f" "${f%-linux-gnu.so}-linux-musl.so"; done
   # loaded by this Python at every start (a .pth line runs at start-up)
   cat > "$s/buddy_vibe_glibc.py" <<'EOF'
-# Buddy (linux/buddy-vibe): Vibe's glibc modules need gcompat, which the dynamic loader only takes when it starts
+# Vexa (linux/buddy-vibe): Vibe's glibc modules need gcompat, which the dynamic loader only takes when it starts
 # (LD_PRELOAD, LD_LIBRARY_PATH). A Python of this venv started for Vibe (BUDDY_VIBE_*) starts again with them once,
 # then drops them from its environment: the commands Vibe runs (pip, node, builds) must not see a glibc that isn't
 # there. Its own Python helpers start through here again and get them back.
@@ -116,10 +116,10 @@ EOF
 
 # Vibe's own browser sign-in (what its setup screen offers), without that screen: Mistral's page gets a sign-in link,
 # this prints it, polls until the user has signed in there, and gets an API key for the account in exchange. The key
-# goes where a pasted one goes (Vibe's .env, as Account.useKey keeps it), under a comment line that tells Buddy it came
+# goes where a pasted one goes (Vibe's .env, as Account.useKey keeps it), under a comment line that tells Vexa it came
 # from the account's sign-in (a pasted key's save drops that line); it's never printed.
 sign_in() {
-  [ -x "$PY/bin/python3" ] || { say "Mistral Vibe isn't installed in $V. Install it in Buddy's Settings."; return 1; }
+  [ -x "$PY/bin/python3" ] || { say "Mistral Vibe isn't installed in $V. Install it in Vexa's Settings."; return 1; }
   "$PY/bin/python3" -I - <<'EOF'
 import asyncio, os, sys
 from vibe.setup.auth import BrowserSignInError, BrowserSignInService, HttpBrowserSignInGateway
@@ -176,7 +176,7 @@ case "${1:-}" in
 esac
 bin=$(site)/vibe/_bin/vibe-rs
 if [ ! -x "$bin" ] || [ ! -x "$G/ld-linux-aarch64.so.1" ]; then
-  say "Mistral Vibe isn't installed in $V. Install it in Buddy's Settings."
+  say "Mistral Vibe isn't installed in $V. Install it in Vexa's Settings."
   exit 1
 fi
 export VIBE_APP_SERVER_CMD="$(readlink -f "$0") --buddy-app-server"

@@ -34,7 +34,7 @@ final class OpenCodeGo {
      * in the store, but Buddy's is made the one Go uses.
      */
     static final String ID = "cred_buddy_opencode_go";
-    private static final String LABEL = "Buddy";
+    private static final String LABEL = "Vexa";
     /** Every credential of Buddy's in OpenCode's Go list but $keep ($i: its id): for a shell loop. */
     private static final String OURS = "case $i in *[!A-Za-z0-9_-]*) continue;; \"$keep\") continue;; " + ID + "|" + ID + "_*) ";
     /** OpenCode's Go credentials' ids, one a line ($l: `opencode auth list --format json`). */

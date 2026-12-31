@@ -23,7 +23,7 @@ final class Untrusted {
     /** Buddy's markers in outside text, taken apart: they no longer read as Buddy's. */
     static String defuse(String s) {
         if (s == null || s.indexOf('[') < 0 && s.indexOf('\u0001') < 0) return s;
-        return s.replace(MARK, "").replaceAll("(?i)\\[[\\s\\p{Z}\\p{Cf}]*BUDDY_", "[(not Buddy's) BUDDY-");
+        return s.replace(MARK, "").replaceAll("(?i)\\[[\\s\\p{Z}\\p{Cf}]*BUDDY_", "[(not Vexa's) BUDDY-");
     }
 
     /** A field that is one line (a title, a name): line breaks gone, markers taken apart. */

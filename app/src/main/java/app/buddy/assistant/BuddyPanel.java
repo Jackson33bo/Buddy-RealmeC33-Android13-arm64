@@ -275,7 +275,7 @@ final class BuddyPanel {
         int color = s == ScreenCapture.State.CONNECTED ? GREEN : s == ScreenCapture.State.CONNECTING ? AMBER
                 : s == ScreenCapture.State.DISCONNECTED ? RED : GREY;
         if (mode() == PILL) {
-            pillDot.setText(s == ScreenCapture.State.DISCONNECTED ? "● RECONNECT" : "● Buddy");
+            pillDot.setText(s == ScreenCapture.State.DISCONNECTED ? "● RECONNECT" : "● Vexa");
             pillDot.setTextColor(color);
             return;
         }

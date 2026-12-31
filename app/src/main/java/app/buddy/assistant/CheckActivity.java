@@ -313,7 +313,7 @@ public class CheckActivity extends Screen {
             String problem = alive ? Background.problem(this) : null, why = alive ? null : Background.keptWhy(this);
             // (the row is in the report and in a bug report's text, which hold versions and results only: the phone's
             // addresses on its networks and the apps Buddy saw in front stay on the Background mode screen)
-            if (why != null) why = why.replaceAll("(?m)^\\(Buddy saw [^\\n]*\\n?", "")
+            if (why != null) why = why.replaceAll("(?m)^\\(Vexa saw [^\\n]*\\n?", "")
                     .replaceAll("\\b(?!127\\.0\\.0\\.1\\b)\\d{1,3}(?:\\.\\d{1,3}){3}\\b", "(address)").trim();
             boolean ok = problem == null && why == null;
             r.add(new Result(getString(R.string.background_title), ok, problem != null ? clip(problem, 600)
@@ -422,7 +422,7 @@ public class CheckActivity extends Screen {
         body.addView(card, full());
         Button copy = button(this, getString(R.string.check_copy), false);
         copy.setOnClickListener(v -> {
-            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", report()));
+            getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Vexa", report()));
             Toast.makeText(this, R.string.check_copied, Toast.LENGTH_SHORT).show();
         });
         body.addView(copy, topGap(16));
@@ -480,7 +480,7 @@ public class CheckActivity extends Screen {
 
     /** Plain text, no personal content: versions, the phone, the default agent and the results. */
     private String report() {
-        StringBuilder b = new StringBuilder("Buddy " + buddy() + "\n" + phone() + "\nDefault agent: "
+        StringBuilder b = new StringBuilder("Vexa " + buddy() + "\n" + phone() + "\nDefault agent: "
                 + Account.nameOf(Prefs.backend(this)) + "\nAgents: " + agents() + "\n\n");
         for (Result r : results) {
             b.append(r.ok ? "OK    " : "FAIL  ").append(r.name).append(r.detail == null ? "" : ": " + r.detail).append('\n');
@@ -491,7 +491,7 @@ public class CheckActivity extends Screen {
     /** A new GitHub issue with the form's fields filled in, after showing exactly what goes in them. */
     private void reportBug() {
         String extra = "Default agent: " + Account.nameOf(Prefs.backend(this)) + "\nAgents: " + agents()
-                + "\n\nCheck Buddy:\n" + failures();
+                + "\n\nCheck Vexa:\n" + failures();
         String shown = getString(R.string.check_report_text) + "\n\n" + phone() + "\nBuddy " + buddy() + "\n" + extra;
         confirmSheet(this, getString(R.string.check_report_title), shown, getString(R.string.check_report_open), false, () -> {
             Uri u = Uri.parse(ISSUES).buildUpon()

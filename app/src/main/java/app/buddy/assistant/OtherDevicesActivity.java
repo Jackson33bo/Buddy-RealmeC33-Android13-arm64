@@ -84,7 +84,7 @@ public class OtherDevicesActivity extends Screen {
             if (url != null) {
                 Button copy = button(this, getString(R.string.web_copy), false);
                 copy.setOnClickListener(v -> {
-                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", url));
+                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Vexa", url));
                     Toast.makeText(this, R.string.web_copied, Toast.LENGTH_SHORT).show();
                 });
                 LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(this, 40));
@@ -214,7 +214,7 @@ public class OtherDevicesActivity extends Screen {
                 key.setText(k != null ? k : getString(R.string.computers_key_failed, String.valueOf(e)));
                 copy.setEnabled(k != null);
                 copy.setOnClickListener(v -> {
-                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy key", k));
+                    getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Vexa key", k));
                     Toast.makeText(this, R.string.computers_key_copied, Toast.LENGTH_SHORT).show();
                 });
             });

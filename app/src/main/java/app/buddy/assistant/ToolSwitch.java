@@ -92,7 +92,7 @@ final class ToolSwitch {
 
     /** What an agent is told when it calls a tool that is off. */
     static String refusal(String tool) {
-        return "The user turned the " + tool + " tool off (Buddy's Settings → Tools and connections → Tools, or this chat's "
+        return "The user turned the " + tool + " tool off (Vexa's Settings → Tools and connections → Tools, or this chat's "
                 + "Chat options → Tools). Do the task without it if you can; otherwise tell them it needs that tool.";
     }
 }

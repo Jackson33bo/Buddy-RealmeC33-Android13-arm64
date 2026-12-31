@@ -111,7 +111,7 @@ public final class Updates extends BroadcastReceiver {
         android.content.pm.PackageInfo pi = c.getPackageManager().getPackageArchiveInfo(out.getPath(), 0);
         if (pi == null || !c.getPackageName().equals(pi.packageName) || pi.getLongVersionCode() <= BuildInfo.VERSION_CODE) {
             return user ? c.getString(R.string.update_error_not_newer)
-                    : "The downloaded file isn't a newer Buddy, so it wasn't opened.";
+                    : "The downloaded file isn't a newer Vexa, so it wasn't opened.";
         }
         // the user's own tap on Update, and they chose installs without Android's dialog: the helper installs it and
         // opens Buddy again. That only comes back when it didn't install; Android's installer is then the way, as ever.

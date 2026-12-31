@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Russian translation of Buddy's UI. Source: res/values/strings.xml. -->
+<!-- Russian translation of Vexa's UI. Source: res/values/strings.xml. -->
 <resources>
-    <string name="service_label">Помощник Buddy</string>
-    <string name="service_description">Показывает пузырёк чата Buddy и позволяет выбранному вами агенту (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi), работающему внутри Buddy на этом телефоне, читать экран, а также нажимать, вводить текст и прокручивать за вас. С телефона ничего не передаётся, кроме того, что сам агент отправляет своему ИИ-сервису (Anthropic, OpenAI, Google, xAI, GitHub или провайдеру вашей модели в OpenCode или Pi).</string>
+    <string name="service_label">Помощник Vexa</string>
+    <string name="service_description">Показывает пузырёк чата Vexa и позволяет выбранному вами агенту (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi), работающему внутри Vexa на этом телефоне, читать экран, а также нажимать, вводить текст и прокручивать за вас. С телефона ничего не передаётся, кроме того, что сам агент отправляет своему ИИ-сервису (Anthropic, OpenAI, Google, xAI, GitHub или провайдеру вашей модели в OpenCode или Pi).</string>
 
     <!-- ===== First run (OnboardingActivity), the Chats home screen (MainActivity), updates, appearance ===== -->
 
@@ -10,7 +10,7 @@
     <!-- Button at the top right of every step. Keep short. -->
     <string name="onboarding_skip_setup">Пропустить</string>
     <string name="onboarding_skip_title">Пропустить настройку?</string>
-    <!-- "Settings" = Buddy's own Settings tab. -->
+    <!-- "Settings" = Vexa's own Settings tab. -->
     <string name="onboarding_skip_text">Завершить настройку можно в любой момент в разделе «Настройки». Пока она не закончена, чаты работать не будут.</string>
     <!-- Verb. Confirm button of the "Skip the setup guide?" sheet. -->
     <string name="onboarding_skip_action">Пропустить</string>
@@ -22,7 +22,7 @@
     <string name="onboarding_stuck">Не получается?</string>
 
     <!-- Guide, welcome screen. -->
-    <string name="onboarding_welcome_title">Знакомьтесь: Buddy</string>
+    <string name="onboarding_welcome_title">Знакомьтесь: Vexa</string>
     <string name="onboarding_welcome_text">Пузырёк чата, который умеет пользоваться телефоном за вас.</string>
     <string name="onboarding_welcome_ask_title">Просите своими словами</string>
     <!-- Two example requests a user could type. Translate them naturally and use your language's quotation marks. -->
@@ -30,14 +30,14 @@
     <string name="onboarding_welcome_plan_title">Ваша подписка, без API-ключа</string>
     <string name="onboarding_welcome_plan_text">Claude Code работает по вашей подписке Claude. Codex с подпиской ChatGPT, Antigravity с аккаунтом Google, Grok с аккаунтом Google или X, Copilot с аккаунтом GitHub, Pi с подключённой подпиской или ключом API и бесплатные модели OpenCode тоже подойдут.</string>
     <string name="onboarding_welcome_control_title">Всё под вашим контролем</string>
-    <string name="onboarding_welcome_control_text">Перед отправкой, публикацией, покупкой и удалением Buddy всегда спрашивает.</string>
+    <string name="onboarding_welcome_control_text">Перед отправкой, публикацией, покупкой и удалением Vexa всегда спрашивает.</string>
     <!-- Small lowercase mono line under the list. -->
     <string name="onboarding_welcome_time">настройка займёт около 5 минут</string>
     <string name="onboarding_get_started">Начать</string>
 
     <!-- Guide, step: choose the agent. Agent names next to each option stay in English. -->
     <string name="onboarding_brain_title">Выберите агента</string>
-    <!-- "Settings" = Buddy's own Settings tab. -->
+    <!-- "Settings" = Vexa's own Settings tab. -->
     <string name="onboarding_brain_text">Он будет отвечать в ваших чатах. Других агентов можно добавить позже в разделе «Настройки».</string>
     <string name="onboarding_brain_claude">Использует вашу подписку Claude (Pro или Max).</string>
     <string name="onboarding_brain_codex">Использует вашу подписку ChatGPT.</string>
@@ -57,18 +57,18 @@
     <!-- Small lowercase tag next to "Claude Code". Keep very short. -->
     <string name="onboarding_recommended">рекомендуем</string>
 
-    <!-- Guide, step: turn on Buddy's accessibility service. -->
-    <string name="onboarding_access_title">Разрешите Buddy видеть и нажимать</string>
+    <!-- Guide, step: turn on Vexa's accessibility service. -->
+    <string name="onboarding_access_title">Разрешите Vexa видеть и нажимать</string>
     <string name="onboarding_access_done">Сервис специальных возможностей включён.</string>
-    <string name="onboarding_access_text">Сервис специальных возможностей Buddy показывает пузырёк и позволяет агенту читать экран, нажимать и вводить текст — только когда вы сами о чём-то просите.</string>
+    <string name="onboarding_access_text">Сервис специальных возможностей Vexa показывает пузырёк и позволяет агенту читать экран, нажимать и вводить текст — только когда вы сами о чём-то просите.</string>
     <!-- %1$s = the agent's name (Claude Code or Codex); %2$s = the company it sends to (Anthropic or OpenAI). -->
     <string name="onboarding_access_privacy">С телефона ничего не передаётся, кроме того, что %1$s отправляет в %2$s, чтобы ответить вам. Отправка, публикация, покупка и удаление всегда требуют вашего подтверждения.</string>
     <!-- Same as onboarding_access_privacy, when both Claude Code and Codex are set up. -->
     <string name="onboarding_access_privacy_both">С телефона ничего не передаётся, кроме того, что Claude Code и Codex отправляют в Anthropic и OpenAI, чтобы ответить вам. Отправка, публикация, покупка и удаление всегда требуют вашего подтверждения.</string>
     <!-- Same as onboarding_access_privacy, for OpenCode. %1$s = OpenCode. The model's provider = whichever AI company runs the chosen model. -->
     <string name="onboarding_access_privacy_opencode">С телефона ничего не передаётся, кроме того, что %1$s отправляет провайдеру модели, чтобы ответить вам. Отправка, публикация, покупка и удаление всегда требуют вашего подтверждения.</string>
-    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Buddy assistant" = Buddy's service name (service_label). -->
-    <string name="onboarding_access_list_hint">В списке: «Скачанные приложения» → «Помощник Buddy» → включите.</string>
+    <!-- Path in Android's Accessibility settings. "Downloaded apps" = that section's name on Android (use Android's wording in your language); "Vexa assistant" = Vexa's service name (service_label). -->
+    <string name="onboarding_access_list_hint">В списке: «Скачанные приложения» → «Помощник Vexa» → включите.</string>
     <string name="onboarding_access_open">Открыть настройки специальных возможностей</string>
     <!-- Android 13+ greys out the switch for apps installed from a file. Title of a help box and a help question. -->
     <string name="onboarding_access_greyed_title">Переключатель неактивен?</string>
@@ -76,10 +76,10 @@
     <string name="onboarding_access_greyed_text">Android блокирует эту настройку для приложений, установленных из файла. Нажмите «Сведения о приложении» (ниже), затем ⋮ в правом верхнем углу → «Разрешить настройки с ограниченным доступом» и попробуйте снова.</string>
     <!-- Numbered steps, one per line. Same names as in onboarding_access_greyed_text. -->
     <string name="onboarding_access_restricted_steps">1. Нажмите «Сведения о приложении» ниже.\n2. Нажмите ⋮ в правом верхнем углу → «Разрешить настройки с ограниченным доступом».\n3. Вернитесь и снова откройте настройки специальных возможностей.</string>
-    <!-- Button: opens Android's App info page for Buddy. Use Android's name for that page. -->
+    <!-- Button: opens Android's App info page for Vexa. Use Android's name for that page. -->
     <string name="onboarding_app_info">Сведения о приложении</string>
 
-    <!-- Guide, step: install the agent inside Buddy and sign in. -->
+    <!-- Guide, step: install the agent inside Vexa and sign in. -->
     <string name="onboarding_agents_title">Установка и вход</string>
     <!-- Title once every chosen agent is installed and signed in. -->
     <string name="onboarding_agents_done_title">Готово</string>
@@ -88,7 +88,7 @@
     <!-- Same as onboarding_agents_done, when both Claude Code and Codex are set up. -->
     <string name="onboarding_agents_done_both">Claude Code и Codex установлены, вход выполнен.</string>
     <!-- %1$s = the agent's name (Claude Code, Codex, OpenCode) or onboarding_agent_names_both. -->
-    <string name="onboarding_agents_text">Buddy установит %1$s внутри приложения, а вам останется один раз войти в аккаунт. Termux не нужен.</string>
+    <string name="onboarding_agents_text">Vexa установит %1$s внутри приложения, а вам останется один раз войти в аккаунт. Termux не нужен.</string>
     <!-- Both agents together, inserted as %1$s into onboarding_agents_text. -->
     <string name="onboarding_agent_names_both">Claude Code и Codex</string>
     <!-- Agent card status lines: small lowercase mono text, one line. -->
@@ -102,12 +102,12 @@
     <string name="onboarding_agent_installed">установлен · вход не выполнен</string>
     <string name="onboarding_agent_not_installed">не установлен</string>
     <!-- Agent card help text. "Authorize" = the button on Claude's sign-in web page (the page may be in English). -->
-    <string name="onboarding_agent_sign_in_claude">Войдите в аккаунт Claude. Откроется браузер: нажмите «Authorize», и Buddy вернётся сам.</string>
+    <string name="onboarding_agent_sign_in_claude">Войдите в аккаунт Claude. Откроется браузер: нажмите «Authorize», и Vexa вернётся сам.</string>
     <string name="onboarding_agent_checking_opencode">Проверка OpenCode…</string>
     <string name="onboarding_agent_sign_in_codex">Войдите в аккаунт ChatGPT в браузере, затем вернитесь сюда.</string>
-    <string name="onboarding_agent_sign_in_agy">Войдите в аккаунт Google. Откроется браузер: войдите там, и Buddy сам получит код.</string>
-    <string name="onboarding_agent_sign_in_grok">Войдите в аккаунт Grok. Откроется браузер: подтвердите там код, и Buddy вернётся сам.</string>
-    <!-- "Buddy's Linux" = the small Linux system built into Buddy. -->
+    <string name="onboarding_agent_sign_in_agy">Войдите в аккаунт Google. Откроется браузер: войдите там, и Vexa сам получит код.</string>
+    <string name="onboarding_agent_sign_in_grok">Войдите в аккаунт Grok. Откроется браузер: подтвердите там код, и Vexa вернётся сам.</string>
+    <!-- "Vexa's Linux" = the small Linux system built into Vexa. -->
     <string name="onboarding_agent_download_claude">Однократная загрузка около 235 МБ (встроенный Linux и Claude Code от Anthropic).</string>
     <string name="onboarding_agent_download_opencode">Однократная загрузка около 230 МБ (встроенный Linux, Node.js и OpenCode). Аккаунт не нужен.</string>
     <string name="onboarding_agent_download_codex">Однократная загрузка около 150 МБ (встроенный Linux, Node.js и Codex от OpenAI).</string>
@@ -122,35 +122,35 @@
     <string name="onboarding_install_agent">Установить %1$s</string>
     <string name="onboarding_agents_wifi">По возможности используйте Wi-Fi. Во время установки можно уйти с этого экрана.</string>
     <!-- Help questions and answers under "Stuck?". "Copy Code" = a button on Claude's web page. -->
-    <string name="onboarding_stuck_sign_in_q">Buddy не вернулся после входа?</string>
-    <string name="onboarding_stuck_sign_in_a">Claude: на странице Claude нажмите «Copy Code» и вернитесь в Buddy — он возьмёт код из буфера обмена.</string>
+    <string name="onboarding_stuck_sign_in_q">Vexa не вернулся после входа?</string>
+    <string name="onboarding_stuck_sign_in_a">Claude: на странице Claude нажмите «Copy Code» и вернитесь в Vexa — он возьмёт код из буфера обмена.</string>
     <string name="onboarding_stuck_install_q">Установка не удалась?</string>
     <!-- "Install" = the Install button on the agent card (onboarding_install_agent). -->
     <string name="onboarding_stuck_install_a">Проверьте подключение и снова нажмите «Установить» — установка продолжится с того места, где остановилась.</string>
 
-    <!-- Guide, step: let Buddy run in the background (Android's battery optimization). -->
+    <!-- Guide, step: let Vexa run in the background (Android's battery optimization). -->
     <string name="onboarding_background_title">Работа в фоне</string>
-    <string name="onboarding_background_done">Buddy может работать в фоне.</string>
-    <string name="onboarding_background_text">Чтобы телефон не останавливал Buddy ради экономии заряда, пока работает агент.</string>
-    <!-- Button: opens Android's dialog to let Buddy run in the background. -->
+    <string name="onboarding_background_done">Vexa может работать в фоне.</string>
+    <string name="onboarding_background_text">Чтобы телефон не останавливал Vexa ради экономии заряда, пока работает агент.</string>
+    <!-- Button: opens Android's dialog to let Vexa run in the background. -->
     <string name="onboarding_allow">Разрешить</string>
     <string name="onboarding_skip_for_now">Пока пропустить</string>
 
     <!-- Guide, step: how much the agent asks before acting. -->
     <string name="onboarding_safety_title">Как часто спрашивать?</string>
     <!-- Ends with a colon: the two options follow. -->
-    <string name="onboarding_safety_text">В мессенджерах, соцсетях, магазинах, платёжных и банковских приложениях Buddy всегда запрашивает ваше подтверждение, прежде чем что-то отправить, опубликовать, купить или удалить. Для остальных приложений:</string>
+    <string name="onboarding_safety_text">В мессенджерах, соцсетях, магазинах, платёжных и банковских приложениях Vexa всегда запрашивает ваше подтверждение, прежде чем что-то отправить, опубликовать, купить или удалить. Для остальных приложений:</string>
     <string name="onboarding_safety_ask_title">Сначала спрашивать</string>
     <string name="onboarding_safety_ask_text">Агент спрашивает перед любым рискованным действием, например перед изменением настройки. Безопаснее, но запросов больше.</string>
     <string name="onboarding_safety_auto_title">Действовать самостоятельно</string>
     <string name="onboarding_safety_auto_text">Без запросов: агент просто делает то, что вы попросили, например включает камеру или свет.</string>
-    <!-- "Settings → App permissions" = Buddy's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
-    <string name="onboarding_safety_note">Это можно изменить для каждого приложения в любое время: «Настройки» → Безопасность и подтверждения → «Разрешения для приложений». Выберите для приложения режим «Доверие», чтобы агент работал там без запросов, или «Строгий», чтобы Buddy сам спрашивал вас.</string>
+    <!-- "Settings → App permissions" = Vexa's own screens. "Trust" and "Hard" = names of approval modes; use the same translations as those mode labels. -->
+    <string name="onboarding_safety_note">Это можно изменить для каждого приложения в любое время: «Настройки» → Безопасность и подтверждения → «Разрешения для приложений». Выберите для приложения режим «Доверие», чтобы агент работал там без запросов, или «Строгий», чтобы Vexa сам спрашивал вас.</string>
 
     <!-- Guide, last step: try a first task. -->
     <string name="onboarding_try_title">Всё готово</string>
     <!-- "Settings" = Android's Settings app. -->
-    <string name="onboarding_try_text">Попробуйте первую задачу. Buddy откроет «Настройки» и прочитает их за вас.</string>
+    <string name="onboarding_try_text">Попробуйте первую задачу. Vexa откроет «Настройки» и прочитает их за вас.</string>
     <!-- Example request: shown on this screen and put in the chat's input box, ready to send to the agent. "Settings" = Android's Settings app. -->
     <string name="onboarding_try_prompt">Открой настройки и скажи, какая у меня версия Android</string>
     <!-- onboarding_try_prompt in quotation marks (%1$s). Use your language's quotation marks. -->
@@ -163,14 +163,14 @@
     <!-- Home screen: the chat list. -->
     <!-- Floating button that starts a chat, and the title of the sheet that picks its agent. Keep short. -->
     <string name="main_new_chat">Новый чат</string>
-    <!-- Small lowercase mono status under the app name when Buddy is ready. %1$s = Buddy's local server address (127.0.0.1:8765). -->
+    <!-- Small lowercase mono status under the app name when Vexa is ready. %1$s = Vexa's local server address (127.0.0.1:8765). -->
     <string name="main_status_ready">готов · %1$s</string>
     <!-- Small lowercase mono status while setup isn't finished: %1$d steps done out of %2$d. -->
     <string name="main_status_setup">настройка %1$d/%2$d</string>
     <string name="main_setup_title">Завершите настройку, чтобы запускать чаты</string>
     <!-- %1$s = the name of the next setup step, e.g. Turn on the accessibility service. -->
     <string name="main_setup_next">Следующий шаг: %1$s</string>
-    <string name="main_setup_next_accessibility">Следующий шаг: откройте сервис специальных возможностей Buddy</string>
+    <string name="main_setup_next_accessibility">Следующий шаг: откройте сервис специальных возможностей Vexa</string>
     <!-- Section header, shown in capitals: chats whose task is running now. The count follows it. -->
     <string name="main_section_working">В работе</string>
     <!-- Section header, shown in capitals. -->
@@ -214,30 +214,30 @@
     </plurals>
 
     <!-- Notification shown after the bubble is dragged away to hide it. -->
-    <!-- Notification category name in Android's notification settings for Buddy. -->
+    <!-- Notification category name in Android's notification settings for Vexa. -->
     <string name="notice_channel_name">Скрытый пузырёк</string>
-    <string name="notice_hidden_title">Buddy скрыт</string>
+    <string name="notice_hidden_title">Vexa скрыт</string>
     <string name="notice_hidden_text">Нажмите, чтобы снова показать пузырёк.</string>
-    <!-- Notification button: opens Buddy's chat list. Keep short. -->
+    <!-- Notification button: opens Vexa's chat list. Keep short. -->
     <string name="notice_open_chats">Открыть чаты</string>
 
-    <!-- Buddy's own updates (GitHub version): notification, update sheet and messages. -->
-    <!-- Notification category name in Android's notification settings for Buddy. -->
-    <string name="update_channel_name">Обновления Buddy</string>
+    <!-- Vexa's own updates (GitHub version): notification, update sheet and messages. -->
+    <!-- Notification category name in Android's notification settings for Vexa. -->
+    <string name="update_channel_name">Обновления Vexa</string>
     <!-- Notification and sheet title. %1$s = the new version number, e.g. 2.1.14. -->
-    <string name="update_available_title">Доступен Buddy %1$s</string>
+    <string name="update_available_title">Доступен Vexa %1$s</string>
     <!-- %1$s = the installed version number. -->
     <string name="update_notification_text">У вас версия %1$s. Нажмите, чтобы узнать, что нового, и обновить. Чаты сохранятся.</string>
     <!-- Verb: download and install the new version. Notification button and sheet button (half width). Keep short. -->
     <string name="update_action">Обновить</string>
     <!-- Notification button: stop update notifications. Keep short. -->
     <string name="update_mute">Не уведомлять</string>
-    <!-- "Settings" = Buddy's own Settings tab (its Update notices switch). -->
+    <!-- "Settings" = Vexa's own Settings tab (its Update notices switch). -->
     <string name="update_muted">Уведомлений об обновлениях больше не будет. Их можно снова включить в разделе «Настройки».</string>
     <string name="update_checking">Проверка обновлений…</string>
     <string name="update_check_failed">Не удалось связаться с GitHub. Повторите попытку позже.</string>
     <!-- %1$s = the installed version number. -->
-    <string name="update_up_to_date">Buddy %1$s — последняя версия.</string>
+    <string name="update_up_to_date">Vexa %1$s — последняя версия.</string>
     <!-- Under the sheet title. %1$s = the installed version number. -->
     <string name="update_sheet_text">У вас версия %1$s. После обновления сохранятся ваши чаты, настройки и входы в аккаунты.</string>
     <!-- Sheet button (half width): close without updating. -->
@@ -245,12 +245,12 @@
     <!-- On the Update button while the new version downloads. -->
     <string name="update_downloading">Загрузка…</string>
     <!-- "Update" = the button (update_action). -->
-    <string name="update_needs_permission">Разрешите Buddy устанавливать приложения, затем снова нажмите «Обновить».</string>
+    <string name="update_needs_permission">Разрешите Vexa устанавливать приложения, затем снова нажмите «Обновить».</string>
     <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
     <string name="update_error_no_apk">В этом выпуске пока нет файла buddy.apk.</string>
     <!-- %1$s = the system's technical error message (usually English). -->
     <string name="update_error_download">Не удалось загрузить файл (%1$s).</string>
-    <string name="update_error_not_newer">Загруженный файл не является более новой версией Buddy, поэтому он не был открыт.</string>
+    <string name="update_error_not_newer">Загруженный файл не является более новой версией Vexa, поэтому он не был открыт.</string>
     <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
     <string name="update_failed_manual">%1$s Новую версию также можно скачать по адресу %2$s (buddy.apk) или получать через Obtainium с автоматическими обновлениями (см. %3$s).</string>
 
@@ -259,7 +259,7 @@
     <string name="prefs_theme_system">Системная</string>
     <string name="prefs_theme_light">Светлая</string>
     <string name="prefs_theme_dark">Тёмная</string>
-    <!-- Surface (background) tone, segmented control: keep short. Warm = Buddy's original warm greys; Black = true black, in dark mode only. -->
+    <!-- Surface (background) tone, segmented control: keep short. Warm = Vexa's original warm greys; Black = true black, in dark mode only. -->
     <string name="prefs_surface_warm">Тёплый</string>
     <string name="prefs_surface_neutral">Нейтральный</string>
     <string name="prefs_surface_black">Чёрный</string>
@@ -274,7 +274,7 @@
     <!-- ===== The bubble, its hold menu, chat panel and approval cards (Bubble, RadialMenu, ControlIndicator) ===== -->
 
     <!-- Floating bubble, read by TalkBack. -->
-    <string name="bubble_face_description">Buddy. Нажмите, чтобы открыть, или удерживайте, чтобы увидеть действия</string>
+    <string name="bubble_face_description">Vexa. Нажмите, чтобы открыть, или удерживайте, чтобы увидеть действия</string>
     <!-- TalkBack action on the bubble, read as "Double-tap and hold to show actions". Lowercase. -->
     <string name="bubble_show_actions">показать действия</string>
 
@@ -313,7 +313,7 @@
     <!-- Dictate an extra instruction for the agent while it works. -->
     <string name="menu_add_instruction">Дополнить</string>
     <string name="menu_end_live">Завершить живой голос</string>
-    <!-- Stops Buddy reading a reply aloud. -->
+    <!-- Stops Vexa reading a reply aloud. -->
     <string name="menu_stop_voice">Выкл. голос</string>
     <!-- Verb: starts voice input to the agent. A hold-menu label (keep under ~12 characters) and the chat panel's
          mic button (read by TalkBack). -->
@@ -327,7 +327,7 @@
     <string name="menu_peek_stop">Стоп</string>
     <!-- Verb. -->
     <string name="menu_peek_add">Дополнить</string>
-    <!-- Noun: Buddy's spoken voice (the action silences it). -->
+    <!-- Noun: Vexa's spoken voice (the action silences it). -->
     <string name="menu_peek_voice">Голос</string>
     <!-- Badge under the preview: long-press the bubble; "me" is the bubble. -->
     <string name="menu_peek_hint">Удерживайте меня</string>
@@ -336,10 +336,10 @@
     <string name="bubble_tip_stop_voice">Совет: удерживайте пузырёк, чтобы выключить голос</string>
     <string name="bubble_tip_hold_menu">Совет: удерживайте пузырёк, чтобы поставить на паузу, остановить или дополнить задачу</string>
     <string name="bubble_stopping">Остановка…</string>
-    <string name="bubble_nothing_running">В чатах Buddy ничего не выполняется.</string>
+    <string name="bubble_nothing_running">В чатах Vexa ничего не выполняется.</string>
     <string name="bubble_nothing_running_chat">В этом чате ничего не выполняется.</string>
-    <string name="bubble_allow_mic_tap_mic">Разрешите Buddy доступ к микрофону, затем снова нажмите на микрофон.</string>
-    <string name="bubble_allow_mic_tap_bubble">Разрешите Buddy доступ к микрофону, затем снова нажмите на пузырёк.</string>
+    <string name="bubble_allow_mic_tap_mic">Разрешите Vexa доступ к микрофону, затем снова нажмите на микрофон.</string>
+    <string name="bubble_allow_mic_tap_bubble">Разрешите Vexa доступ к микрофону, затем снова нажмите на пузырёк.</string>
     <!-- After dictating an instruction while the agent works. %1$s: the agent's name (Claude Code, Codex or OpenCode). -->
     <string name="bubble_note_added">Принято: %1$s это учтёт</string>
     <!-- A message was copied to the clipboard. -->
@@ -375,7 +375,7 @@
     <string name="bubble_paste">Вставить</string>
     <!-- Verb: sends the message (read by TalkBack). -->
     <string name="bubble_send">Отправить</string>
-    <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex or OpenCode); "me" is Buddy. -->
+    <!-- A chat with no messages yet. %1$s: the agent's name (Claude Code, Codex or OpenCode); "me" is Vexa. -->
     <string name="bubble_empty_chat">Новый чат с %1$s. Попросите меня сделать что-нибудь на телефоне.</string>
     <!-- Header of a collapsible group of the agent's steps in the chat. -->
     <plurals name="bubble_tool_calls">
@@ -416,13 +416,13 @@
     <string name="card_label_approval">НУЖНО ПОДТВЕРЖДЕНИЕ</string>
     <!-- Small all-caps label at the top of a question card. -->
     <string name="card_label_question">ВОПРОС</string>
-    <!-- The card's label when the request comes from an agent session outside Buddy's chats (e.g. a terminal).
+    <!-- The card's label when the request comes from an agent session outside Vexa's chats (e.g. a terminal).
          %1$s: card_label_approval or card_label_question. All caps. -->
     <string name="card_label_other_session">%1$s · ИЗ ДРУГОГО СЕАНСА</string>
     <string name="card_label_from">%1$s · ОТ %2$s</string>
     <string name="outside_terminal">Терминал этого телефона</string>
     <string name="outside_computer">Компьютер</string>
-    <string name="monitor_outside">Вне Buddy</string>
+    <string name="monitor_outside">Вне Vexa</string>
     <string name="monitor_outside_hidden">На своём скрытом экране · последний шаг %1$s</string>
     <string name="monitor_outside_screen">На вашем экране · последний шаг %1$s</string>
     <string name="monitor_outside_bring">Перенести на мой экран</string>
@@ -452,15 +452,15 @@
 
     <!-- Notification while an agent operates the phone; on Android 16 also a chip in the status bar. -->
     <!-- Name of this notification category in Android's notification settings. -->
-    <string name="control_channel_name">Buddy управляет телефоном</string>
+    <string name="control_channel_name">Vexa управляет телефоном</string>
     <string name="control_channel_description">Показывается в строке состояния, пока агент управляет телефоном.</string>
-    <string name="control_title">Buddy управляет телефоном</string>
+    <string name="control_title">Vexa управляет телефоном</string>
     <!-- "Stop" is the notification's button (control_stop): use the same word. -->
     <string name="control_text">Не касайтесь экрана, пока он не закончит, или нажмите «Остановить», чтобы взять управление на себя.</string>
     <!-- Notification button, verb: stops the agent and gives the phone back to the user. -->
     <string name="control_stop">Остановить</string>
-    <string name="work_title">Buddy работает в фоне</string>
-    <string name="pause_call_ended_title">Звонок завершён · Buddy на паузе</string>
+    <string name="work_title">Vexa работает в фоне</string>
+    <string name="pause_call_ended_title">Звонок завершён · Vexa на паузе</string>
     <string name="pause_call_ended_text">Нажмите, чтобы продолжить задачу</string>
 
     <!-- ===== Full-screen chat, agent progress lines, transcripts, shared UI, voice (ChatActivity, ChatHub, Ui, BuddyService, Voice) ===== -->
@@ -475,11 +475,11 @@
     <string name="chat_read_aloud_off">Ответы не будут читаться вслух</string>
 
     <!-- Chat screen: Linux tools, the chip beside the model chip (also in the bubble's panel and the New chat sheets) -->
-    <!-- A chat's own switch that lets its agent work in Buddy's Linux: run commands, install packages, edit files,
+    <!-- A chat's own switch that lets its agent work in Vexa's Linux: run commands, install packages, edit files,
          build and install apps. The name on the small chip under the chat's title, and of the switch in the New chat
          sheets. Keep short. -->
     <string name="chat_linux_tools">Инструменты Linux</string>
-    <!-- Under the Linux tools switch in the New chat sheets. "Buddy's Linux" = the Linux system inside the app. -->
+    <!-- Under the Linux tools switch in the New chat sheets. "Vexa's Linux" = the Linux system inside the app. -->
     <string name="chat_linux_tools_info">Команды, файлы и сборка приложений во встроенном Linux</string>
     <!-- Title of the sheet that opens when the user turns Linux tools on in a chat. -->
     <string name="chat_linux_tools_title">Включить инструменты Linux?</string>
@@ -501,7 +501,7 @@
     <string name="chat_approvals_info">Как этот чат спрашивает вас, прежде чем его агент что-то сделает. Выбор сохраняется, пока вы его не измените; новые чаты начинают со «Спрашивать».</string>
     <string name="chat_approvals_ask">Спрашивать</string>
     <string name="chat_approvals_ask_info">Каждое приложение следует тому, что задано для него в разделе «%1$s».</string>
-    <string name="chat_approvals_strict_info">Даже в приложениях с режимом «%1$s» Buddy спрашивает перед отправкой, публикацией, покупкой или удалением.</string>
+    <string name="chat_approvals_strict_info">Даже в приложениях с режимом «%1$s» Vexa спрашивает перед отправкой, публикацией, покупкой или удалением.</string>
     <string name="chat_approvals_apps_set">Где действовал агент и настройка каждого приложения в разделе «%1$s». Изменение здесь действует во всех чатах.</string>
     <string name="chat_approvals_routine">Рутинное разрешено</string>
     <string name="chat_approvals_routine_info">Рутинные шаги выполняются в любом приложении без карточки: отправка сообщения или шаг, о котором спросил бы проверяющий. Каждый отмечается в чате. Оплата, покупки, удаление, установка, пароли и настройки безопасности по-прежнему спрашивают вас, как и всё в банковских и платёжных приложениях, Настройках и магазинах приложений.</string>
@@ -531,7 +531,7 @@
         <item>Настройки</item>
         <item>Магазины приложений</item>
     </string-array>
-    <string name="chat_approvals_strict_sum">Даже в приложениях с режимом «%1$s» Buddy спрашивает перед этими шагами.</string>
+    <string name="chat_approvals_strict_sum">Даже в приложениях с режимом «%1$s» Vexa спрашивает перед этими шагами.</string>
     <string name="chat_approvals_strict_goes">Остальные шаги — как задано для приложения</string>
     <string-array name="chat_approvals_strict_asks">
         <item>Отправка</item>
@@ -550,7 +550,7 @@
     <string name="schedule_title">Расписание</string>
     <string name="schedule_set">Задать расписание</string>
     <string name="schedule_set_info">Сам отправляет сообщение в этот чат в заданное время, например каждый день в 14:00.</string>
-    <string name="schedule_info">В заданное время Buddy отправляет это сообщение в чат, как будто вы его набрали, с агентом и настройками этого чата. Карточки подтверждения по-прежнему ждут вас. Если ему нужен экран, когда телефон заблокирован, он попросит разблокировать.</string>
+    <string name="schedule_info">В заданное время Vexa отправляет это сообщение в чат, как будто вы его набрали, с агентом и настройками этого чата. Карточки подтверждения по-прежнему ждут вас. Если ему нужен экран, когда телефон заблокирован, он попросит разблокировать.</string>
     <string name="schedule_time">Время</string>
     <string name="schedule_add_time">Добавить время</string>
     <string name="schedule_remove_time">Удалить %1$s</string>
@@ -562,7 +562,7 @@
     <string name="schedule_message_hint">Что отправить, например: Открой приложение и отметься за сегодня</string>
     <string name="schedule_wake">Будить телефон для этой задачи</string>
     <string name="schedule_wake_info">Когда нужен экран, он включается (а экран блокировки без PIN-кода, графического ключа или отпечатка открывается). Пока задача идёт, экран видно всем рядом.</string>
-    <string name="schedule_inexact">Точные будильники для Buddy выключены, поэтому он может начать на несколько минут позже.</string>
+    <string name="schedule_inexact">Точные будильники для Vexa выключены, поэтому он может начать на несколько минут позже.</string>
     <string name="schedule_allow_exact">Разрешить точные будильники</string>
     <string name="schedule_save">Сохранить</string>
     <string name="schedule_remove">Удалить</string>
@@ -578,7 +578,7 @@
     <string name="schedule_skipped_title">Задача по расписанию пропущена: %1$s</string>
     <string name="schedule_stopped_title">Задача по расписанию остановлена: %1$s</string>
     <string name="schedule_skip_running">Этот чат ещё выполнял предыдущую задачу.</string>
-    <string name="schedule_skip_busy">Buddy был занят целый час (другая задача, пауза или нет интернета).</string>
+    <string name="schedule_skip_busy">Vexa был занят целый час (другая задача, пауза или нет интернета).</string>
     <string name="schedule_skip_screen">Телефон оставался заблокированным целый час.</string>
     <string name="schedule_marker">По расписанию</string>
 
@@ -630,7 +630,7 @@
     <!-- Language sheet (long-press the mic) -->
     <!-- Title, followed by a list of languages to speak in. -->
     <string name="chat_speak_in">Язык речи</string>
-    <!-- "Settings → Voice" = the Voice section of Buddy's Settings tab; use the same names as there. -->
+    <!-- "Settings → Voice" = the Voice section of Vexa's Settings tab; use the same names as there. -->
     <string name="chat_speak_in_help">Выберите языки в разделе «Настройки» → «Голос».</string>
     <string name="live_option">Живой голос</string>
     <string name="live_option_sub">Говорите с %1$s вслух. Он отвечает голосом ChatGPT и действует на телефоне в этом чате.</string>
@@ -641,7 +641,7 @@
     <string name="live_ended">Живой голос завершён.</string>
     <string name="live_ended_why">Живой голос завершён: %1$s</string>
     <string name="live_ended_screen_off">экран погас</string>
-    <string name="live_ended_paused">Buddy приостановлен</string>
+    <string name="live_ended_paused">Vexa приостановлен</string>
     <string name="live_ended_idle">5 минут ничего не было сказано</string>
     <string name="live_notification_title">Живой голос с %1$s</string>
     <string name="live_mic_busy">Живой голос использует микрофон. Сначала завершите его.</string>
@@ -718,7 +718,7 @@
     <string name="chat_edited">изменено</string>
     <string name="setup_voice_pause">Прекращать слушать после паузы</string>
     <string name="setup_voice_auto">Авто</string>
-    <string name="setup_voice_pause_info">Buddy останавливается и отправляет, когда услышанные слова не меняются столько времени, даже если рядом музыка или шум. Авто: решает голосовой движок, а он ждёт тишины. Микрофон рядом с полем ввода не останавливается на паузе: он записывает, пока вы его не остановите.</string>
+    <string name="setup_voice_pause_info">Vexa останавливается и отправляет, когда услышанные слова не меняются столько времени, даже если рядом музыка или шум. Авто: решает голосовой движок, а он ждёт тишины. Микрофон рядом с полем ввода не останавливается на паузе: он записывает, пока вы его не остановите.</string>
     <string name="setup_voice_max">Самая длинная запись</string>
     <string name="setup_voice_no_limit">Без ограничения</string>
     <string name="chat_copy_whole_reply">Копировать весь ответ</string>
@@ -733,21 +733,21 @@
         <item quantity="other">%1$d вызова инструментов</item>
     </plurals>
 
-    <!-- Notes Buddy posts into a chat, and the chat's status line -->
-    <!-- After "Continue in Buddy" on an earlier session. %1$s = agent name. -->
+    <!-- Notes Vexa posts into a chat, and the chat's status line -->
+    <!-- After "Continue in Vexa" on an earlier session. %1$s = agent name. -->
     <string name="hub_continuing">Продолжаем прежний сеанс %1$s. Если он ещё открыт в терминале, сначала закройте его там.</string>
     <string name="hub_still_working_attachments">В этом чате ещё идёт работа. Отправьте вложения, когда она закончится.</string>
     <string name="hub_service_off">Сервис %1$s выключен (Настройки → Агенты и модели). Включите его или выберите другую модель для этого чата.</string>
-    <string name="hub_accessibility_dead">Служба специальных возможностей Buddy не работает, хотя включена: Android остановил Buddy и не запустил службу снова, поэтому агенты не могут управлять телефоном. Выключите и снова включите Buddy в Настройках Android → Специальные возможности. Чтобы это не повторилось: разрешите Buddy автозапуск в настройках приложений телефона, если они есть, и дайте микрофону «Только во время использования приложения», а не «Только в этот раз».</string>
-    <string name="hub_accessibility_off">Служба специальных возможностей Buddy выключена, поэтому агенты не могут управлять телефоном. Включите Buddy в Настройках Android → Специальные возможности.</string>
-    <string name="voice_mic_while_using">Выберите «Только во время использования приложения»: при «Только в этот раз» Android останавливает Buddy через минуту после того, как вы из него вышли, даже посреди задачи.</string>
+    <string name="hub_accessibility_dead">Служба специальных возможностей Vexa не работает, хотя включена: Android остановил Vexa и не запустил службу снова, поэтому агенты не могут управлять телефоном. Выключите и снова включите Vexa в Настройках Android → Специальные возможности. Чтобы это не повторилось: разрешите Vexa автозапуск в настройках приложений телефона, если они есть, и дайте микрофону «Только во время использования приложения», а не «Только в этот раз».</string>
+    <string name="hub_accessibility_off">Служба специальных возможностей Vexa выключена, поэтому агенты не могут управлять телефоном. Включите Vexa в Настройках Android → Специальные возможности.</string>
+    <string name="voice_mic_while_using">Выберите «Только во время использования приложения»: при «Только в этот раз» Android останавливает Vexa через минуту после того, как вы из него вышли, даже посреди задачи.</string>
     <!-- Status right after a message is sent, until the agent's first step. -->
     <string name="hub_thinking">Думает…</string>
     <string name="hub_still_waiting">Всё ещё ждём ответа модели…</string>
     <string name="hub_still_reading_local">Всё ещё читает… Модели на вашем компьютере может понадобиться несколько минут, особенно для первого ответа.</string>
     <!-- "the top of the chat" = the model chip under the chat title. -->
     <string name="hub_no_answer">Модель не ответила. Возможно, она перегружена: попробуйте ещё раз или выберите другую модель вверху чата.</string>
-    <string name="hub_helper_gone">Этот запуск прервался: помощник, который запускает агента в Linux Buddy, остановился. Отправьте сообщение ещё раз.</string>
+    <string name="hub_helper_gone">Этот запуск прервался: помощник, который запускает агента в Linux Vexa, остановился. Отправьте сообщение ещё раз.</string>
     <string name="hub_helper_killed">Android завершил процессы агента. Некоторые телефоны останавливают фоновые процессы приложения, когда их много, например при нескольких субагентах. Чтобы они работали: Настройки → Система → Для разработчиков → Отключить ограничения дочерних процессов.</string>
     <!-- After picking a model for the chat. %1$s = model name. -->
     <string name="hub_model_set">Модель: %1$s</string>
@@ -759,9 +759,9 @@
     <string name="hub_stopping">Остановка…</string>
     <!-- Note after the task was stopped. -->
     <string name="hub_stopped">Остановлено.</string>
-    <string name="hub_interrupted">Android закрыл Buddy, пока агент работал, поэтому он остановился.</string>
+    <string name="hub_interrupted">Android закрыл Vexa, пока агент работал, поэтому он остановился.</string>
     <string name="hub_resume_message">Продолжи с того места, где остановился</string>
-    <string name="chat_interrupted">Android закрыл Buddy, пока %1$s работал над этим. «Продолжить» проверит, что уже сделано, и продолжит с этого места.</string>
+    <string name="chat_interrupted">Android закрыл Vexa, пока %1$s работал над этим. «Продолжить» проверит, что уже сделано, и продолжит с этого места.</string>
     <string name="chat_interrupted_continue">Продолжить</string>
     <string name="chat_interrupted_dismiss">Скрыть</string>
     <!-- The agent ended with an error and gave no message. %1$s = agent name. -->
@@ -877,8 +877,8 @@
     <string name="hub_tool_asking">Вопрос: %1$s</string>
     <string name="hub_tool_point_out">Отмечает: %1$s</string>
     <string name="hub_tool_point_out_any">Отмечает что-то на экране</string>
-    <string name="hub_tool_update_download">Загрузка обновления Buddy</string>
-    <string name="hub_tool_update_check">Проверка обновлений Buddy</string>
+    <string name="hub_tool_update_download">Загрузка обновления Vexa</string>
+    <string name="hub_tool_update_check">Проверка обновлений Vexa</string>
     <!-- %1$s = what is searched for. -->
     <string name="hub_tool_web_search">Поиск в интернете: %1$s</string>
     <!-- Reading a web page. %1$s = web address. -->
@@ -894,10 +894,10 @@
     <!-- Any other tool. %1$s = the tool's name, not translated. -->
     <string name="hub_tool_other">Использование: %1$s</string>
 
-    <!-- Transcript of an earlier agent session that isn't a Buddy chat (read-only) -->
+    <!-- Transcript of an earlier agent session that isn't a Vexa chat (read-only) -->
     <string name="transcript_loading">Загрузка…</string>
-    <!-- Button: continue this earlier session as a Buddy chat. -->
-    <string name="transcript_continue">Продолжить в Buddy</string>
+    <!-- Button: continue this earlier session as a Vexa chat. -->
+    <string name="transcript_continue">Продолжить в Vexa</string>
     <string name="transcript_empty">В этом сеансе нет читаемых сообщений.</string>
     <!-- Above the messages. %1$d = how many of the session's last messages are shown. -->
     <plurals name="transcript_last_messages">
@@ -912,11 +912,11 @@
     <string name="ui_no_app_for_link">Нет приложения, которое может открыть эту ссылку</string>
 
     <!-- Accessibility disclosure, shown before Android's accessibility settings open (required by Google Play) -->
-    <string name="ui_a11y_title">Как Buddy использует специальные возможности</string>
-    <string name="ui_a11y_what">Buddy использует сервис специальных возможностей Android, чтобы выполнять ваши просьбы в других приложениях: он считывает содержимое экрана, а также нажимает, вводит текст и прокручивает за вас. Ещё он показывает плавающий пузырёк.</string>
+    <string name="ui_a11y_title">Как Vexa использует специальные возможности</string>
+    <string name="ui_a11y_what">Vexa использует сервис специальных возможностей Android, чтобы выполнять ваши просьбы в других приложениях: он считывает содержимое экрана, а также нажимает, вводит текст и прокручивает за вас. Ещё он показывает плавающий пузырёк.</string>
     <string name="ui_a11y_data">Пока выполняется задача, содержимое экрана (а в нём могут быть личные данные, например сообщения, имена или адреса) отправляется ИИ-сервису выбранного вами агента — Anthropic для Claude Code, OpenAI для Codex, Google для Antigravity, xAI для Grok, GitHub для Copilot или провайдеру вашей модели в OpenCode или Pi — и только для выполнения вашего запроса.</string>
-    <string name="ui_a11y_no_servers">У Buddy нет собственных серверов. Он не собирает, не продаёт и не распространяет эти данные и не использует их для рекламы.</string>
-    <string name="ui_a11y_asks">Прежде чем что-либо отправить, опубликовать, купить или удалить, Buddy запрашивает ваше подтверждение. Сервис можно отключить в любой момент в настройках специальных возможностей Android.</string>
+    <string name="ui_a11y_no_servers">У Vexa нет собственных серверов. Он не собирает, не продаёт и не распространяет эти данные и не использует их для рекламы.</string>
+    <string name="ui_a11y_asks">Прежде чем что-либо отправить, опубликовать, купить или удалить, Vexa запрашивает ваше подтверждение. Сервис можно отключить в любой момент в настройках специальных возможностей Android.</string>
     <string name="ui_privacy_policy">Политика конфиденциальности</string>
     <!-- Button: close the disclosure without opening the settings. -->
     <string name="ui_no_thanks">Нет, спасибо</string>
@@ -924,16 +924,16 @@
     <string name="ui_agree_continue">Принять и продолжить</string>
 
     <!-- Bottom navigation of the main screens. Keep very short (about 10 characters). -->
-    <!-- Tab: the list of Buddy chats. -->
+    <!-- Tab: the list of Vexa chats. -->
     <string name="ui_nav_chats">Чаты</string>
     <!-- Tab: every agent session on the phone (running and recent). -->
     <string name="ui_nav_sessions">Сеансы</string>
-    <!-- Tab: Buddy's settings. -->
+    <!-- Tab: Vexa's settings. -->
     <string name="ui_nav_settings">Настройки</string>
 
     <!-- Accessibility service: pause from the bubble's hold menu, Stop on the control indicator -->
     <!-- Toast when a pause runs out after 5 minutes. -->
-    <string name="service_pause_expired">Пауза длилась 5 минут, поэтому Buddy остановил задачу.</string>
+    <string name="service_pause_expired">Пауза длилась 5 минут, поэтому Vexa остановил задачу.</string>
     <!-- Toast after the user stops the task to use the phone. -->
     <string name="service_stopped_toast">Остановлено. Телефон снова ваш.</string>
     <!-- Note in the chat when the user pauses the agent. -->
@@ -946,7 +946,7 @@
 
     <!-- Voice input and output -->
     <!-- 🎙 = the mic button. -->
-    <string name="voice_mic_needed">Buddy нужен доступ к микрофону. Откройте приложение Buddy и один раз нажмите 🎙, чтобы разрешить его.</string>
+    <string name="voice_mic_needed">Vexa нужен доступ к микрофону. Откройте приложение Vexa и один раз нажмите 🎙, чтобы разрешить его.</string>
     <string name="voice_no_recognizer">На этом телефоне нет сервиса распознавания речи.</string>
     <!-- Status in the recording bar while speech recognition starts. Keep short. -->
     <string name="voice_starting">Запуск…</string>
@@ -969,18 +969,18 @@
          (Claude, ChatGPT, Codex, OpenCode, Anthropic, OpenAI, Pro, Max, Plus, Business) stay as they are. -->
     <!-- Content description of the back arrow in the top bar (read by TalkBack). -->
     <string name="signin_back">Назад</string>
-    <!-- Subtitle while Buddy checks whether the agent is installed and signed in. -->
+    <!-- Subtitle while Vexa checks whether the agent is installed and signed in. -->
     <string name="signin_checking">Проверка…</string>
 
     <!-- Sign-in screen: the agent isn't installed yet. -->
     <!-- Screen title and the button that starts the install. %1$s = agent name (Claude Code, Codex or OpenCode). -->
     <string name="signin_install">Установить %1$s</string>
-    <string name="signin_install_sub_claude">Claude Code будет работать внутри Buddy по вашей подписке Claude.</string>
-    <string name="signin_install_sub_opencode">OpenCode будет работать внутри Buddy. Его бесплатные модели доступны сразу, без аккаунта; своих провайдеров (Anthropic, OpenAI, GitHub Copilot…) можно подключить в любое время.</string>
-    <string name="signin_install_sub_codex">Codex будет работать внутри Buddy по вашей подписке ChatGPT.</string>
-    <string name="signin_install_sub_agy">Antigravity CLI от Google будет работать внутри Buddy с вашим аккаунтом Google: бесплатный тариф, Google AI Pro или Ultra.</string>
-    <string name="signin_install_sub_grok">Grok Build от xAI будет работать внутри Buddy с вашим аккаунтом Grok (можно войти через Google или X).</string>
-    <!-- "Buddy's Linux" = the small Linux system Buddy installs inside the app. -->
+    <string name="signin_install_sub_claude">Claude Code будет работать внутри Vexa по вашей подписке Claude.</string>
+    <string name="signin_install_sub_opencode">OpenCode будет работать внутри Vexa. Его бесплатные модели доступны сразу, без аккаунта; своих провайдеров (Anthropic, OpenAI, GitHub Copilot…) можно подключить в любое время.</string>
+    <string name="signin_install_sub_codex">Codex будет работать внутри Vexa по вашей подписке ChatGPT.</string>
+    <string name="signin_install_sub_agy">Antigravity CLI от Google будет работать внутри Vexa с вашим аккаунтом Google: бесплатный тариф, Google AI Pro или Ultra.</string>
+    <string name="signin_install_sub_grok">Grok Build от xAI будет работать внутри Vexa с вашим аккаунтом Grok (можно войти через Google или X).</string>
+    <!-- "Vexa's Linux" = the small Linux system Vexa installs inside the app. -->
     <string name="signin_install_size_claude">Однократная загрузка около 235 МБ: встроенный Linux и Claude Code от Anthropic. По возможности используйте Wi-Fi.</string>
     <string name="signin_install_size_opencode">Однократная загрузка около 230 МБ: встроенный Linux, Node.js и OpenCode. По возможности используйте Wi-Fi.</string>
     <string name="signin_install_size_codex">Однократная загрузка около 150 МБ: встроенный Linux, Node.js и Codex от OpenAI. По возможности используйте Wi-Fi.</string>
@@ -997,10 +997,10 @@
     <string name="signin_title_chatgpt">Вход в ChatGPT</string>
     <string name="signin_title_google">Вход в Google</string>
     <string name="signin_title_grok">Вход в Grok</string>
-    <string name="signin_sub_claude">Используйте аккаунт Claude (Pro или Max). Откроется браузер: подтвердите вход там, и Buddy вернётся сам.</string>
-    <string name="signin_sub_chatgpt">Используйте аккаунт ChatGPT (Plus, Pro или Business). Откроется браузер: подтвердите вход там, и Buddy вернётся сам.</string>
-    <string name="signin_sub_agy">Используйте аккаунт Google. Откроется браузер: войдите там, и Buddy сам получит код. Antigravity ждёт около минуты.</string>
-    <string name="signin_sub_grok">Используйте аккаунт Grok; войти через Google или X тоже можно. Откроется браузер с кодом: подтвердите его там, и Buddy вернётся сам.</string>
+    <string name="signin_sub_claude">Используйте аккаунт Claude (Pro или Max). Откроется браузер: подтвердите вход там, и Vexa вернётся сам.</string>
+    <string name="signin_sub_chatgpt">Используйте аккаунт ChatGPT (Plus, Pro или Business). Откроется браузер: подтвердите вход там, и Vexa вернётся сам.</string>
+    <string name="signin_sub_agy">Используйте аккаунт Google. Откроется браузер: войдите там, и Vexa сам получит код. Antigravity ждёт около минуты.</string>
+    <string name="signin_sub_grok">Используйте аккаунт Grok; войти через Google или X тоже можно. Откроется браузер с кодом: подтвердите его там, и Vexa вернётся сам.</string>
     <!-- Main button. -->
     <string name="signin_with_claude">Войти через Claude</string>
     <string name="signin_with_chatgpt">Войти через ChatGPT</string>
@@ -1023,10 +1023,10 @@
     <string name="signin_starting">Начинаем вход…</string>
     <string name="signin_approve_title">Подтвердите в браузере</string>
     <!-- "Authorize" is the button on Claude's sign-in web page; use the label that page shows in your language. -->
-    <string name="signin_approve_claude">Нажмите «Authorize» на странице Claude. Buddy получит код и вернётся сам.</string>
-    <string name="signin_approve_codex">Войдите и разрешите доступ для Codex. Затем вернитесь в Buddy — он завершит вход сам.</string>
-    <string name="signin_approve_agy">Войдите и разрешите доступ для Antigravity. Buddy получит код, который покажет страница, и вернётся сам. Если это займёт больше минуты, начните вход заново.</string>
-    <string name="signin_approve_grok">Проверьте, что на странице показан код %1$s, затем подтвердите и войдите. Buddy вернётся сам.</string>
+    <string name="signin_approve_claude">Нажмите «Authorize» на странице Claude. Vexa получит код и вернётся сам.</string>
+    <string name="signin_approve_codex">Войдите и разрешите доступ для Codex. Затем вернитесь в Vexa — он завершит вход сам.</string>
+    <string name="signin_approve_agy">Войдите и разрешите доступ для Antigravity. Vexa получит код, который покажет страница, и вернётся сам. Если это займёт больше минуты, начните вход заново.</string>
+    <string name="signin_approve_grok">Проверьте, что на странице показан код %1$s, затем подтвердите и войдите. Vexa вернётся сам.</string>
     <!-- Button. -->
     <string name="signin_open_again">Снова открыть страницу входа</string>
     <!-- Screen title after the code was handed over. -->
@@ -1040,9 +1040,9 @@
     <string name="signin_remote_claude">Откройте эту ссылку на любом устройстве и подтвердите вход. Затем скопируйте код, который покажет страница, и вставьте его ниже.</string>
     <!-- Screen title (ChatGPT): a one-time code is shown below it. -->
     <string name="signin_enter_code">Введите этот код</string>
-    <string name="signin_remote_codex">На любом устройстве откройте ссылку ниже, войдите в ChatGPT и введите код. Buddy завершит вход сам.</string>
+    <string name="signin_remote_codex">На любом устройстве откройте ссылку ниже, войдите в ChatGPT и введите код. Vexa завершит вход сам.</string>
     <string name="signin_remote_agy">Откройте эту ссылку на любом устройстве и войдите в аккаунт. Затем скопируйте код, который покажет страница, и вставьте его ниже — у вас есть около минуты.</string>
-    <string name="signin_remote_grok">На любом устройстве откройте ссылку ниже, войдите в Grok и подтвердите код. Buddy завершит вход сам.</string>
+    <string name="signin_remote_grok">На любом устройстве откройте ссылку ниже, войдите в Grok и подтвердите код. Vexa завершит вход сам.</string>
     <!-- Buttons and the toasts after them. -->
     <string name="signin_copy_code">Копировать код</string>
     <string name="signin_code_copied">Код скопирован</string>
@@ -1062,8 +1062,8 @@
     <!-- Sign-in screen: fold-out box for pasting Claude's sign-in code by hand. -->
     <string name="signin_paste_instead">Вставить код вручную</string>
     <!-- "Copy Code" is the button on Claude's sign-in web page; use the label that page shows in your language. -->
-    <string name="signin_paste_help">Если Buddy не вернётся сам, нажмите «Copy Code» на странице Claude и вставьте код сюда.</string>
-    <string name="signin_paste_help_agy">Если Buddy не вернётся сам, нажмите «Copy to Clipboard» на странице Antigravity и вставьте код сюда.</string>
+    <string name="signin_paste_help">Если Vexa не вернётся сам, нажмите «Copy Code» на странице Claude и вставьте код сюда.</string>
+    <string name="signin_paste_help_agy">Если Vexa не вернётся сам, нажмите «Copy to Clipboard» на странице Antigravity и вставьте код сюда.</string>
     <!-- Hint inside the empty text box for the code. Lowercase in English. -->
     <string name="signin_code_hint">код</string>
     <!-- Short button next to the text box: use the pasted code. Verb. -->
@@ -1081,14 +1081,14 @@
     <string name="signin_sign_out">Выйти</string>
     <!-- Confirmation sheet. %1$s = agent name. -->
     <string name="signin_sign_out_title">Выйти из %1$s?</string>
-    <string name="signin_sign_out_text">%1$s в Buddy перестанет работать, пока вы снова не войдёте.</string>
+    <string name="signin_sign_out_text">%1$s в Vexa перестанет работать, пока вы снова не войдёте.</string>
     <string name="signin_opencode_ready">OpenCode готов к работе</string>
     <!-- "model chip" = the button at the top of a chat that shows the agent and model. -->
     <string name="signin_opencode_free">Используются бесплатные модели OpenCode. Выбирайте модель для каждого чата кнопкой модели вверху чата или подключите своего провайдера.</string>
     <!-- %1$s = connected providers, comma-separated (e.g. "anthropic, openai"). -->
     <string name="signin_opencode_connected">Подключено: %1$s. Бесплатные модели OpenCode тоже остаются доступны.</string>
     <!-- %1$s = the command "opencode auth login", %2$s = the command "opencode auth logout" (both stay as they are). -->
-    <string name="signin_opencode_connect_note">При подключении провайдера откроется терминал Buddy с командой %1$s: выберите провайдера и следуйте инструкциям. Чтобы потом удалить провайдера, выполните там %2$s.</string>
+    <string name="signin_opencode_connect_note">При подключении провайдера откроется терминал Vexa с командой %1$s: выберите провайдера и следуйте инструкциям. Чтобы потом удалить провайдера, выполните там %2$s.</string>
     <!-- Button. -->
     <string name="signin_connect_provider">Подключить провайдера</string>
     <!-- Installed version. %1$s = agent name, %2$s = version number (e.g. "Claude Code 2.1.40."). -->
@@ -1123,7 +1123,7 @@
     <!-- Error. %1$s = technical detail in English. -->
     <string name="account_install_failed">Ошибка установки: %1$s</string>
     <string name="account_install_no_space">На телефоне недостаточно свободного места. Освободите около 1 ГБ и попробуйте снова.</string>
-    <string name="account_install_network">Buddy не смог связаться с сервером загрузки. Проверьте Wi-Fi или мобильные данные (или VPN либо частный DNS, который его блокирует) и попробуйте снова.</string>
+    <string name="account_install_network">Vexa не смог связаться с сервером загрузки. Проверьте Wi-Fi или мобильные данные (или VPN либо частный DNS, который его блокирует) и попробуйте снова.</string>
     <string name="account_install_refused">Сервер загрузки отклонил запрос или попросил подождать. Попробуйте снова через несколько минут.</string>
     <string name="account_install_space_needed">Свободно только %1$s. Для установки агента нужно около 1 ГБ: освободите место и попробуйте снова.</string>
     <string name="signin_details">Подробности</string>
@@ -1192,59 +1192,59 @@
     <string name="remote_start_failed">Не удалось запустить: %1$s</string>
     <string name="remote_keeps_stopping">Сеанс постоянно останавливается. Выключите и снова включите его или проверьте вход в Claude Code.</string>
     <string name="codex_pair_getting">Получение кода…</string>
-    <string name="codex_pair_text">Введите этот код в ChatGPT: на телефоне — в разделе Codex, на компьютере — в «Настройки → Подключения → Управлять другими устройствами». Он срабатывает один раз, до %1$s. Buddy отображается там как «localhost».</string>
+    <string name="codex_pair_text">Введите этот код в ChatGPT: на телефоне — в разделе Codex, на компьютере — в «Настройки → Подключения → Управлять другими устройствами». Он срабатывает один раз, до %1$s. Vexa отображается там как «localhost».</string>
     <string name="codex_pair_failed">Не удалось получить код подключения: %1$s</string>
     <string name="codex_keeps_stopping">Сеанс Codex постоянно останавливается: %1$s</string>
     <string name="ssh_keeps_stopping">SSH-сервер постоянно останавливается: %1$s</string>
     <string name="ssh_key_added">Готово. Чтобы открыть встроенный Linux из Termux, введите ssh buddy.</string>
-    <string name="ssh_code_expired">Эта команда уже использована или ей больше 10 минут. Скопируйте её снова в настройках Buddy.</string>
+    <string name="ssh_code_expired">Эта команда уже использована или ей больше 10 минут. Скопируйте её снова в настройках Vexa.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
 
     <!-- Settings screen: header. -->
     <string name="setup_settings_title">Настройки</string>
-    <string name="setup_settings_subtitle">Buddy запускает Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi прямо в приложении — по вашей подписке (или на бесплатных моделях OpenCode и бесплатном тарифе Antigravity).</string>
+    <string name="setup_settings_subtitle">Vexa запускает Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot или Pi прямо в приложении — по вашей подписке (или на бесплатных моделях OpenCode и бесплатном тарифе Antigravity).</string>
     <string name="settings_agents">Агенты и модели</string>
     <string name="settings_agents_sub">Что используют новые чаты, что подключено, добавить подписку, ключ или модель, GitHub, сервер загрузки</string>
     <string name="settings_bubble">Пузырь и чат</string>
     <string name="settings_bubble_sub">Показ пузыря, действие по нажатию, размер панели</string>
     <string name="settings_voice_sub">Голосовой ввод и вывод, языки, живой голос, чтение ответов вслух</string>
     <string name="settings_safety">Безопасность и подтверждения</string>
-    <string name="settings_safety_sub">Разрешения приложений, правила уведомлений, инструменты Linux, экраны самого Buddy</string>
+    <string name="settings_safety_sub">Разрешения приложений, правила уведомлений, инструменты Linux, экраны самого Vexa</string>
     <string name="settings_background">Фон и автоматизация</string>
     <string name="settings_background_sub">Фоновый режим, запланированные задачи, фоновый браузер</string>
     <string name="settings_tools">Инструменты и подключения</string>
     <string name="settings_tools_sub">Серверы MCP, навыки, инструменты телефона для других терминалов, Remote Control, SSH</string>
-    <string name="settings_appearance_sub">Светлая или тёмная тема, цвет акцента, поверхность, облик Buddy</string>
+    <string name="settings_appearance_sub">Светлая или тёмная тема, цвет акцента, поверхность, облик Vexa</string>
     <string name="settings_about">Резервная копия и о приложении</string>
-    <string name="settings_about_sub">Резервная копия и перенос, хранилище, обновления, руководство, Проверить Buddy</string>
+    <string name="settings_about_sub">Резервная копия и перенос, хранилище, обновления, руководство, Проверить Vexa</string>
 
     <!-- Settings screen: the setup checklist card (5 steps). -->
     <!-- Title of the setup checklist card (noun). -->
     <string name="setup_card_title">Настройка</string>
     <string name="setup_open_guide">Открыть пошаговое руководство</string>
-    <string name="setup_all_set">Всё настроено. Buddy готов к работе.</string>
+    <string name="setup_all_set">Всё настроено. Vexa готов к работе.</string>
     <!-- %1$s = name of the next unfinished setup step, e.g. "Install Claude Code". -->
     <string name="setup_next_step">Следующий шаг: %1$s</string>
-    <string name="setup_step_a11y_title">Включите сервис специальных возможностей Buddy</string>
-    <string name="setup_step_a11y_body">Он показывает пузырёк и позволяет Buddy читать экран, нажимать и вводить текст за вас.</string>
+    <string name="setup_step_a11y_title">Включите сервис специальных возможностей Vexa</string>
+    <string name="setup_step_a11y_body">Он показывает пузырёк и позволяет Vexa читать экран, нажимать и вводить текст за вас.</string>
     <!-- Second paragraph of the accessibility step on Android 13+. "Restricted setting", "App info" and "Allow restricted settings" are Android's own labels: use the wording Android uses in your language. ⋮ is the three-dot menu icon. -->
     <string name="setup_step_a11y_restricted">Переключатель неактивен («Настройка с ограниченным доступом»)? Android блокирует эту настройку для приложений, установленных из файла. Нажмите «Сведения о приложении», затем ⋮ в правом верхнем углу → «Разрешить настройки с ограниченным доступом» и попробуйте снова.</string>
     <!-- Button: opens Android's accessibility settings. -->
     <string name="setup_open_settings">Открыть настройки</string>
-    <!-- Button: opens Android's App info page for Buddy (Android's own label). -->
+    <!-- Button: opens Android's App info page for Vexa (Android's own label). -->
     <string name="setup_app_info">Сведения о приложении</string>
     <!-- %1$s = agent name (Claude Code, Codex or OpenCode). -->
     <string name="setup_step_install_title">Установите %1$s</string>
     <!-- %1$s = agent name. -->
-    <string name="setup_step_install_done">%1$s установлен в Buddy.</string>
+    <string name="setup_step_install_done">%1$s установлен в Vexa.</string>
     <!-- %1$s = Claude Code. -->
-    <string name="setup_step_install_claude">Buddy загрузит свой компактный Linux и %1$s от Anthropic (около 235 МБ).</string>
+    <string name="setup_step_install_claude">Vexa загрузит свой компактный Linux и %1$s от Anthropic (около 235 МБ).</string>
     <!-- %1$s = OpenCode. -->
-    <string name="setup_step_install_opencode">Buddy загрузит свой компактный Linux и %1$s (около 230 МБ вместе с Node.js).</string>
+    <string name="setup_step_install_opencode">Vexa загрузит свой компактный Linux и %1$s (около 230 МБ вместе с Node.js).</string>
     <!-- %1$s = Codex. -->
-    <string name="setup_step_install_codex">Buddy загрузит свой компактный Linux и %1$s от OpenAI (около 150 МБ).</string>
-    <string name="setup_step_install_grok">Buddy загрузит свой компактный Linux и %1$s от xAI (около 170 МБ).</string>
+    <string name="setup_step_install_codex">Vexa загрузит свой компактный Linux и %1$s от OpenAI (около 150 МБ).</string>
+    <string name="setup_step_install_grok">Vexa загрузит свой компактный Linux и %1$s от xAI (около 170 МБ).</string>
     <!-- Button (verb). -->
     <string name="setup_install">Установить</string>
     <!-- Name of the sign-in setup step. -->
@@ -1254,20 +1254,20 @@
     <string name="setup_step_signin_done">Вход выполнен.</string>
     <!-- %1$s = the account's email address. -->
     <string name="setup_step_signin_done_email">Вы вошли как %1$s.</string>
-    <string name="setup_step_signin_claude">Нужен аккаунт Claude (Pro или Max). Откроется браузер: подтвердите вход там, и Buddy вернётся сам.</string>
-    <string name="setup_step_signin_codex">Нужен аккаунт ChatGPT. Откроется браузер: подтвердите вход там, и Buddy вернётся сам.</string>
-    <string name="setup_step_signin_grok">Нужен аккаунт Grok. Откроется браузер: подтвердите там код, и Buddy вернётся сам.</string>
+    <string name="setup_step_signin_claude">Нужен аккаунт Claude (Pro или Max). Откроется браузер: подтвердите вход там, и Vexa вернётся сам.</string>
+    <string name="setup_step_signin_codex">Нужен аккаунт ChatGPT. Откроется браузер: подтвердите вход там, и Vexa вернётся сам.</string>
+    <string name="setup_step_signin_grok">Нужен аккаунт Grok. Откроется браузер: подтвердите там код, и Vexa вернётся сам.</string>
     <!-- Button (verb). -->
     <string name="setup_sign_in">Войти</string>
-    <string name="setup_step_background_title">Разрешите Buddy работать в фоне</string>
+    <string name="setup_step_background_title">Разрешите Vexa работать в фоне</string>
     <string name="setup_step_background_done">Разрешено.</string>
-    <string name="setup_step_background_body">Чтобы телефон не останавливал Buddy ради экономии заряда, пока работает агент.</string>
-    <!-- Button (verb): lets Buddy ignore battery optimization. -->
+    <string name="setup_step_background_body">Чтобы телефон не останавливал Vexa ради экономии заряда, пока работает агент.</string>
+    <!-- Button (verb): lets Vexa ignore battery optimization. -->
     <string name="setup_allow">Разрешить</string>
-    <!-- Name of the last setup step: try Buddy out. -->
+    <!-- Name of the last setup step: try Vexa out. -->
     <string name="setup_step_try_title">Попробуйте</string>
-    <string name="setup_step_try_done">Buddy вам ответил. Нажимайте на пузырёк в любое время, чтобы попросить о чём-то ещё.</string>
-    <!-- "open Messenger" is an example of what to say to Buddy: translate it. -->
+    <string name="setup_step_try_done">Vexa вам ответил. Нажимайте на пузырёк в любое время, чтобы попросить о чём-то ещё.</string>
+    <!-- "open Messenger" is an example of what to say to Vexa: translate it. -->
     <string name="setup_step_try_body">Нажмите на пузырёк у края экрана и попросите что-нибудь, например «открой Messenger», или начните чат здесь.</string>
     <string name="setup_step_try_wait">Сначала выполните шаги выше.</string>
     <!-- Short names of the setup steps, shown after "Next:" in the Chats header. -->
@@ -1284,18 +1284,18 @@
     <!-- Label of the background tone picker. -->
     <string name="setup_surface">Фон</string>
     <!-- "Warm" and "Black" are options of the Surface picker: use the same words as those options. -->
-    <string name="setup_surface_note">«Тёплый» — исходный оттенок Buddy. «Чёрный» (настоящий чёрный) действует только в тёмной теме.</string>
-    <string name="setup_face">Внешний вид Buddy</string>
+    <string name="setup_surface_note">«Тёплый» — исходный оттенок Vexa. «Чёрный» (настоящий чёрный) действует только в тёмной теме.</string>
+    <string name="setup_face">Внешний вид Vexa</string>
     <string name="setup_face_buddy">Оригинал</string>
     <string name="setup_face_picture">Своё изображение</string>
-    <string name="setup_face_note">Лучше всего подойдёт PNG или WebP с прозрачным фоном. Он появится на пузырьке и рядом с ответами Buddy.</string>
+    <string name="setup_face_note">Лучше всего подойдёт PNG или WebP с прозрачным фоном. Он появится на пузырьке и рядом с ответами Vexa.</string>
     <string name="setup_face_change">Выбрать другое изображение</string>
     <string name="setup_face_unreadable">Не удалось прочитать изображение. Попробуйте PNG или WebP.</string>
     <!-- Read by TalkBack: the swatch that opens the custom colour sheet. -->
     <string name="setup_custom_colour">Свой цвет</string>
     <string name="setup_mirror">Сервер загрузки</string>
     <string name="setup_mirror_default">По умолчанию</string>
-    <string name="setup_mirror_info">Откуда загружаются Linux Buddy, его пакеты и агенты, устанавливаемые через npm (Codex, OpenCode). Оставьте «По умолчанию», если только установка у вас не срывается или не идёт очень медленно. С другим сервером Linux Buddy также обращается к DNS-серверам вашей сети.</string>
+    <string name="setup_mirror_info">Откуда загружаются Linux Vexa, его пакеты и агенты, устанавливаемые через npm (Codex, OpenCode). Оставьте «По умолчанию», если только установка у вас не срывается или не идёт очень медленно. С другим сервером Linux Vexa также обращается к DNS-серверам вашей сети.</string>
     <string name="setup_mirror_default_sub">Собственные серверы Alpine и npm</string>
     <string name="setup_mirror_china">Материковый Китай</string>
     <string name="setup_mirror_russia">Россия</string>
@@ -1315,9 +1315,9 @@
     <!-- Settings screen: Agent. -->
     <!-- Which AI agent answers new chats. -->
     <string name="setup_default_brain">Агент по умолчанию</string>
-    <!-- "New chat" is the name of a button in Buddy. -->
+    <!-- "New chat" is the name of a button in Vexa. -->
     <string name="setup_default_brain_info">Кто отвечает в новых чатах, открытых из пузырька или кнопкой «Новый чат». Claude Code работает по подписке Claude, Codex — по подписке ChatGPT, Antigravity — с аккаунтом Google, Grok — с аккаунтом Grok, Copilot — по подписке GitHub Copilot, Pi — по подписке или с ключом API, которые вы к нему подключили, OpenCode — на своих бесплатных моделях или через ваших провайдеров. Выбрать можно только настроенных агентов.</string>
-    <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Buddy. -->
+    <!-- Toast. %1$s = agent name. "New chat" is the name of a button in Vexa. -->
     <string name="setup_default_brain_set">В новых чатах будет отвечать %1$s. Агента для отдельного чата можно выбрать кнопкой «Новый чат».</string>
     <string name="new_chat_default_agent">Сразу брать агента по умолчанию</string>
     <string name="new_chat_default_agent_info">Если включено, кнопка «Новый чат» сразу открывает чат с агентом по умолчанию. Если выключено, она предлагает выбрать агента.</string>
@@ -1337,7 +1337,7 @@
 
     <!-- Settings screen: Phone tools in your own sessions (MCP server). -->
     <string name="setup_phone_tools">Инструменты телефона в ваших сеансах</string>
-    <string name="setup_phone_tools_info">Инструменты телефона в Buddy — это обычный MCP-сервер на этом телефоне. Выполните эту команду один раз в терминале на телефоне (например, в Termux), и этот агент получит инструменты телефона во всех сеансах, даже без пузырька.</string>
+    <string name="setup_phone_tools_info">Инструменты телефона в Vexa — это обычный MCP-сервер на этом телефоне. Выполните эту команду один раз в терминале на телефоне (например, в Termux), и этот агент получит инструменты телефона во всех сеансах, даже без пузырька.</string>
     <!-- Button. -->
     <string name="setup_copy_command">Копировать команду</string>
     <string name="setup_command_copied">Скопировано. Вставьте команду в терминал.</string>
@@ -1349,14 +1349,14 @@
     <string name="setup_tailnet_no_address">Tailscale на этом телефоне не подключён, поэтому компьютеры сейчас до него не достанут.</string>
     <string name="setup_tailnet_computer">Компьютер %1$d</string>
     <string name="setup_tailnet_pair_info">На компьютере с включённым Tailscale выполните это в терминале. Телефон попросит вас подтвердить, и Claude Code на компьютере получит инструменты телефона со своим ключом.</string>
-    <string name="tools_card_pair">Связать компьютер «%1$s» (Tailscale %2$s)? Он получит инструменты телефона Buddy со своим ключом, который можно удалить в настройках.</string>
+    <string name="tools_card_pair">Связать компьютер «%1$s» (Tailscale %2$s)? Он получит инструменты телефона Vexa со своим ключом, который можно удалить в настройках.</string>
 
     <!-- Settings screen: Voice. -->
     <string name="setup_voice">Голос</string>
-    <string name="setup_assist">Когда Buddy — ассистент телефона</string>
-    <string name="setup_assist_info">Выберите Buddy в Настройках Android → Приложения → Приложения по умолчанию → Цифровой помощник. Долгое нажатие кнопки питания запустит Buddy: «Говорить» отправляет один запрос, «Живой голос» начинает разговор голосом (нужен вход в Codex, иначе «Говорить»).</string>
+    <string name="setup_assist">Когда Vexa — ассистент телефона</string>
+    <string name="setup_assist_info">Выберите Vexa в Настройках Android → Приложения → Приложения по умолчанию → Цифровой помощник. Долгое нажатие кнопки питания запустит Vexa: «Говорить» отправляет один запрос, «Живой голос» начинает разговор голосом (нужен вход в Codex, иначе «Говорить»).</string>
     <string name="setup_assist_unlocked">Только когда телефон разблокирован</string>
-    <string name="setup_assist_unlocked_info">Долгое нажатие кнопки питания ничего не делает на экране блокировки и в режиме ожидания. Голосовая кнопка Bluetooth-гарнитуры или автомобиля всё равно запускает Buddy.</string>
+    <string name="setup_assist_unlocked_info">Долгое нажатие кнопки питания ничего не делает на экране блокировки и в режиме ожидания. Голосовая кнопка Bluetooth-гарнитуры или автомобиля всё равно запускает Vexa.</string>
     <string name="setup_live_agent">Живой голос использует</string>
     <string name="setup_live_agent_default">По умолчанию</string>
     <string name="setup_live_agent_info">Живой голос, запущенный удержанием пузыря или кнопки питания, открывает новый чат с этим агентом. «По умолчанию» — ваш агент по умолчанию (сейчас %1$s).</string>
@@ -1365,34 +1365,34 @@
     <string name="setup_voice_input">Голосовой ввод</string>
     <!-- Option next to Claude and ChatGPT: the phone's own speech engine. Keep short. -->
     <string name="setup_voice_phone">Телефон</string>
-    <string name="setup_voice_input_claude">Диктовка Claude Code по вашей подписке Claude: очень точная. Поддерживает английский, французский, немецкий, испанский, итальянский, португальский, нидерландский, турецкий, русский, японский и другие языки, но не арабский: для арабского Buddy использует распознавание речи телефона. Текст появляется, когда вы делаете паузу.</string>
+    <string name="setup_voice_input_claude">Диктовка Claude Code по вашей подписке Claude: очень точная. Поддерживает английский, французский, немецкий, испанский, итальянский, португальский, нидерландский, турецкий, русский, японский и другие языки, но не арабский: для арабского Vexa использует распознавание речи телефона. Текст появляется, когда вы делаете паузу.</string>
     <string name="setup_voice_input_chatgpt">Голос ChatGPT через Codex, по вашей подписке ChatGPT. Понимает любой язык, даже если в одном предложении их несколько. Используются только ваши слова: голосовые ответы ChatGPT отключены, и он ничего не может запускать.</string>
     <string name="setup_voice_input_phone">Распознавание речи на вашем телефоне (на большинстве телефонов — Google). Текст появляется прямо во время речи; телефон сам определяет, на каком из ваших языков вы говорите.</string>
-    <string name="setup_voice_input_parakeet">Речевая модель Parakeet от NVIDIA, работающая на этом телефоне: бесплатно, и сказанное вами никогда не покидает телефон. Очень точно распознаёт английский и ещё 24 европейских языка и сама определяет язык. Не подходит для арабского, турецкого и японского: для них Buddy использует распознавание речи телефона. Текст появляется, когда вы перестаёте говорить.</string>
+    <string name="setup_voice_input_parakeet">Речевая модель Parakeet от NVIDIA, работающая на этом телефоне: бесплатно, и сказанное вами никогда не покидает телефон. Очень точно распознаёт английский и ещё 24 европейских языка и сама определяет язык. Не подходит для арабского, турецкого и японского: для них Vexa использует распознавание речи телефона. Текст появляется, когда вы перестаёте говорить.</string>
     <string name="parakeet_low_memory">На этом телефоне %1$s памяти. Parakeet занимает около 1,2 ГБ, пока он загружен: с открытия чата или пузырька и до 5 минут после последнего использования. Поэтому Android может его закрыть.</string>
-    <string name="parakeet_source">Речевая модель NVIDIA (CC BY 4.0) с Hugging Face. Работает с sherpa-onnx %1$s (Apache-2.0) и ONNX Runtime (MIT) из релиза sherpa-onnx на GitHub. Buddy проверяет каждую загрузку по контрольной сумме.</string>
+    <string name="parakeet_source">Речевая модель NVIDIA (CC BY 4.0) с Hugging Face. Работает с sherpa-onnx %1$s (Apache-2.0) и ONNX Runtime (MIT) из релиза sherpa-onnx на GitHub. Vexa проверяет каждую загрузку по контрольной сумме.</string>
     <string name="setup_voice_output">Озвучивание ответов</string>
     <string name="setup_voice_output_chatgpt">Ответы читаются естественным голосом ChatGPT (по вашей подписке ChatGPT, через Codex). Это расходует лимит голосового режима ChatGPT; если он недоступен, ответы читает голос телефона.</string>
     <string name="setup_voice_output_phone">Голоса синтеза речи вашего телефона — на языке ответа.</string>
     <string name="setup_voice_output_elevenlabs">Ответы читает голос ElevenLabs из вашего аккаунта ElevenLabs (в бесплатном плане есть ежемесячный объём). Собственный голос Claude другим приложениям не предоставляется. Если ElevenLabs не может прочитать ответ, показывается его ошибка, и читает голос телефона.</string>
     <string name="setup_tts_engine">Движок синтеза речи</string>
     <string name="setup_tts_system_default">Как в системе</string>
-    <string name="setup_tts_engine_info">Движок синтеза речи на телефоне, которым Buddy читает ответы. «Как в системе» — тот, что выбран в настройках телефона; если выбрать другой здесь, Buddy всегда будет использовать его.</string>
+    <string name="setup_tts_engine_info">Движок синтеза речи на телефоне, которым Vexa читает ответы. «Как в системе» — тот, что выбран в настройках телефона; если выбрать другой здесь, Vexa всегда будет использовать его.</string>
     <string name="voice_elevenlabs_sign_in">Войти в ElevenLabs</string>
     <string name="voice_elevenlabs_signed_in">Вход в ElevenLabs выполнен</string>
     <string name="voice_elevenlabs_cancel">Отменить вход</string>
-    <string name="voice_elevenlabs_signing_in">Откроется страница ElevenLabs: подтвердите там и вернитесь. Созданный ключ хранится в зашифрованном хранилище Buddy.</string>
+    <string name="voice_elevenlabs_signing_in">Откроется страница ElevenLabs: подтвердите там и вернитесь. Созданный ключ хранится в зашифрованном хранилище Vexa.</string>
     <string name="voice_elevenlabs_not_signed_in">Вход в ElevenLabs не выполнен</string>
     <string name="voice_elevenlabs_paste_key">Вставить ключ</string>
-    <string name="voice_elevenlabs_paste_info">API-ключ с elevenlabs.io → Developers → API keys. Buddy хранит его зашифрованным, вне досягаемости агентов.</string>
+    <string name="voice_elevenlabs_paste_info">API-ключ с elevenlabs.io → Developers → API keys. Vexa хранит его зашифрованным, вне досягаемости агентов.</string>
     <string name="voice_elevenlabs_save_key">Сохранить ключ</string>
     <string name="voice_elevenlabs_voice">Голос ElevenLabs</string>
     <string name="voice_elevenlabs_pick">Выбрать голос</string>
     <string name="voice_elevenlabs_sign_out">Выйти из ElevenLabs</string>
-    <string name="voice_elevenlabs_sign_out_info">Buddy забудет ключ. Сам ключ остаётся в вашем аккаунте ElevenLabs, пока вы не удалите его там.</string>
+    <string name="voice_elevenlabs_sign_out_info">Vexa забудет ключ. Сам ключ остаётся в вашем аккаунте ElevenLabs, пока вы не удалите его там.</string>
     <string name="voice_elevenlabs_failed">ElevenLabs не смог это прочитать: %1$s</string>
     <!-- Spoken aloud to preview the chosen ChatGPT voice. Mixing two languages is on purpose (it shows the voice switches languages): keep a greeting in another language. -->
-    <string name="setup_voice_sample">Hello! Привет, я Buddy. Вот так звучит мой голос.</string>
+    <string name="setup_voice_sample">Hello! Привет, я Vexa. Вот так звучит мой голос.</string>
     <string name="setup_languages">Языки</string>
     <string name="setup_languages_hint">Нажмите, чтобы выбрать языки, на которых вы говорите. Чтобы сделать язык основным, нажмите на него и удерживайте. В чате нажмите на код языка рядом с микрофоном, чтобы сменить язык.</string>
     <!-- Sheet title. %1$s = agent name (Claude Code or Codex). -->
@@ -1409,7 +1409,7 @@
     <string name="setup_remote_control">Remote Control</string>
     <string name="setup_remote_session">Сеанс Claude Code</string>
     <!-- "Code" is the name of a section of the Claude app. -->
-    <string name="setup_remote_session_info">Сеанс Claude Code внутри Buddy с инструментами телефона. Продолжайте его в приложении Claude (раздел Code) на этом телефоне или на любом другом устройстве.</string>
+    <string name="setup_remote_session_info">Сеанс Claude Code внутри Vexa с инструментами телефона. Продолжайте его в приложении Claude (раздел Code) на этом телефоне или на любом другом устройстве.</string>
     <string name="setup_remote_sign_in_first">Сначала войдите в Claude Code.</string>
     <!-- Status, lowercase. %1$s = the session's name as shown in the Claude app. -->
     <string name="setup_remote_active">активен · «%1$s» в приложении Claude</string>
@@ -1420,7 +1420,7 @@
     <string name="setup_remote_open">Открыть в приложении Claude</string>
     <string name="setup_remote_open_failed">Не удалось открыть.</string>
     <string name="setup_codex_session">Сеанс Codex</string>
-    <string name="setup_codex_session_info">Codex с инструментами телефона внутри Buddy. Пользуйтесь им из приложения ChatGPT (раздел Codex) на этом телефоне или на компьютере. Песочница Codex здесь не работает, поэтому с разрешениями по умолчанию он спрашивает перед каждой командой.</string>
+    <string name="setup_codex_session_info">Codex с инструментами телефона внутри Vexa. Пользуйтесь им из приложения ChatGPT (раздел Codex) на этом телефоне или на компьютере. Песочница Codex здесь не работает, поэтому с разрешениями по умолчанию он спрашивает перед каждой командой.</string>
     <string name="setup_codex_active">работает · «localhost» в ChatGPT</string>
     <string name="setup_codex_pair">Подключить устройство</string>
     <string name="setup_ssh">SSH из Termux</string>
@@ -1428,13 +1428,13 @@
     <string name="setup_ssh_active">работает · порт %1$d</string>
     <string name="setup_ssh_how">Скопируйте эту команду и выполните её один раз в Termux в течение 10 минут. После этого вводите ssh buddy в Termux, чтобы открыть встроенный Linux.</string>
 
-    <!-- Settings screen: chats left over from when Buddy ran its agents in Termux. -->
+    <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Удалить старые чаты Termux</string>
     <plurals name="setup_old_chats_body">
-        <item quantity="one">%1$d чат из времён, когда у Buddy ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
-        <item quantity="few">%1$d чата из времён, когда у Buddy ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
-        <item quantity="many">%1$d чатов из времён, когда у Buddy ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
-        <item quantity="other">%1$d чата из времён, когда у Buddy ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
+        <item quantity="one">%1$d чат из времён, когда у Vexa ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
+        <item quantity="few">%1$d чата из времён, когда у Vexa ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
+        <item quantity="many">%1$d чатов из времён, когда у Vexa ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
+        <item quantity="other">%1$d чата из времён, когда у Vexa ещё не было своего Linux. Агенты не могут продолжать такие чаты.</item>
     </plurals>
     <plurals name="setup_old_chats_remove">
         <item quantity="one">Удалить %1$d старый чат?</item>
@@ -1442,7 +1442,7 @@
         <item quantity="many">Удалить %1$d старых чатов?</item>
         <item quantity="other">Удалить %1$d старого чата?</item>
     </plurals>
-    <string name="setup_old_chats_remove_body">Они будут удалены из списка чатов Buddy. Это действие нельзя отменить.</string>
+    <string name="setup_old_chats_remove_body">Они будут удалены из списка чатов Vexa. Это действие нельзя отменить.</string>
     <!-- Button (verb). -->
     <string name="setup_remove">Удалить</string>
     <string name="setup_removed">Удалено.</string>
@@ -1451,8 +1451,8 @@
     <string name="setup_chat_bubble">Пузырёк чата</string>
     <!-- ✕ is the close target that appears while dragging the bubble. -->
     <string name="setup_chat_bubble_info">Отображается поверх других приложений. Чтобы скрыть пузырёк, перетащите его на ✕; карточки подтверждения всё равно появятся, когда агенту понадобится ваше согласие.</string>
-    <string name="setup_bubble_hide_in_app">Скрывать, пока открыт Buddy</string>
-    <string name="setup_bubble_hide_in_app_info">Пузырёк не показывается поверх экранов самого Buddy. Для карточки подтверждения или вопроса он всё равно появится и там, а когда вы выйдете из Buddy, вернётся.</string>
+    <string name="setup_bubble_hide_in_app">Скрывать, пока открыт Vexa</string>
+    <string name="setup_bubble_hide_in_app_info">Пузырёк не показывается поверх экранов самого Vexa. Для карточки подтверждения или вопроса он всё равно появится и там, а когда вы выйдете из Vexa, вернётся.</string>
     <!-- Setting: what a tap on the floating bubble does. Title above three short choices. -->
     <string name="setup_tap_action">Нажатие на пузырёк</string>
     <!-- Choice: a tap opens the floating chat panel. Keep it short (it shares a row with two more). -->
@@ -1464,7 +1464,7 @@
     <!-- Explains the "Chat panel" choice. -->
     <string name="setup_tap_panel_info">Открывает плавающий чат поверх текущего приложения. Удерживайте пузырёк, чтобы открыть другие действия.</string>
     <!-- Explains the "Full app" choice. -->
-    <string name="setup_tap_app_info">Открывает чат во весь экран в Buddy. Удерживайте пузырёк, чтобы открыть другие действия.</string>
+    <string name="setup_tap_app_info">Открывает чат во весь экран в Vexa. Удерживайте пузырёк, чтобы открыть другие действия.</string>
     <!-- Setting: the size of the floating chat panel. Title above two short choices. -->
     <string name="setup_panel_size">Размер панели чата</string>
     <!-- Choice: the panel fills the screen. Keep it short. -->
@@ -1476,35 +1476,35 @@
     <string name="setup_tap_to_talk_info">Одно нажатие включает микрофон: скажите, что нужно, и сообщение отправится, когда вы сделаете паузу. Удерживайте пузырёк, чтобы открыть чат и не только.</string>
     <string name="setup_read_aloud">Читать ответы вслух</string>
     <!-- "Voice" = the Settings section of that name (setup_voice). -->
-    <string name="setup_read_aloud_info">Buddy читает ответы агентов вслух — тем голосом, который вы выбрали в разделе «Голос».</string>
+    <string name="setup_read_aloud_info">Vexa читает ответы агентов вслух — тем голосом, который вы выбрали в разделе «Голос».</string>
     <string name="setup_pause_media">Ставить медиа на паузу при чтении вслух</string>
-    <string name="setup_pause_media_info">Музыка или видео ставятся на паузу, пока Buddy читает ответ, и затем продолжаются. Buddy возобновляет только то, что приостановил сам, и не делает этого, если вы за это время изменили воспроизведение. Нужны настройка «Читать ответы вслух» и доступ к уведомлениям.</string>
+    <string name="setup_pause_media_info">Музыка или видео ставятся на паузу, пока Vexa читает ответ, и затем продолжаются. Vexa возобновляет только то, что приостановил сам, и не делает этого, если вы за это время изменили воспроизведение. Нужны настройка «Читать ответы вслух» и доступ к уведомлениям.</string>
     <string name="setup_pause_listening">Пауза медиа во время прослушивания</string>
-    <string name="setup_pause_listening_info">Музыка или видео ставятся на паузу, пока Buddy слушает вас, чтобы он слышал ваш голос, а не видео, и потом продолжают играть. Если включено и «Ставить медиа на паузу при чтении вслух», пауза длится, пока ответ не будет прочитан. Buddy возобновляет только то, что сам остановил, и не делает этого, если вы за это время меняли воспроизведение. Нужен доступ к уведомлениям.</string>
+    <string name="setup_pause_listening_info">Музыка или видео ставятся на паузу, пока Vexa слушает вас, чтобы он слышал ваш голос, а не видео, и потом продолжают играть. Если включено и «Ставить медиа на паузу при чтении вслух», пауза длится, пока ответ не будет прочитан. Vexa возобновляет только то, что сам остановил, и не делает этого, если вы за это время меняли воспроизведение. Нужен доступ к уведомлениям.</string>
     <string name="setup_voice_cards">Отвечать на карточки голосом</string>
-    <string name="setup_voice_cards_info">После того как карточка прочитана вслух, Buddy слушает: скажите «одобрить» или «отклонить» либо нужный вариант. Требуется «Читать ответы вслух». Не работает на заблокированном телефоне. Ответить может любой, кто находится рядом.</string>
-    <string name="voice_card_approval">Buddy нужно ваше подтверждение. %1$s</string>
-    <string name="voice_card_question">Buddy спрашивает: %1$s Варианты: %2$s</string>
+    <string name="setup_voice_cards_info">После того как карточка прочитана вслух, Vexa слушает: скажите «одобрить» или «отклонить» либо нужный вариант. Требуется «Читать ответы вслух». Не работает на заблокированном телефоне. Ответить может любой, кто находится рядом.</string>
+    <string name="voice_card_approval">Vexa нужно ваше подтверждение. %1$s</string>
+    <string name="voice_card_question">Vexa спрашивает: %1$s Варианты: %2$s</string>
     <string name="voice_card_hint">Скажите одобрить или отклонить.</string>
     <string name="voice_card_yes">одобрить,одобряю,да,окей,ок,хорошо,давай</string>
     <string name="voice_card_no">отклонить,отклоняю,нет,стоп,отмена,отменить</string>
     <string name="setup_update_notices">Уведомления об обновлениях</string>
-    <string name="setup_update_notices_info">Buddy раз в день проверяет GitHub и сообщает, когда выходит новая версия.</string>
+    <string name="setup_update_notices_info">Vexa раз в день проверяет GitHub и сообщает, когда выходит новая версия.</string>
     <string name="setup_check_updates">Проверить обновления</string>
-    <!-- %1$s = Buddy's version number. "update yourself" is what you can say to an agent: translate it. -->
-    <string name="setup_check_updates_info">У вас Buddy %1$s. Или попросите любого агента: «обновись».</string>
+    <!-- %1$s = Vexa's version number. "update yourself" is what you can say to an agent: translate it. -->
+    <string name="setup_check_updates_info">У вас Vexa %1$s. Или попросите любого агента: «обновись».</string>
     <!-- Name of the App permissions screen. -->
     <string name="setup_app_permissions">Разрешения для приложений</string>
     <!-- "Trust" and "Hard" are names of approval modes on the App permissions screen: use the same words. Send, Pay, Delete are example buttons in other apps. -->
-    <string name="setup_app_permissions_info">Выберите режим для каждого приложения: «Доверие» позволяет агенту работать там без запросов, а «Строгий» означает, что Buddy сам спросит вас перед «Отправить», «Оплатить», «Удалить»…</string>
+    <string name="setup_app_permissions_info">Выберите режим для каждого приложения: «Доверие» позволяет агенту работать там без запросов, а «Строгий» означает, что Vexa сам спросит вас перед «Отправить», «Оплатить», «Удалить»…</string>
     <!-- Settings switch: whether new chats start with Linux tools (chat_linux_tools); each chat can change it. -->
     <string name="setup_dev_mode">Инструменты Linux в новых чатах</string>
     <string name="setup_dev_mode_info">С инструментами Linux агент может выполнять команды, устанавливать пакеты и изменять файлы в ~/.buddy/work, чтобы собирать приложения. Новые чаты получают это значение; в каждом чате его можно изменить под названием чата.</string>
-    <string name="setup_agents_tap">Разрешить агентам нажимать на экранах Buddy</string>
-    <!-- "App permissions" is the name of a screen in Buddy. -->
-    <string name="setup_agents_tap_info">Для тестирования Buddy с агентом (например, Claude Code в Termux с инструментами телефона). Тогда агенты могут пользоваться списком чатов, чатом и этим экраном настроек. Всё, что определяет, что им разрешено, остаётся за вами: пузырёк, карточки подтверждения, инструменты Linux, параметры чата и расписания, а также экраны разрешений приложений, ключей, правил, навыков, фонового режима и резервной копии.</string>
+    <string name="setup_agents_tap">Разрешить агентам нажимать на экранах Vexa</string>
+    <!-- "App permissions" is the name of a screen in Vexa. -->
+    <string name="setup_agents_tap_info">Для тестирования Vexa с агентом (например, Claude Code в Termux с инструментами телефона). Тогда агенты могут пользоваться списком чатов, чатом и этим экраном настроек. Всё, что определяет, что им разрешено, остаётся за вами: пузырёк, карточки подтверждения, инструменты Linux, параметры чата и расписания, а также экраны разрешений приложений, ключей, правил, навыков, фонового режима и резервной копии.</string>
     <string name="setup_ask_new_apps">Спрашивать о каждом новом приложении</string>
-    <string name="setup_ask_new_apps_info">Когда агент впервые работает в приложении, которое вы не настроили в разделе «%1$s», Buddy спрашивает, может ли он работать там сам или должен сначала спросить, и запоминает ответ для этого приложения. Только в чатах в режиме «Спрашивать» и никогда для банковских и платёжных приложений, Настроек и магазинов приложений: они спрашивают всегда.</string>
+    <string name="setup_ask_new_apps_info">Когда агент впервые работает в приложении, которое вы не настроили в разделе «%1$s», Vexa спрашивает, может ли он работать там сам или должен сначала спросить, и запоминает ответ для этого приложения. Только в чатах в режиме «Спрашивать» и никогда для банковских и платёжных приложений, Настроек и магазинов приложений: они спрашивают всегда.</string>
     <string name="first_app_question">Агент впервые работает в приложении %1$s. Может ли он работать там сам или должен сначала спросить? Это можно изменить позже в разделе «%2$s».</string>
     <string name="first_app_trust">%1$s: работает сам</string>
     <string name="first_app_hard">%1$s: сначала спрашивает</string>
@@ -1516,11 +1516,11 @@
     <string name="setup_licences">Лицензии открытого ПО</string>
     <string name="setup_privacy_policy">Политика конфиденциальности</string>
 
-    <!-- Errors while installing Buddy's built-in Linux (Alpine). Shown after "Install failed:". -->
+    <!-- Errors while installing Vexa's built-in Linux (Alpine). Shown after "Install failed:". -->
     <!-- %1$s = SHA-256 checksum of the download. -->
     <string name="linux_download_corrupt">Загруженный архив Alpine повреждён (sha256 %1$s)</string>
     <string name="linux_move_failed">Не удалось переместить Alpine на место</string>
-    <string name="linux_install_busy">Во встроенном Linux Buddy ещё идёт другая установка (например, Chromium для фонового браузера или инструменты агента). Попробуйте ещё раз, когда она закончится.</string>
+    <string name="linux_install_busy">Во встроенном Linux Vexa ещё идёт другая установка (например, Chromium для фонового браузера или инструменты агента). Попробуйте ещё раз, когда она закончится.</string>
     <!-- %1$d = HTTP status code, e.g. 404. -->
     <string name="linux_download_failed_http">Сбой загрузки: HTTP %1$d</string>
     <!-- %1$s = a file path inside the downloaded archive. -->
@@ -1529,8 +1529,8 @@
     <string name="linux_symlink_failed">Не удалось создать символьную ссылку %1$s: %2$s</string>
     <string name="linux_truncated_archive">Архив неполный</string>
 
-    <!-- Terminal screen (a shell in Buddy's Linux, in tabs). -->
-    <!-- Name of Buddy's built-in terminal: title of the Terminal screen and its menu, and of the Terminal card on the Sessions screen. -->
+    <!-- Terminal screen (a shell in Vexa's Linux, in tabs). -->
+    <!-- Name of Vexa's built-in terminal: title of the Terminal screen and its menu, and of the Terminal card on the Sessions screen. -->
     <string name="terminal_title">Терминал</string>
     <!-- Read by TalkBack: back button. -->
     <string name="terminal_back">Назад</string>
@@ -1538,7 +1538,7 @@
     <string name="terminal_hide_keyboard">Скрыть клавиатуру</string>
     <!-- Read by TalkBack: button that opens the terminal menu. -->
     <string name="terminal_menu">Меню</string>
-    <!-- Status line under the title, lowercase. "buddy linux" is the name of Buddy's Linux: keep it. Only shown for 2 or more. -->
+    <!-- Status line under the title, lowercase. "buddy linux" is the name of Vexa's Linux: keep it. Only shown for 2 or more. -->
     <plurals name="terminal_sessions_count">
         <item quantity="one">%1$d сеанс · buddy linux</item>
         <item quantity="few">%1$d сеанса · buddy linux</item>
@@ -1591,10 +1591,10 @@
     <string name="monitor_checking">Проверка…</string>
     <string name="monitor_recent">Недавние</string>
     <string name="monitor_loading">Загрузка…</string>
-    <string name="monitor_service_off">Сервис специальных возможностей Buddy выключен, поэтому проверить сеансы нельзя. Включите его в настройках.</string>
+    <string name="monitor_service_off">Сервис специальных возможностей Vexa выключен, поэтому проверить сеансы нельзя. Включите его в настройках.</string>
     <string name="monitor_nothing_running">Ничего не запущено.</string>
-    <!-- Title of a running session whose Buddy chat was deleted. -->
-    <string name="monitor_deleted_chat">Удалённый чат Buddy</string>
+    <!-- Title of a running session whose Vexa chat was deleted. -->
+    <string name="monitor_deleted_chat">Удалённый чат Vexa</string>
     <string name="monitor_background_session">Фоновый сеанс</string>
     <string name="monitor_terminal_session">Сеанс в терминале</string>
     <!-- Small lowercase tag on a running session: where it runs. Keep very short. -->
@@ -1610,8 +1610,8 @@
     <string name="monitor_stop">Остановить</string>
     <!-- Sheet title. %1$s = agent name (Claude Code, Codex or OpenCode). -->
     <string name="monitor_stop_title">Остановить этот сеанс %1$s?</string>
-    <string name="monitor_stop_background_body">Он работает в фоне — например, это чат, который вы продолжаете в приложении Claude. Возможно, именно он сейчас управляет Buddy. Остановка прервёт текущую работу в этом разговоре.</string>
-    <string name="monitor_stop_terminal_body">Возможно, вы прямо сейчас пользуетесь этим сеансом в терминале. Не исключено, что именно он управляет Buddy. Остановка прервёт текущую работу в этом разговоре.</string>
+    <string name="monitor_stop_background_body">Он работает в фоне — например, это чат, который вы продолжаете в приложении Claude. Возможно, именно он сейчас управляет Vexa. Остановка прервёт текущую работу в этом разговоре.</string>
+    <string name="monitor_stop_terminal_body">Возможно, вы прямо сейчас пользуетесь этим сеансом в терминале. Не исключено, что именно он управляет Vexa. Остановка прервёт текущую работу в этом разговоре.</string>
     <string name="monitor_stopping">Остановка…</string>
     <string name="monitor_service_title">Фоновый сервис Claude Code</string>
     <!-- Monospace details line. %1$d = process id, %2$s = how long it has been running (e.g. 1:02:03). -->
@@ -1635,7 +1635,7 @@
     <!-- Approval mode name (see perms_mode_trust), keep it short. Smart = the button rules, then a reviewer AI checks every other tap. -->
     <string name="perms_mode_smart">Умный</string>
     <!-- Explains the three modes, one per line. Trust, Hard and Smart are the mode names above; Send, Pay, Delete are example button labels. -->
-    <string name="perms_modes_intro">«Доверие»: агент действует здесь сам, без запросов на подтверждение.\n«Строгий»: решают ваши правила для кнопок. «Отправить», «Оплатить», «Удалить»… требуют вашего подтверждения на карточке.\n«Умный»: сначала правила, затем отдельный ИИ-проверяющий сверяет все остальные нажатия с вашим запросом.\nАгент никогда не может нажимать на пузырёк, карточки и настройки самого Buddy.</string>
+    <string name="perms_modes_intro">«Доверие»: агент действует здесь сам, без запросов на подтверждение.\n«Строгий»: решают ваши правила для кнопок. «Отправить», «Оплатить», «Удалить»… требуют вашего подтверждения на карточке.\n«Умный»: сначала правила, затем отдельный ИИ-проверяющий сверяет все остальные нажатия с вашим запросом.\nАгент никогда не может нажимать на пузырёк, карточки и настройки самого Vexa.</string>
     <!-- Section title: which AI reviews the taps in apps set to Smart. -->
     <string name="perms_smart_reviewer">Проверяющий для режима «Умный»</string>
     <!-- Reviewer choice in a segmented control, next to “Claude Code” and “Codex”: the same agent as the chat. Keep it short. -->
@@ -1658,16 +1658,16 @@
     <string name="perms_apps">Приложения</string>
     <!-- Row that sets the mode of every app at once. -->
     <string name="perms_all_apps">Все приложения</string>
-    <!-- Link under “All apps”: puts every app back on the mode Buddy suggests for it. -->
+    <!-- Link under “All apps”: puts every app back on the mode Vexa suggests for it. -->
     <string name="perms_reset_suggested">Сбросить до рекомендуемых</string>
 
     <!-- Button rules screen: buttons that always or never need the user's OK. Hard and Smart are approval mode names (perms_mode_*). -->
     <string name="perms_rules_intro">Для приложений в режиме «Строгий» или «Умный». Правило, выбранное из подсказок, действует для этого приложения, а введённый текст — для всех приложений. Нажмите на правило, чтобы удалить его.</string>
-    <!-- Switch title: Buddy's own list of risky button words. -->
+    <!-- Switch title: Vexa's own list of risky button words. -->
     <string name="perms_builtin_title">Встроенные рискованные слова</string>
     <!-- Switch description. The words are examples from the built-in list, which only covers the languages named here:
          if your language isn't one of them, keep the example words in English. -->
-    <string name="perms_builtin_sub">Кнопки «Отправить», «Опубликовать», «Оплатить», «Купить», «Заказать», «Удалить», «Позвонить», «Выйти»… всегда требуют подтверждения, на любом языке Buddy.</string>
+    <string name="perms_builtin_sub">Кнопки «Отправить», «Опубликовать», «Оплатить», «Купить», «Заказать», «Удалить», «Позвонить», «Выйти»… всегда требуют подтверждения, на любом языке Vexa.</string>
     <!-- List title: buttons that always need the user's OK. -->
     <string name="perms_always_ask">Всегда спрашивать</string>
     <!-- List title, and an option in a small segmented control (keep it short): buttons the agent may tap without asking. -->
@@ -1688,13 +1688,13 @@
     <string name="guard_rule_all_apps">%1$s · все приложения</string>
     <!-- Why an app has its mode, in small text under the app's name. Here: the user picked it. -->
     <string name="guard_why_choice">Ваш выбор</string>
-    <!-- Buddy suggests Hard for this app because of the kind of app it is. -->
+    <!-- Vexa suggests Hard for this app because of the kind of app it is. -->
     <string name="guard_why_category">Рекомендуется: сообщения, соцсети, звонки или деньги</string>
-    <!-- Buddy suggests Hard because the app's name contains a word like bank or pay. %1$s = that word, as found (usually English). -->
+    <!-- Vexa suggests Hard because the app's name contains a word like bank or pay. %1$s = that word, as found (usually English). -->
     <string name="guard_why_name">Рекомендуется: в названии есть «%1$s»</string>
-    <!-- Buddy suggests Hard because Android lists the app as a social app. -->
+    <!-- Vexa suggests Hard because Android lists the app as a social app. -->
     <string name="guard_why_social">Рекомендуется: соцсеть</string>
-    <!-- The mode is Buddy's suggestion. -->
+    <!-- The mode is Vexa's suggestion. -->
     <string name="guard_why_suggested">Рекомендуется</string>
     <!-- The mode comes from the first setup, where the user chose that the agent asks first. -->
     <string name="guard_why_setup">Выбор при настройке: сначала спрашивать</string>
@@ -1712,12 +1712,12 @@
     <string name="tools_card_enter">Нажать Enter, чтобы отправить</string>
     <!-- Same, %1$s = the app's name. -->
     <string name="tools_card_enter_in">Нажать Enter, чтобы отправить в %1$s</string>
-    <!-- %1$s = the action (e.g. Tap “Send” in WhatsApp); on the next line, %2$s = what it would send, or why Buddy asks. -->
+    <!-- %1$s = the action (e.g. Tap “Send” in WhatsApp); on the next line, %2$s = what it would send, or why Vexa asks. -->
     <string name="tools_card_detail">%1$s:\n%2$s</string>
     <!-- Quotation marks around text on the card (a draft message, a reason). Use your language's quotation marks. -->
     <string name="tools_card_quote">«%1$s»</string>
     <!-- In an app set to Smart, when neither Claude Code nor Codex is signed in to review the tap. -->
-    <string name="tools_card_no_reviewer">Для проверки нужен вход в Claude Code или Codex, поэтому Buddy спрашивает вас.</string>
+    <string name="tools_card_no_reviewer">Для проверки нужен вход в Claude Code или Codex, поэтому Vexa спрашивает вас.</string>
     <!-- The smart reviewer's answer. %1$s = Claude or Codex; %2$s = its short reason, in the reviewer's own words. -->
     <string name="tools_card_reviewer_block">%1$s не рекомендует: %2$s</string>
     <!-- The smart reviewer's answer. %1$s = Claude or Codex; %2$s = its short reason, in the reviewer's own words. -->
@@ -1732,8 +1732,8 @@
     <string name="tools_status_tap_update">Нажмите «Обновить» и подтвердите</string>
     <!-- An app the agent opened the installer for is now installed (adjective). -->
     <string name="tools_status_installed">Установлено</string>
-    <!-- Downloading Buddy's update. %1$s = version number, e.g. 2.1.13 -->
-    <string name="tools_status_downloading">Загрузка Buddy %1$s…</string>
+    <!-- Downloading Vexa's update. %1$s = version number, e.g. 2.1.13 -->
+    <string name="tools_status_downloading">Загрузка Vexa %1$s…</string>
 
     <!-- Smart reviewer: its reason when it fails, shown on the approval card after “Claude says ask you:”, so it starts lowercase.
          %1$s = the technical reason (reviewer_no_answer, reviewer_timed_out, or an error in English). -->
@@ -1743,7 +1743,7 @@
     <!-- In the parentheses of reviewer_failed: the reviewer took too long. -->
     <string name="reviewer_timed_out">время ожидания истекло</string>
 
-    <!-- Error when a chat can't start because Buddy's built-in Linux isn't set up yet. -->
+    <!-- Error when a chat can't start because Vexa's built-in Linux isn't set up yet. -->
     <string name="helper_linux_missing">Встроенный Linux ещё не установлен. Откройте настройки, чтобы установить его.</string>
 
     <!-- Voice input (dictation). “Claude voice” and “ChatGPT voice” are the names of two voice input options: Claude Code's
@@ -1813,11 +1813,11 @@
     <string name="tools_card_clipboard">Разрешить агенту прочитать то, что вы скопировали последним?</string>
     <string name="tools_card_location">Передать агенту местоположение этого телефона?</string>
     <string name="tools_photo_why">Сделайте фото: %1$s</string>
-    <string name="rules_service_label">Правила Buddy для уведомлений</string>
+    <string name="rules_service_label">Правила Vexa для уведомлений</string>
     <string name="rules_title">Правила для уведомлений</string>
-    <string name="rules_intro">Когда приходит выбранное вами уведомление, Buddy передаёт агенту ваше указание, как будто вы сами написали ему сообщение. Уведомления, которые не подходят ни под одно правило, игнорируются.</string>
+    <string name="rules_intro">Когда приходит выбранное вами уведомление, Vexa передаёт агенту ваше указание, как будто вы сами написали ему сообщение. Уведомления, которые не подходят ни под одно правило, игнорируются.</string>
     <string name="rules_access_off_title">Доступ к уведомлениям выключен</string>
-    <string name="rules_access_off_text">Он нужен Buddy, чтобы видеть уведомления, которые отслеживают ваши правила.</string>
+    <string name="rules_access_off_text">Он нужен Vexa, чтобы видеть уведомления, которые отслеживают ваши правила.</string>
     <string name="rules_access_turn_on">Включить</string>
     <string name="rules_run">Выполнять правила</string>
     <string name="rules_run_info">Выключите, чтобы приостановить все правила.</string>
@@ -1863,12 +1863,12 @@
     <string name="waiting_open_chat">Открыть чат</string>
     <string name="waiting_state_wrote_again">С тех пор пришло новое сообщение от %1$s: этот ответ мог устареть.</string>
     <string name="waiting_state_answered">Вы уже ответили в %1$s.</string>
-    <string name="waiting_state_gone">Уведомления больше нет: Buddy скопирует ответ и откроет %1$s, чтобы вы его вставили.</string>
+    <string name="waiting_state_gone">Уведомления больше нет: Vexa скопирует ответ и откроет %1$s, чтобы вы его вставили.</string>
     <string name="waiting_sent">Отправлено: %1$s</string>
     <string name="waiting_copied">Скопировано. Вставьте в %1$s.</string>
     <string name="waiting_note_sent">✓ Отправлено из «Ждёт вас»: %1$s</string>
     <string name="rules_log_error">Не запущено: %1$s</string>
-    <string name="rules_log_no_service">сервис специальных возможностей Buddy выключен</string>
+    <string name="rules_log_no_service">сервис специальных возможностей Vexa выключен</string>
     <string name="rules_log_not_signed_in">не выполнен вход в %1$s</string>
     <string name="rules_new">Новое правило</string>
     <string name="rules_edit">Изменить правило</string>
@@ -1879,7 +1879,7 @@
     <string name="rules_from_hint">Любой отправитель или имена через запятую</string>
     <string name="rules_words">Содержит (необязательно)</string>
     <string name="rules_words_hint">Что угодно или слова через запятую</string>
-    <string name="rules_instruction">Что должен сделать Buddy?</string>
+    <string name="rules_instruction">Что должен сделать Vexa?</string>
     <string name="rules_instruction_hint">Например: Ответь в моём стиле. Мы работаем с 8 до 18, по воскресеньям выходной.</string>
     <string name="rules_example_reply">Ответить за меня</string>
     <string name="rules_example_reply_text">Ответь в моём стиле, коротко и дружелюбно.</string>
@@ -1902,11 +1902,11 @@
     <string name="rules_delete">Удалить</string>
     <string name="rules_delete_title">Удалить это правило?</string>
     <string name="rules_need_app">Сначала выберите приложение.</string>
-    <string name="rules_need_instruction">Напишите, что должен сделать Buddy.</string>
+    <string name="rules_need_instruction">Напишите, что должен сделать Vexa.</string>
     <string name="rules_access_title">Разрешить доступ к уведомлениям?</string>
-    <string name="rules_access_what">Buddy сверяет каждое уведомление с вашими правилами. Уведомления, которые не подходят ни под одно правило, сразу игнорируются: они нигде не сохраняются и никуда не отправляются.</string>
+    <string name="rules_access_what">Vexa сверяет каждое уведомление с вашими правилами. Уведомления, которые не подходят ни под одно правило, сразу игнорируются: они нигде не сохраняются и никуда не отправляются.</string>
     <string name="rules_access_data">Если уведомление подходит, название приложения, отправитель и текст передаются агенту правила (Claude Code, Codex или OpenCode) вместе с вашим указанием.</string>
-    <string name="rules_access_reply">Buddy может отвечать через кнопку «Ответить» в уведомлении. Сначала он спрашивает вас, если только вы не зададите для правила таймер.</string>
+    <string name="rules_access_reply">Vexa может отвечать через кнопку «Ответить» в уведомлении. Сначала он спрашивает вас, если только вы не зададите для правила таймер.</string>
     <string name="rules_chat_shown">🔔 %1$s · %2$s: %3$s\n⚡ %4$s</string>
     <string name="rules_status_checking">Проверка на соответствие вашему правилу…</string>
     <string name="rules_channel_results">Правила для уведомлений: результаты</string>
@@ -1918,7 +1918,7 @@
     <!-- Background browser -->
     <string name="browser_section">Фоновый браузер</string>
     <string name="browser_switch">Фоновый браузер</string>
-    <string name="browser_switch_info">Браузер внутри Buddy, через который агенты работают с веб-страницами, не занимая ваш телефон. Его можно смотреть и использовать прямо в чате. При первом запуске Buddy скачивает Chromium (около 300 МБ).</string>
+    <string name="browser_switch_info">Браузер внутри Vexa, через который агенты работают с веб-страницами, не занимая ваш телефон. Его можно смотреть и использовать прямо в чате. При первом запуске Vexa скачивает Chromium (около 300 МБ).</string>
     <string name="browser_state_installing">установка Chromium…</string>
     <string name="browser_state_starting">запуск…</string>
     <string name="browser_state_running">работает</string>
@@ -1971,8 +1971,8 @@
     <string name="hub_tool_cancel_scheduled">Отменяет запланированное сообщение</string>
     <string name="later_title">Сообщение агента на %1$s</string>
     <string name="later_cancel">Отменить сообщение</string>
-    <string name="share_label">Спросить Buddy</string>
-    <string name="share_title">Поделиться с Buddy</string>
+    <string name="share_label">Спросить Vexa</string>
+    <string name="share_title">Поделиться с Vexa</string>
     <string name="share_new_chat">Новый чат с %1$s</string>
     <string name="usage_five">5 часов %1$d%% · сброс %2$s</string>
     <string name="usage_week">неделя %1$d%% · сброс %2$s</string>
@@ -1991,24 +1991,24 @@
     <string name="usage_resets_line">Сброс %1$s (%2$s)</string>
     <string name="usage_auto_heading">Другие агенты Авто</string>
     <string name="usage_not_said">Не сообщает, сколько осталось</string>
-    <string name="check_title">Проверить Buddy</string>
-    <string name="check_info">Сейчас проверит каждую часть Buddy и подскажет, как исправить проблемы</string>
+    <string name="check_title">Проверить Vexa</string>
+    <string name="check_info">Сейчас проверит каждую часть Vexa и подскажет, как исправить проблемы</string>
     <string name="check_running">Проверка…</string>
     <string name="check_all_ok">Всё работает</string>
     <string name="check_a11y">Служба специальных возможностей</string>
-    <string name="check_a11y_bad">Не запущена, поэтому Buddy не видит экран и не может им пользоваться. Включите Buddy в настройках специальных возможностей.</string>
+    <string name="check_a11y_bad">Не запущена, поэтому Vexa не видит экран и не может им пользоваться. Включите Vexa в настройках специальных возможностей.</string>
     <string name="check_notifications">Доступ к уведомлениям</string>
     <string name="check_notifications_bad">Он нужен вашим правилам уведомлений, а сейчас выключен.</string>
     <string name="check_battery">Оптимизация батареи</string>
-    <string name="check_battery_bad">Включена для Buddy: Android может остановить его в фоне, и задачи по расписанию могут не запуститься.</string>
-    <string name="check_linux">Linux в Buddy</string>
+    <string name="check_battery_bad">Включена для Vexa: Android может остановить его в фоне, и задачи по расписанию могут не запуститься.</string>
+    <string name="check_linux">Linux в Vexa</string>
     <string name="check_linux_ok">Запускается за %1$.1f с</string>
     <string name="check_linux_bad">Не запускается: %1$s</string>
     <string name="check_linux_missing">Ещё не установлен. Настройте его в настройках.</string>
-    <string name="check_helper">Помощник Buddy</string>
-    <string name="check_helper_bad">В Linux более старая копия, чем в этой версии Buddy.</string>
+    <string name="check_helper">Помощник Vexa</string>
+    <string name="check_helper_bad">В Linux более старая копия, чем в этой версии Vexa.</string>
     <string name="check_server">Сервер инструментов телефона</string>
-    <string name="check_server_bad">Не отвечает на 127.0.0.1:%1$d. Выключите и снова включите Buddy в настройках специальных возможностей.</string>
+    <string name="check_server_bad">Не отвечает на 127.0.0.1:%1$d. Выключите и снова включите Vexa в настройках специальных возможностей.</string>
     <string name="check_agent_version">Версия %1$s</string>
     <string name="check_network">Интернет</string>
     <string name="check_network_bad">Не удаётся найти %1$s. Проверьте Wi-Fi или мобильные данные, а также VPN или частный DNS, который может это блокировать.</string>
@@ -2030,39 +2030,39 @@
         <item quantity="other">%1$d проверки не прошли</item>
     </plurals>
     <string name="tools_step_loop">Остановлено: одно и то же действие %1$d раз подряд похоже на зацикливание.</string>
-    <string name="chat_step_refused">%1$s (Buddy отказал, не выполнено)</string>
+    <string name="chat_step_refused">%1$s (Vexa отказал, не выполнено)</string>
     <!-- Background mode -->
     <string name="background_title">Фоновый режим</string>
     <string name="background_row">Агенты работают на отдельном экране, пока вы пользуетесь телефоном</string>
     <string name="background_intro">В фоновом режиме агент работает на отдельном экране, которого вы не видите. Ваш экран, клавиатура и кнопка «Назад» остаются у вас, а работа продолжается и на заблокированном телефоне.</string>
-    <string name="background_how">Android позволяет создать такой экран только через функцию «Отладка по Wi-Fi», поэтому Buddy один раз подключается к ней прямо на этом телефоне. Компьютер не нужен.</string>
-    <string name="background_step1">1. Нажмите «Настроить». Buddy откроет раздел «Для разработчиков» и сам найдёт пункт «Отладка по Wi-Fi».</string>
-    <string name="background_step2">2. Buddy включит отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi) и откроет «Подключить устройство с помощью кода подключения».</string>
-    <string name="background_step3">3. Он считает код, подключится и вернёт вас сюда. Если он где-то остановится, сделайте этот шаг сами — Buddy продолжит.</string>
+    <string name="background_how">Android позволяет создать такой экран только через функцию «Отладка по Wi-Fi», поэтому Vexa один раз подключается к ней прямо на этом телефоне. Компьютер не нужен.</string>
+    <string name="background_step1">1. Нажмите «Настроить». Vexa откроет раздел «Для разработчиков» и сам найдёт пункт «Отладка по Wi-Fi».</string>
+    <string name="background_step2">2. Vexa включит отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi) и откроет «Подключить устройство с помощью кода подключения».</string>
+    <string name="background_step3">3. Он считает код, подключится и вернёт вас сюда. Если он где-то остановится, сделайте этот шаг сами — Vexa продолжит.</string>
     <string name="background_setup">Настроить</string>
     <string name="background_open_options">Открыть «Для разработчиков»</string>
     <string name="background_installing">Загружаем adb для встроенного Linux…</string>
     <string name="background_waiting">Ждём «Подключить устройство с помощью кода подключения» в разделе «Отладка по Wi-Fi»…</string>
     <string name="background_pairing">Подключаемся…</string>
     <string name="background_starting">Запускаем вспомогательную программу…</string>
-    <string name="background_using_screen">Buddy ненадолго использует экран…</string>
+    <string name="background_using_screen">Vexa ненадолго использует экран…</string>
     <string name="background_ready">Готово</string>
     <string name="background_ready_info">Включается для каждого чата отдельно: Настройки чата → Работать в фоне.</string>
     <string name="background_paired">Подключено</string>
-    <string name="background_asleep">Вспомогательная программа не запущена. Она запустится с первой фоновой задачей или прямо сейчас. После перезагрузки телефона нажмите «Запустить сейчас»: Buddy сам включит для этого отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi).</string>
+    <string name="background_asleep">Вспомогательная программа не запущена. Она запустится с первой фоновой задачей или прямо сейчас. После перезагрузки телефона нажмите «Запустить сейчас»: Vexa сам включит для этого отладку по Wi-Fi (телефон должен быть подключён к Wi-Fi).</string>
     <string name="background_start_now">Запустить сейчас</string>
     <string name="background_failed">Не получилось: %1$s</string>
     <string name="background_needs_linux">Фоновому режиму нужен встроенный Linux. Сначала установите агента.</string>
     <string name="background_needs_dev">Сначала включите раздел «Для разработчиков»: Настройки → Об устройстве → нажмите «Номер сборки» 7 раз.</string>
-    <string name="background_needs_service">Сначала включите сервис специальных возможностей Buddy.</string>
-    <string name="background_no_dialog">Buddy не успел увидеть окно подключения. Попробуйте ещё раз.</string>
+    <string name="background_needs_service">Сначала включите сервис специальных возможностей Vexa.</string>
+    <string name="background_no_dialog">Vexa не успел увидеть окно подключения. Попробуйте ещё раз.</string>
     <string name="background_remove">Удалить</string>
-    <string name="background_remove_text">Buddy забудет подключение и остановит вспомогательную программу. Чаты снова будут работать на настоящем экране.</string>
+    <string name="background_remove_text">Vexa забудет подключение и остановит вспомогательную программу. Чаты снова будут работать на настоящем экране.</string>
     <string name="background_default">Новые чаты работают в фоне</string>
     <string name="background_default_info">У каждого чата по-прежнему есть свой переключатель в настройках чата.</string>
     <string name="background_restart">Запускать снова после перезагрузки</string>
-    <string name="background_restart_info">После перезагрузки телефона Buddy сам включит отладку по Wi-Fi и запустит вспомогательную программу, как только телефон будет разблокирован. После перезагрузки нужен Wi-Fi, причём сеть, в которой отладка по Wi-Fi разрешена всегда. Если не получилось, нажмите «Запустить сейчас».</string>
-    <string name="background_restart_cant">Этот телефон не позволяет Buddy самому включать отладку по Wi-Fi, поэтому здесь это не сработает: после перезагрузки нажмите «Запустить сейчас».</string>
+    <string name="background_restart_info">После перезагрузки телефона Vexa сам включит отладку по Wi-Fi и запустит вспомогательную программу, как только телефон будет разблокирован. После перезагрузки нужен Wi-Fi, причём сеть, в которой отладка по Wi-Fi разрешена всегда. Если не получилось, нажмите «Запустить сейчас».</string>
+    <string name="background_restart_cant">Этот телефон не позволяет Vexa самому включать отладку по Wi-Fi, поэтому здесь это не сработает: после перезагрузки нажмите «Запустить сейчас».</string>
     <string name="chat_bg_connected">Подключено</string>
     <string name="chat_bg_disconnected">Не подключено</string>
     <string name="chat_bg_not_set_up">Не настроено</string>
@@ -2080,20 +2080,20 @@
     <string name="helper_stopped">Остановлен</string>
     <string name="helper_of">Субагент чата «%1$s»</string>
     <string name="helper_this_chat">Этот чат</string>
-    <string name="background_security">«Отладка по Wi-Fi» позволяет подключённым устройствам управлять этим телефоном. Buddy подключает только себя, на этом же телефоне, а его вспомогательная программа принимает соединения только здесь.</string>
+    <string name="background_security">«Отладка по Wi-Fi» позволяет подключённым устройствам управлять этим телефоном. Vexa подключает только себя, на этом же телефоне, а его вспомогательная программа принимает соединения только здесь.</string>
     <string name="background_brought">Перенесено на ваш экран: этот шаг нужно сделать вам. Фоновый режим для этого чата теперь выключен.</string>
     <string name="chat_background">Работать в фоне</string>
     <string name="chat_background_info">Агент работает на отдельном экране, а вы продолжаете пользоваться телефоном. Шаг, где нужны вы, например вход в аккаунт, появится на вашем экране.</string>
     <string name="background_preview">Фоновый экран</string>
     <string name="background_show">Показать на моём экране</string>
-    <string name="background_usb_note">Buddy также включает отладку по USB. С ней вспомогательная программа продолжает работать, когда Wi-Fi пропадает и Android выключает отладку по Wi-Fi. Не выключайте её.</string>
+    <string name="background_usb_note">Vexa также включает отладку по USB. С ней вспомогательная программа продолжает работать, когда Wi-Fi пропадает и Android выключает отладку по Wi-Fi. Не выключайте её.</string>
     <string name="background_shell">Команды на телефоне</string>
     <string name="background_shell_switch">Агенты могут выполнять команды на телефоне</string>
     <string name="background_shell_info">В чатах с инструментами Linux агент может выполнять команды прямо на телефоне, как это делает «adb shell»: устанавливать и запускать приложения, менять настройки, читать журналы и файлы. Сообщение или веб-страница, которые он читает, могут попытаться обманом заставить его выполнить команду.</string>
     <string name="background_shell_ask">Спрашивать перед каждой командой</string>
     <string name="background_shell_ask_info">Сначала команду показывает карточка подтверждения. Без неё между обманутым агентом и вашим телефоном ничего не стоит: команда может нажать даже на карточку подтверждения.</string>
     <string name="background_install">Устанавливать приложения без окна Android</string>
-    <string name="background_install_info">Приложение из Linux Buddy устанавливает помощник, когда вы отвечаете «да» на карточке самого Buddy. Установщик Android не открывается, так что эта карточка — единственный вопрос. Обновления самого Buddy устанавливаются так же после нажатия «Обновить». Помощник должен быть запущен.</string>
+    <string name="background_install_info">Приложение из Linux Vexa устанавливает помощник, когда вы отвечаете «да» на карточке самого Vexa. Установщик Android не открывается, так что эта карточка — единственный вопрос. Обновления самого Vexa устанавливаются так же после нажатия «Обновить». Помощник должен быть запущен.</string>
     <string name="tools_card_install">Установить на этот телефон, без окна самого Android?\n\n%1$s</string>
     <string name="chat_shell_ask_info">Только для этого чата: карточка подтверждения сначала показывает каждую команду телефона. Если выключить, между обманутым агентом в этом чате и вашим телефоном ничего не останется. Остальные чаты следуют Настройки → Фоновый режим.</string>
     <string name="tools_card_shell">Выполнить на телефоне:\n%1$s</string>
@@ -2105,7 +2105,7 @@
     <string name="chat_earlier_gone">Более ранние сообщения больше не хранятся: чат хранит последние %1$d.</string>
     <string name="rules_recheck">Проверить ещё раз</string>
     <string name="setup_help">Справка</string>
-    <string name="setup_help_info">Руководство по Buddy на GitHub. Можно также спросить любого агента, как работает Buddy.</string>
+    <string name="setup_help_info">Руководство по Vexa на GitHub. Можно также спросить любого агента, как работает Vexa.</string>
     <string name="signin_api_key">Использовать ключ API</string>
     <string name="signin_api_base_bad">Введите адрес, начинающийся с https:// (или http:// на этом телефоне либо в вашей сети)</string>
     <string name="account_plan_api_key_at">Работает через %1$s</string>
@@ -2132,12 +2132,12 @@
     <string name="skills_need_all">Добавьте описание и инструкции.</string>
     <string name="skills_added">Навык /%1$s добавлен.</string>
     <string name="skills_need_name">Дайте ему имя.</string>
-    <string name="skills_buddys">Этот навык входит в Buddy и обновляется вместе с ним.</string>
+    <string name="skills_buddys">Этот навык входит в Vexa и обновляется вместе с ним.</string>
     <string name="skills_exists">Навык с именем %1$s уже есть.</string>
     <string name="skills_bad_file">Это не навык: нужен SKILL.md с именем.</string>
     <string name="skills_slash_none">Нет навыка с таким именем. Нажмите, чтобы добавить навыки.</string>
     <string name="github_row_none">Разрешите агентам делать push в ваши репозитории</string>
-    <string name="github_intro">Войдите в GitHub для инструментов Linux: Buddy установит git и GitHub CLI во встроенный Linux, подключит их к вашему аккаунту и укажет в git ваше имя и приватный адрес noreply.</string>
+    <string name="github_intro">Войдите в GitHub для инструментов Linux: Vexa установит git и GitHub CLI во встроенный Linux, подключит их к вашему аккаунту и укажет в git ваше имя и приватный адрес noreply.</string>
     <string name="github_risk">Тогда агенты в чатах с инструментами Linux смогут клонировать, делать commit и push от вашего аккаунта, а также открывать issues и pull requests. Им велено спрашивать вас перед любым push или публикацией.</string>
     <string name="github_sign_in">Войти через GitHub</string>
     <string name="github_installing">Установка git и GitHub CLI…</string>
@@ -2157,16 +2157,16 @@
     <string name="backup_now">Создать копию</string>
     <string name="backup_restore">Восстановить из копии</string>
     <string name="backup_restore_title">Восстановить эту копию?</string>
-    <string name="backup_restore_text">Ваши чаты и настройки на этом телефоне будут заменены данными из копии. После этого Buddy перезапустится.</string>
+    <string name="backup_restore_text">Ваши чаты и настройки на этом телефоне будут заменены данными из копии. После этого Vexa перезапустится.</string>
     <string name="backup_making">Создание копии… (проекты могут занять время)</string>
     <string name="backup_restoring">Восстановление…</string>
     <string name="backup_made">Сохранено в Downloads/Buddy/%1$s.</string>
-    <string name="backup_restored">Восстановлено. Buddy перезапускается.</string>
-    <string name="backup_restored_no_linux">Чаты и настройки восстановлены. Для Linux-части (навыки, проекты, записи агентов) нужен встроенный Linux: настройте агента и восстановите ещё раз. Buddy перезапускается.</string>
+    <string name="backup_restored">Восстановлено. Vexa перезапускается.</string>
+    <string name="backup_restored_no_linux">Чаты и настройки восстановлены. Для Linux-части (навыки, проекты, записи агентов) нужен встроенный Linux: настройте агента и восстановите ещё раз. Vexa перезапускается.</string>
     <string name="backup_failed">Не получилось: %1$s</string>
-    <string name="backup_not_one">Этот файл не резервная копия Buddy.</string>
+    <string name="backup_not_one">Этот файл не резервная копия Vexa.</string>
     <string name="chat_incognito">Инкогнито</string>
-    <string name="chat_incognito_info">Этот чат удалится при перезапуске Buddy вместе с тем, что агент из него запомнил.</string>
+    <string name="chat_incognito_info">Этот чат удалится при перезапуске Vexa вместе с тем, что агент из него запомнил.</string>
     <string name="chat_lite">Облегчённый режим</string>
     <string name="chat_lite_info">Для небольших моделей: короткий старт с дюжиной инструментов телефона, агент загружает остальные по мере надобности. Включается сам для модели на этом телефоне. Пока он включён, инструментов Linux нет.</string>
     <string name="api_keys_remove_title">Удалить %1$s?</string>
@@ -2208,13 +2208,13 @@
     <string name="search_messages">Сообщений: %1$d</string>
     <string name="mcp_title">Серверы MCP</string>
     <string name="mcp_row_none">Инструменты с ваших серверов</string>
-    <string name="mcp_intro">Подключите свои серверы MCP, и каждый агент получит их инструменты вместе с инструментами телефона. К серверу обращаются по его адресу, через интернет или вашу собственную сеть. Ключи хранятся на этом телефоне в зашифрованном виде и никогда не попадают к агентам: Buddy добавляет их к каждому вызову.</string>
+    <string name="mcp_intro">Подключите свои серверы MCP, и каждый агент получит их инструменты вместе с инструментами телефона. К серверу обращаются по его адресу, через интернет или вашу собственную сеть. Ключи хранятся на этом телефоне в зашифрованном виде и никогда не попадают к агентам: Vexa добавляет их к каждому вызову.</string>
     <string name="mcp_none">Серверов пока нет.</string>
     <string name="mcp_add">Добавить сервер</string>
     <string name="mcp_import">Импортировать список</string>
     <string name="mcp_export">Скопировать список</string>
     <string name="mcp_exported">Скопировано, без ключей.</string>
-    <string name="mcp_note">Эти инструменты работают вне вашего телефона, поэтому карточки подтверждения Buddy на них не распространяются: добавляйте только серверы, которым доверяете. Когда выполняется правило уведомлений, они не используются.</string>
+    <string name="mcp_note">Эти инструменты работают вне вашего телефона, поэтому карточки подтверждения Vexa на них не распространяются: добавляйте только серверы, которым доверяете. Когда выполняется правило уведомлений, они не используются.</string>
     <string name="mcp_name_hint">Имя (буквы и цифры)</string>
     <string name="mcp_url_hint">Адрес (https://…/mcp)</string>
     <string name="mcp_key_hint">Ключ или токен (необязательно)</string>
@@ -2231,7 +2231,7 @@
     <string name="mcp_import_info">Вставьте список в том виде, в каком его хранят другие приложения («mcpServers»). Серверы с адресом будут добавлены; те, что запускаются как команда на компьютере, будут пропущены.</string>
     <string name="mcp_imported">Добавлено: %1$d · пропущено: %2$d</string>
     <string name="api_keys_add">Добавить сервис</string>
-    <string name="signin_api_keys">Сервисы, сохранённые в Buddy</string>
+    <string name="signin_api_keys">Сервисы, сохранённые в Vexa</string>
     <string name="models_context">контекст %1$s</string>
     <string name="models_chip_context">%1$d%% контекста</string>
     <string name="chat_context">Контекст</string>
@@ -2242,11 +2242,11 @@
     <string name="hub_compacted">Разговор сжат: %1$s → %2$s токенов</string>
     <string name="signin_api_models_none">Сервис не вернул ни одной модели.</string>
     <string name="setup_step_signin_api_key">Или используйте API-ключ или свой сервер моделей: Настройки → Агенты и модели → Добавить подключение.</string>
-    <string name="setup_step_signin_others">%1$s — ваш мозг по умолчанию, но готовы эти: %2$s. Сделайте один из них основным, и Buddy заработает сразу.</string>
+    <string name="setup_step_signin_others">%1$s — ваш мозг по умолчанию, но готовы эти: %2$s. Сделайте один из них основным, и Vexa заработает сразу.</string>
     <string name="setup_switch_default">Сменить основной</string>
     <string name="setup_switch_default_title">Мозг по умолчанию</string>
-    <string name="signin_api_key_on">%1$s работает через сервисы, сохранённые в Buddy: выберите модель в меню моделей чата или модель по умолчанию в разделе Настройки → Агенты и модели.</string>
-    <string name="signin_api_key_on_plan">Чаты также могут использовать модели сервисов, сохранённых в Buddy (выберите в меню моделей чата). Голос и другие функции подписки используют вашу подписку.</string>
+    <string name="signin_api_key_on">%1$s работает через сервисы, сохранённые в Vexa: выберите модель в меню моделей чата или модель по умолчанию в разделе Настройки → Агенты и модели.</string>
+    <string name="signin_api_key_on_plan">Чаты также могут использовать модели сервисов, сохранённых в Vexa (выберите в меню моделей чата). Голос и другие функции подписки используют вашу подписку.</string>
     <string name="fdroid_download_note">Эти загрузки приходят от их авторов, а не из F-Droid, поэтому F-Droid их не проверял.</string>
     <string name="api_keys_local_info">Для своего сервера (Ollama, LM Studio, llama.cpp): оставьте API-ключ пустым. Если сервер на ПК, укажите его адрес в вашей сети Wi-Fi вместо localhost, например http://192.168.1.20:11434/v1.</string>
     <string name="main_section_pinned">Закреплённые</string>
@@ -2267,7 +2267,7 @@
     <string name="chat_rename_save">Сохранить</string>
     <string name="onphone_title">Модели на этом телефоне</string>
     <string name="onphone_row_none">Запуск модели на самом телефоне, без интернета</string>
-    <string name="onphone_intro">Скачайте модель, и Buddy запустит её на самом телефоне: ничего не уходит с телефона, и всё работает без интернета. Небольшие модели справляются с простыми просьбами (заряд, таймер, быстро заглянуть в приложение) и ошибаются в длинных задачах. Выберите её в меню моделей чата OpenCode, в разделе «На этом телефоне»; такие чаты используют облегчённый режим.</string>
+    <string name="onphone_intro">Скачайте модель, и Vexa запустит её на самом телефоне: ничего не уходит с телефона, и всё работает без интернета. Небольшие модели справляются с простыми просьбами (заряд, таймер, быстро заглянуть в приложение) и ошибаются в длинных задачах. Выберите её в меню моделей чата OpenCode, в разделе «На этом телефоне»; такие чаты используют облегчённый режим.</string>
     <string name="onphone_runs_on">Работает на</string>
     <string name="onphone_dev_auto">Авто</string>
     <string name="onphone_dev_npu">NPU</string>
@@ -2326,7 +2326,7 @@
     <string name="preload_now">Начать</string>
     <string name="preload_again">Ещё раз</string>
     <string name="preload_problem">Предзагрузка не завершилась: %1$s</string>
-    <string name="preload_auto">Buddy делает это и сам, пока телефон заряжается с выключенным экраном.</string>
+    <string name="preload_auto">Vexa делает это и сам, пока телефон заряжается с выключенным экраном.</string>
     <string name="ready_tokens">%1$s из %2$s токенов</string>
     <string name="ready_takeover">Чат можно начать в любой момент: модель сразу переключится на него.</string>
     <string name="ready_busy">Модель сейчас отвечает в одном из чатов.</string>
@@ -2374,10 +2374,10 @@
     <string name="onphone_delete_part">Удалить скачанное (%1$s)</string>
     <string name="onphone_delete_title">Удалить %s?</string>
     <string name="onphone_delete_text">Модель будет удалена с телефона. Её можно скачать снова в любой момент.</string>
-    <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Buddy проверяет каждую загрузку по контрольной сумме.</string>
+    <string name="onphone_source">Движок — официальная сборка llama.cpp для Android (%s) с GitHub; модели загружаются с Hugging Face. Vexa проверяет каждую загрузку по контрольной сумме.</string>
     <string name="onphone_service">На этом телефоне</string>
     <string name="onphone_note_gemma_e2b">От Google. Быстрая на NPU Snapdragon: для простых просьб в один шаг.</string>
-    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, обученная управлять телефоном с помощью инструментов Lite в Buddy: для задач в ваших приложениях.</string>
+    <string name="onphone_note_gemma_e2b_buddy">Gemma 4 E2B, обученная управлять телефоном с помощью инструментов Lite в Vexa: для задач в ваших приложениях.</string>
     <string name="onphone_note_gemma_e4b">От Google. Больше и примерно вдвое медленнее E2B. Нужно много свободной памяти.</string>
     <string name="onphone_note_qwen_2b">От Alibaba. Самая маленькая загрузка и самые быстрые ответы.</string>
     <string name="onphone_free_title">Освободить память</string>
@@ -2388,7 +2388,7 @@
     <string name="onphone_untested_title">Попробовать %1$s на этом телефоне?</string>
     <string name="onphone_untested_chip">Пока проверено только на телефонах со Snapdragon 8 Gen 3. На чипе этого телефона модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
     <string name="onphone_untested_memory">Пока проверено только на телефонах с 16 ГБ памяти. Если памяти меньше, модель может не запуститься или работать медленно. Если попробуете, расскажите нам на GitHub, как всё прошло.</string>
-    <string name="onphone_note_qwen4">От Alibaba. Намного больше и медленнее остальных, для долгих задач, например создания приложения. Работает на собственном движке Buddy.</string>
+    <string name="onphone_note_qwen4">От Alibaba. Намного больше и медленнее остальных, для долгих задач, например создания приложения. Работает на собственном движке Vexa.</string>
     <string name="onphone_note_qwen_4b">От Alibaba. Больше и примерно вдвое медленнее 2B.</string>
     <string name="hub_still_reading_phone">Всё ещё работает… Модели на этом телефоне нужно немного времени, особенно для первого ответа.</string>
     <string name="onphone_too_hot">Телефон сейчас слишком горячий для запуска модели. Дайте ему остыть несколько минут и попробуйте снова.</string>
@@ -2449,8 +2449,8 @@
     <string name="tool_install_apk_info">Открывает установщик Android для приложения, собранного агентом; «Установить» нажимаете вы</string>
     <string name="tool_wait_for_install">Ожидание установки</string>
     <string name="tool_wait_for_install_info">Ждёт, пока вы установите или обновите приложение</string>
-    <string name="tool_update_buddy">Обновить Buddy</string>
-    <string name="tool_update_buddy_info">Проверяет, есть ли новый Buddy, и открывает обновление</string>
+    <string name="tool_update_buddy">Обновить Vexa</string>
+    <string name="tool_update_buddy_info">Проверяет, есть ли новый Vexa, и открывает обновление</string>
     <string name="tool_device_status">Состояние телефона</string>
     <string name="tool_device_status_info">Батарея, сеть, дата и время, свободная память</string>
     <string name="tool_notifications">Чтение уведомлений</string>
@@ -2466,7 +2466,7 @@
     <string name="tool_media">Управление медиа</string>
     <string name="tool_media_info">Включает, ставит на паузу или переключает музыку и видео</string>
     <string name="tool_clipboard_read">Чтение буфера обмена</string>
-    <string name="tool_clipboard_read_info">Читает то, что вы скопировали последним; Buddy каждый раз спрашивает вас</string>
+    <string name="tool_clipboard_read_info">Читает то, что вы скопировали последним; Vexa каждый раз спрашивает вас</string>
     <string name="tool_clipboard_write">Копирование в буфер обмена</string>
     <string name="tool_clipboard_write_info">Помещает текст в буфер обмена, чтобы вы могли его вставить</string>
     <string name="tool_set_alarm">Поставить будильник</string>
@@ -2530,7 +2530,7 @@
     <string name="hub_tool_call_log">Читает журнал звонков</string>
     <string name="hub_tool_sms_list">Читает SMS</string>
     <string name="setup_face_too_big">Анимация больше 16 МБ, поэтому пузырёк показывает её как неподвижную картинку.</string>
-    <string name="background_older">Помощник из версии до обновления ещё работает, поэтому фоновые чаты могут работать. Чтобы запустить новый, Buddy один раз нужна отладка по Wi-Fi: нажмите «Запустить сейчас».</string>
+    <string name="background_older">Помощник из версии до обновления ещё работает, поэтому фоновые чаты могут работать. Чтобы запустить новый, Vexa один раз нужна отладка по Wi-Fi: нажмите «Запустить сейчас».</string>
 
     <!-- Routines: tasks saved as their steps, done again without the agent (RoutinesActivity, the routine tool). -->
     <string name="routines_title">Сценарии</string>
@@ -2560,13 +2560,13 @@
     <string name="routines_step_wait">Подождать</string>
     <string name="routines_blanks_info">Что ввести на этот раз?</string>
     <string name="routines_blanks_need">Заполните все поля.</string>
-    <string name="routines_need_access">Служба специальных возможностей Buddy выключена, поэтому он не может работать с экраном.</string>
+    <string name="routines_need_access">Служба специальных возможностей Vexa выключена, поэтому он не может работать с экраном.</string>
     <string name="routines_done_title">«%1$s» выполнен</string>
     <string name="routines_done_text">Все шаги прошли.</string>
     <string name="routines_stopped_title">«%1$s» остановился</string>
     <string name="routines_finish">Попросить агента закончить</string>
     <string name="shortcut_talk">Говорить</string>
-    <string name="shortcut_talk_long">Поговорить с Buddy</string>
+    <string name="shortcut_talk_long">Поговорить с Vexa</string>
     <string name="shortcut_bubble">Пузырёк</string>
     <string name="shortcut_bubble_long">Показать пузырёк</string>
     <string name="shortcut_routine_gone">Этот сценарий удалён.</string>
@@ -2596,7 +2596,7 @@
         <item quantity="other">%d сценария</item>
     </plurals>
 
-    <!-- Files for Linux tools (#76): any size, straight into the chat's folder in Buddy's Linux. -->
+    <!-- Files for Linux tools (#76): any size, straight into the chat's folder in Vexa's Linux. -->
     <string name="linux_file_sending">Отправка %1$s в инструменты Linux</string>
     <string name="linux_file_progress">%1$s из %2$s</string>
     <string name="linux_file_done">%1$s, %2$s → %3$s</string>
@@ -2607,7 +2607,7 @@
     <string name="linux_file_write_failed">%1$s не отправлен в инструменты Linux: %2$s. Скопированная часть удалена.</string>
     <string name="linux_file_gone">%1$s не отправлен в инструменты Linux: файл пропал во время чтения (приложение-источник закрыло его или он был перемещён). Скопированная часть удалена.</string>
     <string name="share_linux_title">Слишком большой для вложения</string>
-    <string name="share_linux_text">%1$s: больше 25 МБ, допустимых для вложения. Отправить его вместо этого прямо в папку этого чата в Linux Buddy? Агент получит путь — для инструментов вроде unzip.</string>
+    <string name="share_linux_text">%1$s: больше 25 МБ, допустимых для вложения. Отправить его вместо этого прямо в папку этого чата в Linux Vexa? Агент получит путь — для инструментов вроде unzip.</string>
     <string name="share_linux_send">Отправить в Linux</string>
     <string name="chat_linux_files_keep">Хранить файлы, отправленные в Linux, после чата</string>
     <string name="chat_linux_files_keep_info">При удалении чата они переносятся в ~/.buddy/work/incoming, а не удаляются вместе с ним</string>
@@ -2649,23 +2649,23 @@
     <string name="computers_title">Компьютеры, на которых могут работать агенты</string>
     <string name="computers_intro">Агенты выполняют команды на ваших компьютерах по SSH, как вы сами в терминале. Сначала команды показываются на карточке.</string>
     <string name="computers_mode_each">Спрашивает перед каждой командой</string>
-    <string name="computers_remove_text">Агенты больше не смогут до него добраться. Ключ Buddy останется в его authorized_keys, пока вы не удалите его там.</string>
+    <string name="computers_remove_text">Агенты больше не смогут до него добраться. Ключ Vexa останется в его authorized_keys, пока вы не удалите его там.</string>
     <string name="computers_add">Добавить компьютер</string>
-    <string name="computers_need_linux">Чтобы добавить компьютер, нужны инструменты Linux Buddy: сначала установите их в разделе «Настройки».</string>
+    <string name="computers_need_linux">Чтобы добавить компьютер, нужны инструменты Linux Vexa: сначала установите их в разделе «Настройки».</string>
     <string name="computers_name">Название</string>
     <string name="computers_name_default">Мой ПК</string>
     <string name="computers_host">Адрес (имя в Tailscale или IP)</string>
     <string name="computers_user">Пользователь на том компьютере</string>
     <string name="computers_port">Порт SSH</string>
     <string name="computers_key_info">Добавьте эту строку в файл ~/.ssh/authorized_keys на компьютере (в Windows: включите OpenSSH Server, затем тот же файл в папке пользователя или administrators_authorized_keys для учётной записи администратора):</string>
-    <string name="computers_key_making">Buddy создаёт ключ…</string>
-    <string name="computers_key_failed">Buddy не удалось создать ключ: %1$s</string>
+    <string name="computers_key_making">Vexa создаёт ключ…</string>
+    <string name="computers_key_failed">Vexa не удалось создать ключ: %1$s</string>
     <string name="computers_copy_key">Копировать ключ</string>
     <string name="computers_key_copied">Ключ скопирован</string>
     <string name="computers_check_add">Проверить и добавить</string>
     <string name="computers_fill_in">Укажите название, адрес и пользователя.</string>
-    <string name="computers_checking">Проверяем, пускает ли компьютер Buddy…</string>
-    <string name="computers_check_failed">Компьютер не пустил Buddy:\n%1$s</string>
+    <string name="computers_checking">Проверяем, пускает ли компьютер Vexa…</string>
+    <string name="computers_check_failed">Компьютер не пустил Vexa:\n%1$s</string>
     <string name="computers_added">Добавлен: %1$s</string>
     <string name="tools_card_computer">Выполнить на %1$s:\n%2$s</string>
     <string name="activity_computer">На %1$s</string>
@@ -2680,7 +2680,7 @@
     <string name="cmd_sheet_ended">Этот чат сейчас не работает.</string>
     <string name="cmd_sheet_processes">Запущено под %1$s</string>
     <string name="cmd_sheet_loading">Ищем…</string>
-    <string name="cmd_sheet_no_agent">%1$s сейчас не запущен в Linux Buddy.</string>
+    <string name="cmd_sheet_no_agent">%1$s сейчас не запущен в Linux Vexa.</string>
     <string name="cmd_sheet_none">Под %1$s сейчас ничего не запущено.</string>
     <string name="cmd_sheet_proc_line">pid %1$d · работает %2$s · CPU %3$s</string>
     <string name="cmd_sheet_proc_line_idle">pid %1$d · работает %2$s</string>
@@ -2691,10 +2691,10 @@
     <string name="cmd_sheet_stop_text">Он остановится вместе со всем, что запустил. %1$s продолжит работу и увидит, что команда не удалась.</string>
     <string name="cmd_sheet_done">Эта команда завершилась.</string>
     <string name="walk_button">Настроить недостающее (%1$d)</string>
-    <string name="walk_step">%1$s (%2$d из %3$d): разрешите, затем вернитесь в Buddy</string>
+    <string name="walk_step">%1$s (%2$d из %3$d): разрешите, затем вернитесь в Vexa</string>
     <string name="walk_all_set">Всё готово</string>
     <string name="walk_left_title">Ещё не хватает</string>
-    <string name="walk_left_text">Это всё ещё выключено: %1$s. Buddy работает и без этого, но умеет меньше.</string>
+    <string name="walk_left_text">Это всё ещё выключено: %1$s. Vexa работает и без этого, но умеет меньше.</string>
     <string name="walk_again">Пройти ещё раз</string>
     <string name="walk_notify">Уведомления</string>
     <string name="walk_exact">Будильники и напоминания</string>
@@ -2711,9 +2711,9 @@
     <string name="schedule_events_info">Сообщение также отправляется, когда происходит одно из этих событий, но не чаще раза в 10 минут.</string>
     <string name="schedule_wifi_any">Любая сеть</string>
     <string name="schedule_wifi_location">Разрешите доступ к местоположению, чтобы выбрать сеть: Android показывает названия сетей Wi-Fi только приложениям с доступом к местоположению.</string>
-    <string name="schedule_wifi_named_note">Если Buddy не может прочитать название сети (местоположение выключено), задача не запустится.</string>
+    <string name="schedule_wifi_named_note">Если Vexa не может прочитать название сети (местоположение выключено), задача не запустится.</string>
     <string name="schedule_bt_any">Любое устройство</string>
-    <string name="schedule_bt_allow">Разрешите доступ к устройствам поблизости: без него Android не сообщает Buddy о Bluetooth-устройствах.</string>
+    <string name="schedule_bt_allow">Разрешите доступ к устройствам поблизости: без него Android не сообщает Vexa о Bluetooth-устройствах.</string>
     <string name="schedule_bt_none">Нет сопряжённых устройств.</string>
     <string name="schedule_cap">Запусков от событий в день</string>
     <string name="schedule_cap_info">Не больше этого числа, чтобы нестабильный Wi-Fi не израсходовал лимит вашей подписки.</string>
@@ -2725,35 +2725,35 @@
     <string name="walk_bluetooth">Устройства поблизости</string>
     <string name="walk_location">Местоположение</string>
     <string name="background_mute">Отключать звук приложений на скрытых экранах</string>
-    <string name="background_mute_info">Приложение на переднем плане скрытого экрана не издаёт звуков (например, видео, которое запускается само), если только оно не открыто и на вашем экране. Buddy возвращает ему звук, когда оно уходит со скрытого экрана, и никогда не трогает приложения, звук которых вы выключили сами. Нужен запущенный помощник.</string>
+    <string name="background_mute_info">Приложение на переднем плане скрытого экрана не издаёт звуков (например, видео, которое запускается само), если только оно не открыто и на вашем экране. Vexa возвращает ему звук, когда оно уходит со скрытого экрана, и никогда не трогает приложения, звук которых вы выключили сами. Нужен запущенный помощник.</string>
 
     <!-- Keep Wireless debugging on (DebugLock). -->
     <string name="debug_lock">Не выключать отладку по Wi-Fi</string>
-    <string name="debug_lock_info">Если телефон её выключит, Buddy включит её снова (в сети Wi-Fi), чтобы помощник всегда мог запуститься.</string>
+    <string name="debug_lock_info">Если телефон её выключит, Vexa включит её снова (в сети Wi-Fi), чтобы помощник всегда мог запуститься.</string>
     <string name="debug_lock_channel">Отладка по Wi-Fi</string>
     <string name="debug_lock_off_title">Отладка по Wi-Fi выключена</string>
-    <string name="debug_lock_off_text">Телефон выключил её, и Buddy не смог включить её снова. Фоновый режим остановлен, пока она не включится: нажмите, чтобы запустить его.</string>
+    <string name="debug_lock_off_text">Телефон выключил её, и Vexa не смог включить её снова. Фоновый режим остановлен, пока она не включится: нажмите, чтобы запустить его.</string>
 
     <!-- Copilot and Pi as agents: setup, sign-in, account and model strings. -->
     <string name="onboarding_brain_copilot">Использует вашу подписку GitHub Copilot (Copilot Free тоже подойдёт).</string>
-    <string name="onboarding_agent_sign_in_copilot">Войдите в аккаунт GitHub: Buddy покажет код, вы введёте его на странице GitHub, и Buddy завершит вход сам.</string>
+    <string name="onboarding_agent_sign_in_copilot">Войдите в аккаунт GitHub: Vexa покажет код, вы введёте его на странице GitHub, и Vexa завершит вход сам.</string>
     <string name="onboarding_agent_download_copilot">Однократная загрузка около 190 МБ (встроенный Linux, Node.js и GitHub Copilot CLI).</string>
-    <string name="signin_install_sub_copilot">GitHub Copilot CLI будет работать внутри Buddy по вашей подписке GitHub Copilot (Copilot Free тоже подойдёт).</string>
+    <string name="signin_install_sub_copilot">GitHub Copilot CLI будет работать внутри Vexa по вашей подписке GitHub Copilot (Copilot Free тоже подойдёт).</string>
     <string name="signin_install_size_copilot">Однократная загрузка около 190 МБ: встроенный Linux, Node.js и GitHub Copilot CLI. После установки занимает около 300 МБ. По возможности используйте Wi-Fi.</string>
     <string name="signin_title_github">Вход в GitHub</string>
-    <string name="signin_sub_copilot">Используйте аккаунт GitHub, к которому подключён Copilot. Buddy покажет код: введите его на странице GitHub, и Buddy завершит вход сам.</string>
+    <string name="signin_sub_copilot">Используйте аккаунт GitHub, к которому подключён Copilot. Vexa покажет код: введите его на странице GitHub, и Vexa завершит вход сам.</string>
     <string name="signin_with_github">Войти через GitHub</string>
-    <string name="signin_remote_copilot">Откройте ссылку здесь или на любом устройстве, войдите в GitHub и введите код. «Открыть здесь» скопирует код за вас. Buddy завершит вход сам.</string>
+    <string name="signin_remote_copilot">Откройте ссылку здесь или на любом устройстве, войдите в GitHub и введите код. «Открыть здесь» скопирует код за вас. Vexa завершит вход сам.</string>
     <string name="signin_copilot_via_gh">Copilot использует вход в GitHub из раздела Настройки → Агенты и модели → GitHub. Чтобы выйти из Copilot, выйдите там из GitHub.</string>
     <string name="account_tagline_copilot">Использует подписку GitHub Copilot</string>
     <string name="models_default_copilot">Модель Copilot по умолчанию</string>
-    <string name="setup_step_install_copilot">Buddy загрузит свой компактный Linux и %1$s с GitHub (около 190 МБ вместе с Node.js).</string>
-    <string name="setup_step_signin_copilot">Нужен аккаунт GitHub. Buddy покажет код для ввода на странице GitHub, а затем завершит вход сам.</string>
+    <string name="setup_step_install_copilot">Vexa загрузит свой компактный Linux и %1$s с GitHub (около 190 МБ вместе с Node.js).</string>
+    <string name="setup_step_signin_copilot">Нужен аккаунт GitHub. Vexa покажет код для ввода на странице GitHub, а затем завершит вход сам.</string>
     <string name="onboarding_brain_pi">Использует вашу подписку Claude, ChatGPT или GitHub Copilot либо ключ API — их вы подключаете на экране самого Pi.</string>
     <string name="onboarding_pi_provider">сервис провайдера, которого вы к нему подключили</string>
     <string name="onboarding_agent_sign_in_pi">Подключите провайдера на экране самого Pi: введите там /login и выберите подписку или ключ API.</string>
     <string name="onboarding_agent_download_pi">Однократная загрузка около 220 МБ (встроенный Linux, Node.js и Pi).</string>
-    <string name="signin_install_sub_pi">Pi будет работать внутри Buddy через подключённого вами провайдера: подписку Claude, ChatGPT или GitHub Copilot либо ключ API.</string>
+    <string name="signin_install_sub_pi">Pi будет работать внутри Vexa через подключённого вами провайдера: подписку Claude, ChatGPT или GitHub Copilot либо ключ API.</string>
     <string name="signin_install_size_pi">Однократная загрузка около 220 МБ: встроенный Linux, Node.js и Pi. По возможности используйте Wi-Fi.</string>
     <string name="signin_pi_ready">Pi готов к работе</string>
     <string name="signin_pi_connected">Подключено: %1$s. Выбирайте модель для каждого чата кнопкой модели вверху чата.</string>
@@ -2762,7 +2762,7 @@
     <string name="signin_pi_connect_note">Войдите здесь в план Claude, ChatGPT или GitHub Copilot. Для другого провайдера или ключа API откроется экран Pi: введите там %1$s. %2$s там удаляет провайдера.</string>
     <string name="account_tagline_pi">Использует подключённую подписку или ключ API</string>
     <string name="models_default_pi">Модель Pi по умолчанию</string>
-    <string name="setup_step_install_pi">Buddy загрузит свой компактный Linux и %1$s (около 220 МБ вместе с Node.js).</string>
+    <string name="setup_step_install_pi">Vexa загрузит свой компактный Linux и %1$s (около 220 МБ вместе с Node.js).</string>
     <string name="setup_step_signin_pi">Подключите провайдера на экране самого Pi (там /login): подписку Claude, ChatGPT или GitHub Copilot либо ключ API.</string>
 
     <!-- Agents and models (2.4.0): what new chats use, what's connected, Add a connection, Sign in with OpenRouter, one API service's screen. -->
@@ -2807,7 +2807,7 @@
     <string name="agents_add">Добавить подключение</string>
     <string name="agents_installed">Установленные агенты</string>
     <string name="agents_not_installed">%1$s, не установлен</string>
-    <string name="agents_installed_info">Это собственные программы агентов, работающие внутри Buddy. Поэтому ваши подписки Claude и ChatGPT здесь работают.</string>
+    <string name="agents_installed_info">Это собственные программы агентов, работающие внутри Vexa. Поэтому ваши подписки Claude и ChatGPT здесь работают.</string>
     <string name="agents_more">Ещё</string>
     <string name="agents_github_none">Не подключён</string>
     <plurals name="agents_defaults_set">
@@ -2842,14 +2842,14 @@
     <string name="conn_signed_in">Вход выполнен</string>
     <string name="conn_ready">Готово</string>
     <string name="conn_add_foot">При входе в подписку сначала устанавливается её агент, если его ещё нет.</string>
-    <string name="conn_or_choice_info">Войдите, и OpenRouter создаст для Buddy отдельный ключ: ничего копировать не нужно. Или вставьте ключ, который вы создали на OpenRouter.</string>
+    <string name="conn_or_choice_info">Войдите, и OpenRouter создаст для Vexa отдельный ключ: ничего копировать не нужно. Или вставьте ключ, который вы создали на OpenRouter.</string>
     <string name="conn_or_sign_in">Войти через OpenRouter</string>
     <string name="conn_or_paste">Вставить ключ</string>
-    <string name="conn_or_needs_service_title">Служба Buddy выключена</string>
-    <string name="conn_or_needs_service">OpenRouter возвращает вас в Buddy по адресу на этом телефоне, а он отвечает, только пока включена служба специальных возможностей Buddy. Включите её и попробуйте снова или вставьте ключ.</string>
+    <string name="conn_or_needs_service_title">Служба Vexa выключена</string>
+    <string name="conn_or_needs_service">OpenRouter возвращает вас в Vexa по адресу на этом телефоне, а он отвечает, только пока включена служба специальных возможностей Vexa. Включите её и попробуйте снова или вставьте ключ.</string>
     <string name="conn_or_busy">Получаем ключ от OpenRouter…</string>
-    <string name="conn_or_page_done">Можно вернуться в Buddy.</string>
-    <string name="conn_or_page_expired">Этот вход истёк или уже использован. Начните заново в Buddy.</string>
+    <string name="conn_or_page_done">Можно вернуться в Vexa.</string>
+    <string name="conn_or_page_expired">Этот вход истёк или уже использован. Начните заново в Vexa.</string>
     <string name="conn_or_failed">Не удалось войти в OpenRouter: %1$s</string>
     <string name="conn_or_no_free">OpenRouter сейчас не показал бесплатных моделей, поэтому в списках выбора все его модели. Бесплатные заканчиваются на «:free».</string>
     <string name="conn_status_signed_in">Вход выполнен</string>
@@ -2861,16 +2861,16 @@
     <string name="conn_status_no_tools">Не умеет вызывать инструменты</string>
     <string name="conn_balance_left">Осталось %1$s</string>
     <string name="conn_free_left">Запросов к бесплатным моделям на сегодня осталось: %1$d.</string>
-    <string name="conn_or_own_key">OpenRouter создал для Buddy отдельный ключ. Удалите его на странице Keys в OpenRouter, чтобы отключить Buddy.</string>
+    <string name="conn_or_own_key">OpenRouter создал для Vexa отдельный ключ. Удалите его на странице Keys в OpenRouter, чтобы отключить Vexa.</string>
     <string name="conn_checked">Проверено при подключении</string>
     <string name="conn_checking">Проверка…</string>
     <string name="conn_not_checked">Ещё не проверено.</string>
     <string name="conn_check_answers">Модель отвечает</string>
     <string name="conn_check_tools">Она может вызвать инструмент, значит, может управлять телефоном</string>
     <string name="conn_check_tools_failed">Она не вызвала инструмент, когда её попросили</string>
-    <string name="conn_no_tools_warning">%1$s ответил, но не смог вызвать инструмент, когда Buddy его проверял. Так он не сможет управлять телефоном.</string>
-    <string name="conn_check_fits">Инструменты и инструкции Buddy (около %1$s токенов) помещаются в её память объёмом %2$s. Собственный промпт агента добавляется сверху.</string>
-    <string name="conn_check_fits_not">Одни только инструменты и инструкции Buddy (около %1$s токенов) не помещаются в её память объёмом %2$s.</string>
+    <string name="conn_no_tools_warning">%1$s ответил, но не смог вызвать инструмент, когда Vexa его проверял. Так он не сможет управлять телефоном.</string>
+    <string name="conn_check_fits">Инструменты и инструкции Vexa (около %1$s токенов) помещаются в её память объёмом %2$s. Собственный промпт агента добавляется сверху.</string>
+    <string name="conn_check_fits_not">Одни только инструменты и инструкции Vexa (около %1$s токенов) не помещаются в её память объёмом %2$s.</string>
     <string name="conn_check_no_model">Он не показывает ни одной модели для проверки.</string>
     <string name="conn_check_no_call">Она ответила словами, а не вызвала инструмент.</string>
     <string name="conn_checked_how">%1$s, запрос как от %2$s, %3$s</string>
@@ -2899,18 +2899,18 @@
     <string name="signin_pi_paste_hint">Код, который показывает страница</string>
     <string name="signin_pi_send_code">Отправить код</string>
     <string name="signin_pi_enter_code">Введите этот код на странице (он скопируется при открытии):</string>
-    <string name="signin_pi_copy_code">Войдите на странице, скопируйте показанный код и вернитесь: Buddy сделает остальное.</string>
+    <string name="signin_pi_copy_code">Войдите на странице, скопируйте показанный код и вернитесь: Vexa сделает остальное.</string>
     <string name="signin_pi_checking">Проверка…</string>
     <string name="signin_pi_signed_in">Pi вошёл через %1$s</string>
     <string name="signin_pi_failed">Вход не выполнен:\n%1$s</string>
     <string name="debug_lock_ask_title">Разрешите отладку по Wi-Fi в этой сети</string>
     <string name="debug_lock_ask_text">Телефон снова выключил её на этой точке доступа Wi-Fi (в mesh-сети их несколько). Нажмите здесь и включите отладку по Wi-Fi: тогда телефон спросит. Отметьте «Всегда разрешать в этой сети» и нажмите «Разрешить».</string>
 
-    <!-- Services (2.4.0): a service's optional key, its models shown in pickers, Pi and the services saved in Buddy. -->
+    <!-- Services (2.4.0): a service's optional key, its models shown in pickers, Pi and the services saved in Vexa. -->
     <string name="api_keys_key_optional_hint">API-ключ (необязательно)</string>
     <string name="conn_shown">Показаны в списках выбора</string>
     <string name="conn_shown_count">%1$d из %2$d</string>
-    <string name="signin_services_also">Чаты %1$s также могут использовать модели сервисов, сохранённых в Buddy: выберите модель в меню моделей чата.</string>
+    <string name="signin_services_also">Чаты %1$s также могут использовать модели сервисов, сохранённых в Vexa: выберите модель в меню моделей чата.</string>
     <string name="chat_attach_files_linux_sub">PDF, документы, что угодно. Файл больше 25 МБ идёт прямо в инструменты Linux этого чата, любого размера.</string>
     <string name="chat_attach_big_to_linux">Слишком большой для вложения: отправляется в инструменты Linux этого чата. Когда он будет там, ищите его в разделе «Файлы» (настройки чата).</string>
     <string name="chat_attach_in_linux">В инструментах Linux</string>
@@ -2927,7 +2927,7 @@
     <string name="conn_fact_opencode_account">Без аккаунта и без входа: они работают, как только установлен OpenCode.</string>
     <string name="conn_fact_opencode_privacy">Некоторые из бесплатных моделей сохраняют то, что вы отправляете, и используют это для улучшения модели. Какие именно, сказано на странице Zen у OpenCode.</string>
     <string name="conn_agy_free">Бесплатная подписка Antigravity</string>
-    <string name="conn_fact_agy_get">Подписка Google за $0, с квотой, которая пополняется каждую неделю. Когда ею пользовался сам Buddy, она перестала работать примерно после 300 запросов и вернулась примерно через неделю. Google устанавливает квоту и может её менять.</string>
+    <string name="conn_fact_agy_get">Подписка Google за $0, с квотой, которая пополняется каждую неделю. Когда ею пользовался сам Vexa, она перестала работать примерно после 300 запросов и вернулась примерно через неделю. Google устанавливает квоту и может её менять.</string>
     <string name="conn_fact_agy_account">Вы входите с аккаунтом Google.</string>
     <string name="conn_fact_agy_privacy">Google использует то, что вы отправляете, для улучшения своих продуктов, и люди в Google могут это читать. Не отправляйте ничего конфиденциального.</string>
     <string name="conn_fact_or_get">Модели, название которых заканчивается на «:free»: 50 запросов в день, 20 в минуту. 1000 в день, когда с аккаунта куплено 10 кредитов.</string>
@@ -2943,7 +2943,7 @@
     <string name="conn_fact_gemini_privacy">Google использует то, что вы отправляете, для улучшения своих продуктов, и проверяющие могут это читать: ничего личного или конфиденциального. В ЕЭЗ, Швейцарии и Великобритании действуют условия платных услуг, и данные так не используются.</string>
     <string name="conn_fact_gemini_region">Только в странах, которые Google указывает для Gemini API.</string>
     <string name="conn_plans_lead">Войдите с подпиской, за которую уже платите: без API-ключа и без второго счёта.</string>
-    <string name="conn_keys_lead">Ключ от сервиса, который берёт плату за использование, с аккаунта, которому принадлежит ключ. Buddy хранит ключи на телефоне в зашифрованном виде, и агенты их никогда не видят.</string>
+    <string name="conn_keys_lead">Ключ от сервиса, который берёт плату за использование, с аккаунта, которому принадлежит ключ. Vexa хранит ключи на телефоне в зашифрованном виде, и агенты их никогда не видят.</string>
     <string name="conn_keys_many">Много моделей за одним ключом</string>
     <string name="conn_keys_makers">От компании, которая делает модели</string>
     <string name="conn_keys_fast">Быстрые</string>
@@ -2961,17 +2961,17 @@
     <string name="conn_servers_yours">Ваши серверы</string>
     <string name="conn_servers_title">Ваш собственный сервер моделей</string>
     <string name="conn_servers_what">Любой сервер, который понимает формат OpenAI: %1$s и другие.</string>
-    <string name="conn_servers_address">Введите его адрес, и Buddy загрузит модели, которые он отдаёт. Для сервера на компьютере это адрес компьютера в вашей сети, а не localhost.</string>
+    <string name="conn_servers_address">Введите его адрес, и Vexa загрузит модели, которые он отдаёт. Для сервера на компьютере это адрес компьютера в вашей сети, а не localhost.</string>
     <string name="conn_servers_private">Приватно: то, что вы отправляете, идёт на ваш сервер и остаётся в вашей сети.</string>
     <string name="conn_servers_key">Ключ не нужен, если только ваш сервер его не требует.</string>
     <string name="conn_servers_start">С уже подставленным обычным адресом:</string>
     <string name="conn_servers_add">Добавить сервер</string>
-    <!-- Files (2.4.0): the browser of Buddy's Linux (Projects and a chat's own folders), its rows in Settings and in a chat's options. -->
+    <!-- Files (2.4.0): the browser of Vexa's Linux (Projects and a chat's own folders), its rows in Settings and in a chat's options. -->
     <string name="files_title">Файлы</string>
-    <string name="files_row_info">Что лежит в Linux Buddy: загружайте файлы любого размера, открывайте, делитесь ими или удаляйте</string>
-    <string name="chat_files_row">Проекты и файлы этого чата в Linux Buddy</string>
+    <string name="files_row_info">Что лежит в Linux Vexa: загружайте файлы любого размера, открывайте, делитесь ими или удаляйте</string>
+    <string name="chat_files_row">Проекты и файлы этого чата в Linux Vexa</string>
     <string name="chat_files_row_size">Проекты и файлы этого чата · %1$s отправлено в этот чат</string>
-    <string name="files_intro">Что лежит в Linux Buddy, где работают агенты с инструментами Linux. Загрузите для них файл в папку или заберите то, что они сделали.</string>
+    <string name="files_intro">Что лежит в Linux Vexa, где работают агенты с инструментами Linux. Загрузите для них файл в папку или заберите то, что они сделали.</string>
     <string name="files_projects">Рабочая папка</string>
     <string name="files_projects_info">Рабочая область агентов, по папке на проект</string>
     <string name="files_projects_shared_info">Этот чат работает здесь, как и все чаты без папки проекта</string>
@@ -3024,7 +3024,7 @@
     <string name="files_show_more">Показать ещё (осталось %1$d)</string>
     <string name="files_list_failed">Не удаётся показать эту папку: %1$s</string>
     <string name="files_link">Ссылка на %1$s</string>
-    <string name="files_link_info">Ссылка, созданная внутри Linux Buddy. Buddy никогда не открывает здесь ссылки и не переходит по ним: они могут вести за пределы этих папок.</string>
+    <string name="files_link_info">Ссылка, созданная внутри Linux Vexa. Vexa никогда не открывает здесь ссылки и не переходит по ним: они могут вести за пределы этих папок.</string>
     <string name="files_open">Открыть</string>
     <string name="files_share">Поделиться</string>
     <string name="files_save">Сохранить в Downloads</string>
@@ -3071,7 +3071,7 @@
     <string name="files_attachments_hint">Это копии того, что вы прикрепили в этом чате. Чтобы дать агенту другой файл, загрузите его в рабочую папку или в отправленные в инструменты Linux.</string>
     <string name="debug_lock_settings_text">Фоновый режим не сможет запуститься снова, пока она не включена. Если телефон спросит, отметьте «Всегда разрешать в этой сети» и нажмите «Разрешить».</string>
     <string name="debug_lock_turn_on">Включить</string>
-    <string name="debug_lock_by_hand">Включите здесь отладку по Wi-Fi и вернитесь в Buddy.</string>
+    <string name="debug_lock_by_hand">Включите здесь отладку по Wi-Fi и вернитесь в Vexa.</string>
 
     <!-- A chat's team (Team): Chat options, the setup sheet, the chat -->
     <string name="chat_team">Команда</string>
@@ -3150,7 +3150,7 @@
     <string name="team_card_change">Изменить команду?</string>
     <string name="hub_tool_team_start">Предложение команды</string>
     <string name="tool_team_start">Запуск команды</string>
-    <string name="tool_team_start_info">Агент чата открывает настройку команды в Buddy с тем, что вы попросили; команда запускается, когда вы нажмёте там «Запустить команду»</string>
+    <string name="tool_team_start_info">Агент чата открывает настройку команды в Vexa с тем, что вы попросили; команда запускается, когда вы нажмёте там «Запустить команду»</string>
     <string name="team_card_add">Добавить: %1$s на %2$s</string>
     <string name="team_card_remove">Удалить: %1$s</string>
     <string name="team_card_rename">Переименовать «%1$s» в «%2$s»</string>
@@ -3203,7 +3203,7 @@
     <string name="team_started_busy">Команда включена. Лидер ещё работал, поэтому получит вопросы со следующим шагом.</string>
     <string name="team_started_busy_agent">Команда включена. Лидер ещё работал, поэтому выбранные для него агент и модель не изменены (смените их вверху, когда он закончит).</string>
     <string name="team_carry_on">%1$s ответил: лидер продолжает.</string>
-    <string name="background_type_code">Buddy не получил код подключения. Если окно «Подключить устройство с помощью кода» открыто, не закрывайте его и введите здесь 6-значный код.</string>
+    <string name="background_type_code">Vexa не получил код подключения. Если окно «Подключить устройство с помощью кода» открыто, не закрывайте его и введите здесь 6-значный код.</string>
     <string name="background_no_code">Оно ещё не открыто</string>
     <string name="takeover_nothing">На его скрытом экране ничего не открыто.</string>
     <string name="takeover_bar_title">У вас экран %1$s</string>
@@ -3244,16 +3244,16 @@
     <string name="signin_opencode_signed_in">Вход в OpenCode выполнен: %1$s</string>
     <string name="signin_opencode_account_note">Аккаунт OpenCode даёт модели вашего тарифа Go и модели Zen с оплатой с вашего аккаунта. Они появятся в меню моделей. Вместе с ним приходят инструкции, навыки и инструменты вашей организации из OpenCode Console.</string>
     <string name="signin_opencode_needs_update">Для входа нужен OpenCode 2.3 или новее. Сначала проверьте обновления.</string>
-    <string name="signin_approve_opencode">Убедитесь, что на странице показан код %1$s, и подтвердите. Buddy вернётся сам.</string>
-    <string name="signin_remote_opencode">На любом устройстве откройте ссылку ниже, войдите в OpenCode и подтвердите код. Buddy закончит сам.</string>
+    <string name="signin_approve_opencode">Убедитесь, что на странице показан код %1$s, и подтвердите. Vexa вернётся сам.</string>
+    <string name="signin_remote_opencode">На любом устройстве откройте ссылку ниже, войдите в OpenCode и подтвердите код. Vexa закончит сам.</string>
     <string name="signin_opencode_sign_out">Выйти из OpenCode</string>
     <string name="signin_opencode_sign_out_title">Выйти из OpenCode?</string>
-    <string name="signin_opencode_sign_out_text">Модели Zen, а также Go без ключа Go, перестанут работать в Buddy, пока вы снова не войдёте. Бесплатные модели останутся. Это также удалит аккаунт OpenCode, добавленный в терминале.</string>
+    <string name="signin_opencode_sign_out_text">Модели Zen, а также Go без ключа Go, перестанут работать в Vexa, пока вы снова не войдёте. Бесплатные модели останутся. Это также удалит аккаунт OpenCode, добавленный в терминале.</string>
     <string name="signin_opencode_sign_out_failed">Выход не завершился. %1$s</string>
     <string name="go_key_add">Добавить ключ OpenCode Go</string>
     <string name="go_key_change">Сменить ключ OpenCode Go</string>
     <string name="go_key_title">Ключ OpenCode Go</string>
-    <string name="go_key_info">Вставьте API-ключ из OpenCode Console. Buddy передаёт его OpenCode, который хранит его в Linux Buddy: модели Go работают только через сам OpenCode. Buddy не хранит копию, а резервные копии его не включают.</string>
+    <string name="go_key_info">Вставьте API-ключ из OpenCode Console. Vexa передаёт его OpenCode, который хранит его в Linux Vexa: модели Go работают только через сам OpenCode. Vexa не хранит копию, а резервные копии его не включают.</string>
     <string name="go_key_hint">Ваш ключ OpenCode</string>
     <string name="go_key_wrong">Это не похоже на ключ.</string>
     <string name="go_key_saving">Передаём ключ OpenCode…</string>
@@ -3263,7 +3263,7 @@
     <string name="go_key_on">Ключ OpenCode Go сохранён.</string>
     <string name="go_key_remove">Удалить ключ</string>
     <string name="go_key_remove_title">Удалить ключ OpenCode Go?</string>
-    <string name="go_key_remove_text">Buddy удалит свой ключ из OpenCode. Моделям Go тогда понадобится ваш аккаунт OpenCode или ключ Go, добавленный в терминале.</string>
+    <string name="go_key_remove_text">Vexa удалит свой ключ из OpenCode. Моделям Go тогда понадобится ваш аккаунт OpenCode или ключ Go, добавленный в терминале.</string>
     <string name="go_key_remove_failed">OpenCode не удалил ключ. %1$s</string>
     <string name="go_key_removed">Ключ OpenCode Go удалён.</string>
     <string name="conn_opencode_go">OpenCode Go</string>
@@ -3271,12 +3271,12 @@
     <string name="conn_opencode_account_in">Вход в аккаунт OpenCode выполнен</string>
     <string name="models_opencode_zen">OpenCode Zen (оплата с вашего аккаунта)</string>
     <string name="agents_opencode_account">Аккаунт OpenCode</string>
-    <string name="backup_opencode_left_out">Записей OpenCode о его чатах в копии нет: Buddy не смог убрать из них входы OpenCode.</string>
-    <string name="backup_opencode_kept">Записи OpenCode о его чатах не восстановлены: Buddy не смог убрать из них входы. Установите OpenCode и восстановите ещё раз.</string>
-    <string name="backup_opencode_not_restored">Записи OpenCode о его чатах не восстановлены: Buddy не смог убрать из них входы и при этом сохранить входы этого телефона.</string>
+    <string name="backup_opencode_left_out">Записей OpenCode о его чатах в копии нет: Vexa не смог убрать из них входы OpenCode.</string>
+    <string name="backup_opencode_kept">Записи OpenCode о его чатах не восстановлены: Vexa не смог убрать из них входы. Установите OpenCode и восстановите ещё раз.</string>
+    <string name="backup_opencode_not_restored">Записи OpenCode о его чатах не восстановлены: Vexa не смог убрать из них входы и при этом сохранить входы этого телефона.</string>
     <string name="storage_title">Хранилище</string>
-    <string name="storage_row">Что Buddy хранит на этом телефоне и что можно освободить</string>
-    <string name="storage_uses">Buddy занимает %1$s</string>
+    <string name="storage_row">Что Vexa хранит на этом телефоне и что можно освободить</string>
+    <string name="storage_uses">Vexa занимает %1$s</string>
     <string name="storage_free">Свободно на телефоне: %1$s</string>
     <string name="storage_measuring">Измерение… пока %1$s</string>
     <string name="storage_measuring_short">Измерение…</string>
@@ -3366,7 +3366,7 @@
     <string name="auto_state_no_time">лимит исчерпан, время не указано</string>
     <string name="auto_state_not_set_up">не настроен</string>
     <string name="auto_sheet_title">Агенты режима Авто</string>
-    <string name="auto_sheet_footer">Время берётся из сообщения самого агента. Агента без указанного времени Buddy пробует каждый час, пока ждёт.</string>
+    <string name="auto_sheet_footer">Время берётся из сообщения самого агента. Агента без указанного времени Vexa пробует каждый час, пока ждёт.</string>
     <string name="auto_untick_running">%1$s доделает то, что делает. Следующее сообщение получит %2$s.</string>
     <string name="auto_untick_running_none">%1$s доделает то, что делает. Отметьте другого агента для следующего сообщения.</string>
     <string name="auto_pick_model">Выбрать модель</string>
@@ -3374,16 +3374,16 @@
     <string name="auto_chip_waiting">Авто · ожидание</string>
     <string name="auto_note_before">Авто: у %1$s исчерпан лимит, вернётся примерно через %2$s. Продолжает %3$s.</string>
     <string name="auto_note_before_no_time">Авто: у %1$s исчерпан лимит. Продолжает %2$s.</string>
-    <string name="auto_note_all_out">Авто: у всех бесплатных агентов исчерпан лимит. %1$s вернётся примерно через %2$s, и тогда Buddy продолжит с ним.</string>
-    <string name="auto_note_all_out_mixed">Авто: у всех бесплатных агентов исчерпан лимит. %1$s вернётся примерно через %2$s, а остальных Buddy пробует каждый час. Он продолжит с первым вернувшимся.</string>
-    <string name="auto_note_all_out_hourly">Авто: у всех бесплатных агентов исчерпан лимит. Никто не указал время, поэтому Buddy пробует их каждый час и продолжит с первым вернувшимся.</string>
+    <string name="auto_note_all_out">Авто: у всех бесплатных агентов исчерпан лимит. %1$s вернётся примерно через %2$s, и тогда Vexa продолжит с ним.</string>
+    <string name="auto_note_all_out_mixed">Авто: у всех бесплатных агентов исчерпан лимит. %1$s вернётся примерно через %2$s, а остальных Vexa пробует каждый час. Он продолжит с первым вернувшимся.</string>
+    <string name="auto_note_all_out_hourly">Авто: у всех бесплатных агентов исчерпан лимит. Никто не указал время, поэтому Vexa пробует их каждый час и продолжит с первым вернувшимся.</string>
     <string name="auto_note_busy">Авто: %1$s сейчас перегружен. Продолжает %2$s.</string>
     <string name="auto_note_unavailable">Авто: %1$s недоступен. Продолжает %2$s.</string>
     <string name="auto_skip">Дальше</string>
     <string name="auto_skip_desc">Перейти к следующему агенту</string>
     <string name="auto_note_skipped">Auto: %1$s долго не отвечал, вы его пропустили. Продолжает %2$s.</string>
     <string name="auto_note_skipped_after">Auto: %1$s долго не отвечал, вы его пропустили. %2$s продолжит с этого места и не будет повторять шаги.</string>
-    <string name="auto_note_all_busy">Авто: все бесплатные агенты сейчас перегружены или исчерпали лимит. Buddy пробует снова каждую минуту и продолжит с первым, кто ответит.</string>
+    <string name="auto_note_all_busy">Авто: все бесплатные агенты сейчас перегружены или исчерпали лимит. Vexa пробует снова каждую минуту и продолжит с первым, кто ответит.</string>
     <string name="auto_waiting_card">Авто ждёт бесплатного агента.</string>
     <string name="auto_last_tried">Последняя попытка: %1$s.</string>
     <string name="auto_stop_waiting">Не ждать</string>
@@ -3406,10 +3406,10 @@
     <string name="account_tagline_muse">Использует ваш аккаунт Meta или API-ключ</string>
     <string name="models_default_vibe">Модель Vibe по умолчанию</string>
     <string name="models_default_muse">Модель Muse Code по умолчанию</string>
-    <string name="setup_step_signin_vibe">Через аккаунт Mistral или API-ключ Mistral, вставленный в Buddy. Бесплатный тариф Mistral тоже подходит.</string>
-    <string name="setup_step_signin_muse">С вашим аккаунтом Meta (откроется браузер; подтвердите там код) или с API-ключом Meta, вставленным в Buddy.</string>
-    <string name="setup_step_install_vibe">Buddy загружает свой небольшой Linux и %1$s (около 180 МБ вместе с Python).</string>
-    <string name="setup_step_install_muse">Buddy загружает свой небольшой Linux и %1$s от Meta (около 420 МБ).</string>
+    <string name="setup_step_signin_vibe">Через аккаунт Mistral или API-ключ Mistral, вставленный в Vexa. Бесплатный тариф Mistral тоже подходит.</string>
+    <string name="setup_step_signin_muse">С вашим аккаунтом Meta (откроется браузер; подтвердите там код) или с API-ключом Meta, вставленным в Vexa.</string>
+    <string name="setup_step_install_vibe">Vexa загружает свой небольшой Linux и %1$s (около 180 МБ вместе с Python).</string>
+    <string name="setup_step_install_muse">Vexa загружает свой небольшой Linux и %1$s от Meta (около 420 МБ).</string>
     <string name="agents_on_vibe">Через ваш API-ключ Mistral</string>
     <string name="agents_on_mistral">Через ваш аккаунт Mistral</string>
     <string name="agents_on_muse">Через ваш аккаунт Meta</string>
@@ -3420,24 +3420,24 @@
     <string name="onboarding_brain_vibe">Использует аккаунт Mistral или API-ключ (бесплатный тариф Mistral тоже подходит).</string>
     <string name="onboarding_brain_muse">Использует ваш аккаунт Meta или API-ключ Meta.</string>
     <string name="onboarding_agent_sign_in_vibe">Войдите через аккаунт Mistral или вставьте API-ключ Mistral.</string>
-    <string name="onboarding_agent_sign_in_muse">Войдите через аккаунт Meta: откроется браузер; подтвердите там код, и Buddy вернётся сам. API-ключ Meta тоже подходит.</string>
+    <string name="onboarding_agent_sign_in_muse">Войдите через аккаунт Meta: откроется браузер; подтвердите там код, и Vexa вернётся сам. API-ключ Meta тоже подходит.</string>
     <string name="onboarding_agent_download_vibe">Однократная загрузка около 180 МБ (встроенный Linux, Python и Mistral Vibe).</string>
     <string name="onboarding_agent_download_muse">Однократная загрузка около 420 МБ (встроенный Linux и Muse Code от Meta).</string>
-    <string name="signin_install_sub_vibe">Запускает Mistral Vibe внутри Buddy с вашим API-ключом Mistral (бесплатный тариф Mistral тоже подходит).</string>
-    <string name="signin_install_sub_muse">Запускает Muse Code от Meta внутри Buddy с вашим аккаунтом Meta или API-ключом Meta.</string>
+    <string name="signin_install_sub_vibe">Запускает Mistral Vibe внутри Vexa с вашим API-ключом Mistral (бесплатный тариф Mistral тоже подходит).</string>
+    <string name="signin_install_sub_muse">Запускает Muse Code от Meta внутри Vexa с вашим аккаунтом Meta или API-ключом Meta.</string>
     <string name="signin_install_size_vibe">Однократная загрузка около 180 МБ: встроенный Linux, Python и Mistral Vibe. После установки занимает около 600 МБ. По возможности используйте Wi-Fi.</string>
     <string name="signin_install_size_muse">Однократная загрузка около 420 МБ: встроенный Linux и Muse Code от Meta. По возможности используйте Wi-Fi.</string>
     <string name="signin_title_vibe">Вход в Mistral Vibe</string>
-    <string name="signin_sub_vibe">Через аккаунт Mistral: откроется браузер, вы входите, и Buddy сам получает API-ключ для Vibe. Или вставьте созданный вами ключ. Бесплатный тариф Mistral тоже подходит.</string>
-    <string name="signin_remote_vibe">На любом устройстве откройте ссылку ниже и войдите в аккаунт Mistral. Buddy завершит всё сам.</string>
-    <string name="signin_approve_vibe">Войдите на странице в свой аккаунт Mistral. Buddy получит ключ и вернётся сам.</string>
+    <string name="signin_sub_vibe">Через аккаунт Mistral: откроется браузер, вы входите, и Vexa сам получает API-ключ для Vibe. Или вставьте созданный вами ключ. Бесплатный тариф Mistral тоже подходит.</string>
+    <string name="signin_remote_vibe">На любом устройстве откройте ссылку ниже и войдите в аккаунт Mistral. Vexa завершит всё сам.</string>
+    <string name="signin_approve_vibe">Войдите на странице в свой аккаунт Mistral. Vexa получит ключ и вернётся сам.</string>
     <string name="signin_with_mistral">Войти через Mistral</string>
     <string name="signin_title_muse">Вход в Muse Code</string>
-    <string name="signin_sub_muse">Используйте аккаунт Meta: браузер откроется с кодом; подтвердите его там, и Buddy вернётся сам. Или вставьте API-ключ Meta.</string>
+    <string name="signin_sub_muse">Используйте аккаунт Meta: браузер откроется с кодом; подтвердите его там, и Vexa вернётся сам. Или вставьте API-ключ Meta.</string>
     <string name="signin_with_meta">Войти через Meta</string>
     <string name="signin_key_add">Добавить API-ключ</string>
     <string name="signin_key_change">Использовать другой ключ</string>
-    <string name="signin_remote_muse">На любом устройстве откройте ссылку ниже, войдите в аккаунт Meta и подтвердите код. Buddy завершит всё сам.</string>
+    <string name="signin_remote_muse">На любом устройстве откройте ссылку ниже, войдите в аккаунт Meta и подтвердите код. Vexa завершит всё сам.</string>
     <string name="signin_key_title_vibe">API-ключ Mistral</string>
     <string name="signin_key_title_muse">API-ключ Meta</string>
     <string name="signin_key_info_vibe">Создайте ключ на странице, которую открывает «Получить ключ», скопируйте и вставьте сюда. Он хранится во встроенном Linux, в собственном файле Vibe (~/.vibe/.env).</string>
@@ -3447,9 +3447,9 @@
     <string name="signin_key_wrong">Это не похоже на ключ. Вставьте ключ целиком, без пробелов.</string>
     <string name="signin_key_busy">Сначала завершите или отмените вход, затем сохраните ключ.</string>
     <string name="signin_key_failed">Ключ не сохранён:\n%1$s</string>
-    <string name="signin_key_timeout">Это заняло больше минуты, поэтому Buddy остановил процесс.</string>
+    <string name="signin_key_timeout">Это заняло больше минуты, поэтому Vexa остановил процесс.</string>
     <string name="signin_key_saved_vibe">Работает на вашем API-ключе Mistral. Стоимость зависит от тарифа этого ключа в Mistral.</string>
-    <string name="signin_vibe_account">Вход выполнен через аккаунт Mistral: Buddy получил по нему API-ключ для Vibe. Стоимость зависит от вашего тарифа в Mistral.</string>
+    <string name="signin_vibe_account">Вход выполнен через аккаунт Mistral: Vexa получил по нему API-ключ для Vibe. Стоимость зависит от вашего тарифа в Mistral.</string>
     <string name="signin_key_saved_muse">Работает с добавленным вами API-ключом Meta.</string>
     <string name="signin_muse_account">Работает с вашим аккаунтом Meta.</string>
 

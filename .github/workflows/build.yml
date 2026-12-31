@@ -1,4 +1,4 @@
-name: Build Buddy APK (ARM64 and x86_64)
+name: Build Vexa APK (ARM64 and x86_64)
 
 on:
   push:
@@ -48,7 +48,7 @@ jobs:
           yes | "$SDKMANAGER" --licenses || true
           echo "NDK_PATH=$ANDROID_SDK_ROOT/ndk/26.1.10909125" >> $GITHUB_ENV
 
-      - name: Cache Buddy Vision's libraries
+      - name: Cache Vexa Vision's libraries
         uses: actions/cache@v4
         with:
           path: ~/.cache/buddy-vision
@@ -63,7 +63,7 @@ jobs:
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=arm64-v8a SELFTEST=ON bash native/vision/build.sh
           cp $HOME/.cache/buddy-vision/build-buddyvision-arm64-v8a/selftest /tmp/selftest
 
-      - name: Buddy Vision tests (same code, on the runner, with the APK's language data)
+      - name: Vexa Vision tests (same code, on the runner, with the APK's language data)
         run: |
           g++ -O2 -std=c++17 -o /tmp/hosttest native/vision/vision.cpp native/vision/hosttest.cpp -I/usr/include/opencv4 -lopencv_core -lopencv_imgproc -lopencv_imgcodecs -ltesseract
           python3 tests/vision.py /tmp/hosttest app/src/main/assets/tessdata /tmp
@@ -93,7 +93,7 @@ jobs:
           for f in lib/arm64-v8a/libbuddyvision.so lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libproot.so \
                    lib/arm64-v8a/libbuddynanodet.so lib/arm64-v8a/libonnxruntime.so lib/arm64-v8a/libonnxruntime4j_jni.so \
                    assets/nanodet.param assets/nanodet.bin lib/arm64-v8a/libbuddykws.so assets/kws/libsherpa-onnx-c-api.so assets/kws/libonnxruntime.so assets/kws/encoder.int8.onnx assets/kws/decoder.int8.onnx assets/kws/joiner.int8.onnx assets/kws/tokens.txt assets/kws/keywords.txt assets/tessdata/spa.traineddata assets/tessdata/eng.traineddata; do
-            unzip -l build/buddy-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
+            unzip -l build/vexa-release.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
 
       - name: Upload the ARM64 vision self-test
@@ -107,8 +107,8 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Buddy-RealmeC33-Android13-arm64-APK
-          path: build/buddy-release.apk
+          name: Vexa-RealmeC33-Android13-arm64-APK
+          path: build/vexa-release.apk
 
   vision-arm64:
     name: Vision on a real ARM64 processor
@@ -200,7 +200,7 @@ jobs:
       - uses: actions/download-artifact@v4
         if: matrix.abi == 'arm64-v8a'
         with:
-          name: Buddy-RealmeC33-Android13-arm64-APK
+          name: Vexa-RealmeC33-Android13-arm64-APK
           path: apk
       - uses: actions/setup-java@v4
         if: matrix.abi == 'x86_64'
@@ -214,7 +214,7 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           apt="sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60"
           for i in 1 2; do $apt update && $apt install -y --no-install-recommends imagemagick tesseract-ocr cmake && break; sudo dpkg --configure -a; done
-      - name: Cache Buddy Vision's libraries
+      - name: Cache Vexa Vision's libraries
         if: matrix.abi == 'x86_64'
         uses: actions/cache@v4
         with:
@@ -231,7 +231,7 @@ jobs:
           # the built-in Linux and speech libraries play no part in this test
           touch app/src/main/jniLibs/x86_64/{libproot.so,libbuddystt.so,libbuddyopencl.so}
           ABI=x86_64 bash build.sh
-          mkdir -p apk && cp build/buddy-release.apk apk/
+          mkdir -p apk && cp build/vexa-release.apk apk/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -245,7 +245,7 @@ jobs:
           profile: pixel_2
           ram-size: 4096M
           disk-size: 6G
-          script: bash tests/device.sh apk/buddy-release.apk device-results
+          script: bash tests/device.sh apk/vexa-release.apk device-results
       - name: Upload screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
@@ -276,7 +276,7 @@ jobs:
           sudo rm -f /var/lib/man-db/auto-update
           apt="sudo timeout 300 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o DPkg::Lock::Timeout=60"
           for i in 1 2; do $apt update && $apt install -y --no-install-recommends patchelf binutils cmake tesseract-ocr && break; sudo dpkg --configure -a; done
-      - name: Cache Buddy Vision's libraries
+      - name: Cache Vexa Vision's libraries
         uses: actions/cache@v4
         with:
           path: ~/.cache/buddy-vision
@@ -290,19 +290,19 @@ jobs:
           bash native/build-x86_64.sh
           VISION_CACHE=$HOME/.cache/buddy-vision ABI=x86_64 bash native/vision/build.sh
           ABI=x86_64 bash build.sh
-          cp build/buddy-release.apk build/buddy-blissos-x86_64.apk
+          cp build/vexa-release.apk build/vexa-blissos-x86_64.apk
       - name: Verify APK contents
         run: |
           for f in assets/nanodet.param assets/nanodet.bin; do
-            unzip -l build/buddy-blissos-x86_64.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
+            unzip -l build/vexa-blissos-x86_64.apk | grep "$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
           for f in libproot.so libproot-loader.so libtalloc.so libbuddypty.so libbuddyvision.so libbuddynanodet.so libonnxruntime.so libonnxruntime4j_jni.so; do
-            unzip -l build/buddy-blissos-x86_64.apk | grep "lib/x86_64/$f" || { echo "ERROR: APK missing $f"; exit 1; }
+            unzip -l build/vexa-blissos-x86_64.apk | grep "lib/x86_64/$f" || { echo "ERROR: APK missing $f"; exit 1; }
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: Buddy-BlissOS-x86_64-APK
-          path: build/buddy-blissos-x86_64.apk
+          name: Vexa-BlissOS-x86_64-APK
+          path: build/vexa-blissos-x86_64.apk
 
   opencode-x86_64:
     name: OpenCode inside the x86_64 APK's Linux (Android 13 emulator)
@@ -313,7 +313,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Buddy-BlissOS-x86_64-APK
+          name: Vexa-BlissOS-x86_64-APK
           path: apk
       - name: Enable KVM
         run: |
@@ -325,4 +325,4 @@ jobs:
           target: google_apis
           arch: x86_64
           disk-size: 6G
-          script: bash tests/linux_x86.sh apk/buddy-blissos-x86_64.apk
+          script: bash tests/linux_x86.sh apk/vexa-blissos-x86_64.apk

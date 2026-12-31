@@ -27,7 +27,7 @@ def _default_config() -> dict[str, Any]:
         },
         "chat": {
             "system_prompt": (
-                "You are Buddy, a helpful Linux desktop assistant. "
+                "You are Vexa, a helpful Linux desktop assistant. "
                 "Be clear, concise, and practical. When you receive desktop or visual context, "
                 "use it to answer accurately. If an action may affect the user's system, "
                 "explain what will happen and ask for confirmation before acting."

@@ -93,7 +93,7 @@ final class MathEngine {
             worker.start();
         }
         if (watchdog == null) {
-            watchdog = new Thread(this::watch, "Buddy formulas watch");
+            watchdog = new Thread(this::watch, "Vexa formulas watch");
             watchdog.setDaemon(true);
             watchdog.start();
         }
@@ -129,7 +129,7 @@ final class MathEngine {
         volatile boolean starting;
 
         Worker() {
-            super(null, null, "Buddy formulas", 16L << 20); // a deep formula needs a deep stack
+            super(null, null, "Vexa formulas", 16L << 20); // a deep formula needs a deep stack
             setDaemon(true);
             setPriority(Thread.MIN_PRIORITY);
         }

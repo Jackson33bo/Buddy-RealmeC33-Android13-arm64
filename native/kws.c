@@ -1,4 +1,4 @@
-// Buddy's wake word ("Buddy"): sherpa-onnx's keyword spotter over the microphone, all on the phone.
+// Vexa's wake word ("Vexa"): sherpa-onnx's keyword spotter over the microphone, all on the phone.
 // Started by app.buddy.assistant.WakeWord as its own process; the sherpa-onnx libraries lie beside the model.
 // Build: native/build.sh → libbuddykws.so (a program)
 //   usage: libbuddykws.so <model dir> <threshold> <sherpa-onnx version it was built against>

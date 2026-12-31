@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "buddy-desktop"
 version = "0.1.0"
-description = "Buddy Linux desktop assistant (port of Buddy Android concept)"
+description = "Vexa Linux desktop assistant (port of Vexa Android concept)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
-authors = [{name = "Buddy contributors"}]
+authors = [{name = "Vexa contributors"}]
 dependencies = [
   "PyGObject>=3.42",
   "requests>=2.31",

@@ -520,7 +520,7 @@ final class Prefs {
         sp(c).edit().putString("assist_mode", mode).apply();
     }
 
-    /** Listen for the one-word wake phrase "Buddy"; off until the user switches it on. */
+    /** Listen for the one-word wake phrase "Vexa"; off until the user switches it on. */
     static boolean wakeWord(Context c) {
         return sp(c).getBoolean("wake_word", false);
     }
@@ -982,7 +982,7 @@ final class Prefs {
 
     /** Its name in the Claude app. */
     static String remoteName(Context c) {
-        return sp(c).getString("remote_name", "Buddy");
+        return sp(c).getString("remote_name", "Vexa");
     }
 
     /** Keep a Codex session with remote control running inside Buddy's Linux, for the ChatGPT app (CodexRemote). */

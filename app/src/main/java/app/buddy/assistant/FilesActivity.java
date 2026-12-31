@@ -992,7 +992,7 @@ public class FilesActivity extends Screen {
     }
 
     private void copyPath(File f) {
-        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Buddy", FilePlaces.linuxPath(this, f)));
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Vexa", FilePlaces.linuxPath(this, f)));
         // (Android 13 and later say so themselves)
         if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
     }

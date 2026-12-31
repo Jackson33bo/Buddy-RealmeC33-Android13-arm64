@@ -105,7 +105,7 @@ final class ScreenEye {
     }
 
     private static String cannot(BuddyService svc) {
-        if (!Prefs.visionEnabled(svc)) return "Screen vision is switched off in Buddy's settings: tell the user to switch it on there.";
+        if (!Prefs.visionEnabled(svc)) return "Screen vision is switched off in Vexa's settings: tell the user to switch it on there.";
         if (Triggers.locked(svc)) return "The phone is locked: there is nothing to look at until the user unlocks it.";
         return svc.controlRevoked();
     }
@@ -118,7 +118,7 @@ final class ScreenEye {
         try {
             shot = capture(svc);
             if (shot == null) {
-                return "No picture of the screen could be taken. Ask the user to press CONNECT (or RECONNECT) in Buddy's "
+                return "No picture of the screen could be taken. Ask the user to press CONNECT (or RECONNECT) in Vexa's "
                         + "panel to allow screen capture.";
             }
             byte[] grid = grid(shot);
@@ -134,7 +134,7 @@ final class ScreenEye {
             String report;
             if (black(grid)) {
                 report = "The capture is black: the app in front protects its content (DRM or a secure window), "
-                        + "or the screen is off. Buddy cannot see it.";
+                        + "or the screen is off. Vexa cannot see it.";
             } else {
                 report = (first ? "" : diff == 0 ? "Screen unchanged since the last look.\n"
                         : "Screen changed since the last look (" + Math.max(1, Math.round(diff * 100)) + "% of it).\n")
@@ -190,7 +190,7 @@ final class ScreenEye {
             why = a.error;
         }
         return new Described("", why.isEmpty()
-                ? "no picture model: the user can download the local one in Buddy's Settings > Screen vision ("
+                ? "no picture model: the user can download the local one in Vexa's Settings > Screen vision ("
                         + Florence.DOWNLOAD_MB + " MB), or choose Gemini there with their API key"
                 : why);
     }

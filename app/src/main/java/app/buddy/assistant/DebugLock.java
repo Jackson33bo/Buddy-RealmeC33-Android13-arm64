@@ -161,7 +161,7 @@ final class DebugLock {
             String[] r = Background.execIfRunning(svc, "settings put global adb_wifi_enabled 1 2>&1; echo \"exit $?\"", 10);
             done = r != null && (r[0] + " " + r[1]).contains("exit 0");
             why = r == null ? "the helper isn't running" : ("helper: " + (r[0] + " " + r[1]).trim());
-        } else why = "set by Buddy";
+        } else why = "set by Vexa";
         boolean asks = false;
         if (done) {
             try {

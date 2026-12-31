@@ -245,7 +245,7 @@ final class Background {
             outsideStopped.remove(key);
             return null;
         }
-        return "STOPPED: the user stopped your work on the phone from Buddy. Don't use the phone tools now; stop and ask "
+        return "STOPPED: the user stopped your work on the phone from Vexa. Don't use the phone tools now; stop and ask "
                 + "the user what they want.";
     }
 
@@ -519,7 +519,7 @@ final class Background {
                 // "Keep the screen on while it works" holds the screen for a background chat there, also locked
                 if (why.contains("sleeps and wakes")) {
                     Prefs.setBackgroundSharedPower(c);
-                    why += ". With \"Keep the screen on while it works\" on for the chat (Chat options), Buddy keeps the "
+                    why += ". With \"Keep the screen on while it works\" on for the chat (Chat options), Vexa keeps the "
                             + "screen on while the chat works, also while the phone is locked, so it doesn't go dark mid-task";
                 }
                 throw new IOException(why);
@@ -583,7 +583,7 @@ final class Background {
      */
     static String[] install(Context c, File apk) {
         File f = handOver(c, apk);
-        if (f == null) return new String[]{"0", "Buddy couldn't hand the file to its helper (no shared storage, or no room for a copy)"};
+        if (f == null) return new String[]{"0", "Vexa couldn't hand the file to its helper (no shared storage, or no room for a copy)"};
         String q = sq(f.getAbsolutePath());
         // (pm can't open a file under /sdcard itself; it reads the bytes from the pipe)
         String[] r = execIfRunning(c, "cat " + q + " | pm install -r -S " + f.length() + " 2>&1; rm -f " + q, 180);
@@ -721,7 +721,7 @@ final class Background {
             if (alive(c)) return null;
             if (!setUp(c)) return "background mode isn't set up (Settings → Background mode)";
             if (handOver(c)) return null; // an earlier Buddy's helper starts this one's: no Wireless debugging needed
-            if (!Linux.installed(c)) return "background mode needs Buddy's Linux, which isn't installed";
+            if (!Linux.installed(c)) return "background mode needs Vexa's Linux, which isn't installed";
             int known = Prefs.backgroundAdbPort(c);
             if (known > 0 && listening(known)) { // the port it had last time, or the one Settings just showed
                 launch(c, Collections.singletonList(known));
@@ -767,7 +767,7 @@ final class Background {
             // (on, with no port found by the scan: adb's own discovery in launch may still find it)
             if (ports.isEmpty() && !wirelessDebuggingOn(c)) {
                 return "Wireless debugging is off, and background mode needs it once after a restart of the phone: the "
-                        + "user opens Buddy → Settings → Background mode and taps Start now (Wi-Fi must be connected)";
+                        + "user opens Vexa → Settings → Background mode and taps Start now (Wi-Fi must be connected)";
             }
             String out = "";
             for (int round = 0; ; round++) {
@@ -802,12 +802,12 @@ final class Background {
             String tried = tried(out);
             // only what adb itself says means the pairing is gone; anything else is shown as adb said it
             if (out.contains("unauthorized") || out.contains("failed to authenticate")) {
-                return "Buddy isn't paired with this phone's Wireless debugging any more (Settings → Background mode → "
+                return "Vexa isn't paired with this phone's Wireless debugging any more (Settings → Background mode → "
                         + "Pair again). adb said: " + tried;
             }
             if (refusedKey(out)) { // issue #89: Settings said paired, Wireless debugging no longer listed Buddy
-                return "Buddy isn't paired with this phone's Wireless debugging any more: it refused Buddy's key, which "
-                        + "it does once it has forgotten the pairing (Buddy is then missing from Wireless debugging → "
+                return "Vexa isn't paired with this phone's Wireless debugging any more: it refused Vexa's key, which "
+                        + "it does once it has forgotten the pairing (Vexa is then missing from Wireless debugging → "
                         + "Paired devices). Tap Pair again (Settings → Background mode). adb said: " + tried;
             }
             return "adb couldn't connect to this phone's Wireless debugging. adb said: " + tried;
@@ -1231,7 +1231,7 @@ final class Background {
         boolean was = wirelessDebuggingOn(svc);
         if (!was) {
             if (!wirelessDebugging(svc, true)) {
-                return gaveUp(svc, boot, "this phone doesn't let Buddy switch Wireless debugging on by itself after a restart");
+                return gaveUp(svc, boot, "this phone doesn't let Vexa switch Wireless debugging on by itself after a restart");
             }
             sleep(3000);
             if (!wirelessDebuggingOn(svc)) {
@@ -1457,7 +1457,7 @@ final class Background {
                 if (found == null) { // the likeliest reason comes along when the phone says Developer options are off
                     fail(svc.getString(R.string.background_no_dialog)
                             + (walkStopped.isEmpty() ? "" : "\n(" + walkStopped + ")")
-                            + (lastSeen == null ? "" : "\n(Buddy saw " + lastSeen + ")"), true);
+                            + (lastSeen == null ? "" : "\n(Vexa saw " + lastSeen + ")"), true);
                     return;
                 }
                 set(Step.PAIRING, "");
@@ -1775,7 +1775,7 @@ final class Background {
      */
     private static void askForCode(BuddyService svc, final int mine) {
         new Thread(() -> {
-            McpServer.CALLER_REMOTE.set("Buddy"); // (the card's label: Buddy's own question, of no chat or session)
+            McpServer.CALLER_REMOTE.set("Vexa"); // (the card's label: Buddy's own question, of no chat or session)
             try {
                 for (int i = 0; i < 3 && step == Step.WAITING && attempt == mine; i++) {
                     // what closes the question by itself: Buddy read the dialog after all (kept: the question looks
@@ -1852,7 +1852,7 @@ final class Background {
             int[] texts = {0};
             for (AccessibilityWindowInfo w : svc.getWindows()) {
                 AccessibilityNodeInfo root = w.getRoot();
-                String pkg = root == null ? "(a window Buddy can't read)" : String.valueOf(root.getPackageName());
+                String pkg = root == null ? "(a window Vexa can't read)" : String.valueOf(root.getPackageName());
                 // (an app's window, as the dialog would be: bars and overlays that give nothing don't count)
                 if (root == null && w.getType() == AccessibilityWindowInfo.TYPE_APPLICATION) unread = true;
                 apps.add(pkg);

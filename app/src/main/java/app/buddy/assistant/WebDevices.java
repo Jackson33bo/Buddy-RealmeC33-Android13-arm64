@@ -186,16 +186,16 @@ final class WebDevices {
         int pt = in.optInt("port", 22);
         if (n.isEmpty() || n.length() > 40 || !Computers.validHost(h) || !Computers.validUser(u) || pt < 1 || pt > 65535)
             return new JSONObject().put("error", "Fill in a name, the computer's address and your user name there.");
-        if (!Linux.installed(c)) return new JSONObject().put("error", "Adding a computer needs Buddy's Linux: install it on the phone first.");
+        if (!Linux.installed(c)) return new JSONObject().put("error", "Adding a computer needs Vexa's Linux: install it on the phone first.");
         BuddyService svc = BuddyService.get();
-        if (svc == null) return new JSONObject().put("error", "Buddy's accessibility isn't on on the phone.");
+        if (svc == null) return new JSONObject().put("error", "Vexa's accessibility isn't on on the phone.");
         if (!adding.compareAndSet(false, true)) return new JSONObject().put("error", "Another computer is being added: answer that card first.");
         try {
             Computers.Computer m = new Computers.Computer(Computers.newId(), n, h, u, pt, "each");
             String answer = askOnPhone(svc, c.getString(R.string.web_card_computer, n, m.where()));
             if (!answer.startsWith("APPROVED")) return new JSONObject().put("error", "Not added: it wasn't allowed on the phone.");
             String why = Computers.check(c, m);
-            if (why != null) return new JSONObject().put("error", "Buddy couldn't get in: " + why);
+            if (why != null) return new JSONObject().put("error", "Vexa couldn't get in: " + why);
             Computers.add(c, m);
             changed();
             return new JSONObject().put("ok", true);
@@ -430,7 +430,7 @@ final class WebDevices {
                 return json(new JSONObject());
             }
             case "/web/computer-key": { // Buddy's public key for computers (made the first time): to paste on the computer
-                if (!Linux.installed(c)) return json(new JSONObject().put("error", "Adding a computer needs Buddy's Linux: install it on the phone first."));
+                if (!Linux.installed(c)) return json(new JSONObject().put("error", "Adding a computer needs Vexa's Linux: install it on the phone first."));
                 try {
                     return json(new JSONObject().put("key", Computers.publicKey(c)));
                 } catch (Exception e) {
@@ -505,7 +505,7 @@ final class WebDevices {
                     Background.close(c, s.id);
                     return "";
                 });
-                return json(why == null || !why.isEmpty() ? new JSONObject().put("error", why == null ? "Buddy didn't answer" : why) : new JSONObject());
+                return json(why == null || !why.isEmpty() ? new JSONObject().put("error", why == null ? "Vexa didn't answer" : why) : new JSONObject());
             }
             case "/web/shot": { // a picture of a screen, to look at (never to touch)
                 String which = param(query, "id");
@@ -529,7 +529,7 @@ final class WebDevices {
             }
             case "/web/new": {
                 JSONObject f = fresh(c, param(query, "agent"));
-                return json(f == null ? new JSONObject().put("error", "Buddy didn't answer") : f);
+                return json(f == null ? new JSONObject().put("error", "Vexa didn't answer") : f);
             }
             case "/web/set": return json(set(c, new JSONObject(new String(body, StandardCharsets.UTF_8))));
             case "/web/team": return json(team(c, new JSONObject(new String(body, StandardCharsets.UTF_8))));
@@ -548,7 +548,7 @@ final class WebDevices {
                     String e = hub.edit(s, in.optInt("index", -1), in.optString("text"));
                     return e == null ? "" : e;
                 });
-                return json(said == null || !said.isEmpty() ? new JSONObject().put("error", said == null ? "Buddy didn't answer" : said) : new JSONObject());
+                return json(said == null || !said.isEmpty() ? new JSONObject().put("error", said == null ? "Vexa didn't answer" : said) : new JSONObject());
             }
             case "/web/delete": { // the page asked "Delete this chat?" first; a working chat is stopped on the phone before
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -560,7 +560,7 @@ final class WebDevices {
                     hub.delete(s);
                     return "";
                 });
-                return json(said == null || !said.isEmpty() ? new JSONObject().put("error", said == null ? "Buddy didn't answer" : said) : new JSONObject());
+                return json(said == null || !said.isEmpty() ? new JSONObject().put("error", said == null ? "Vexa didn't answer" : said) : new JSONObject());
             }
             case "/web/fork": {
                 JSONObject in = new JSONObject(new String(body, StandardCharsets.UTF_8));
@@ -686,7 +686,7 @@ final class WebDevices {
                 hub.sessions.save(s);
                 hub.changed();
             } else if (in.has("dev")) { // (the next message has them, as on the phone)
-                if (in.optBoolean("dev") && !Linux.installed(c)) return "Buddy's Linux isn't installed on the phone";
+                if (in.optBoolean("dev") && !Linux.installed(c)) return "Vexa's Linux isn't installed on the phone";
                 hub.setDev(s, in.optBoolean("dev"));
             } else if (in.has("background")) {
                 if (in.optBoolean("background") && !Prefs.backgroundPaired(c)) return "background mode isn't set up on the phone";
@@ -697,7 +697,7 @@ final class WebDevices {
             } else return "nothing to change";
             return "";
         });
-        return err == null || !err.isEmpty() ? new JSONObject().put("error", err == null ? "Buddy didn't answer" : err) : new JSONObject();
+        return err == null || !err.isEmpty() ? new JSONObject().put("error", err == null ? "Vexa didn't answer" : err) : new JSONObject();
     }
 
     /** A team's member's chat: its team's chat (the leader's), while the member is in the team; else null. Main thread. */
@@ -900,7 +900,7 @@ final class WebDevices {
             hub.startTeamWhenFree(s, t, ask, s.backend, s.model == null ? "" : s.model);
             return "";
         });
-        return err == null ? new JSONObject().put("error", "Buddy didn't answer") : err.isEmpty() ? new JSONObject() : new JSONObject().put("error", err);
+        return err == null ? new JSONObject().put("error", "Vexa didn't answer") : err.isEmpty() ? new JSONObject() : new JSONObject().put("error", err);
     }
 
     /** A message from the page: into its chat, or a new chat with the default agent. */
@@ -961,7 +961,7 @@ final class WebDevices {
             return e == null ? "" : e;
         });
         JSONObject o = new JSONObject().put("chat", chat[0] == null ? JSONObject.NULL : chat[0]);
-        if (err == null || !err.isEmpty()) o.put("error", err == null ? "Buddy didn't answer" : err);
+        if (err == null || !err.isEmpty()) o.put("error", err == null ? "Vexa didn't answer" : err);
         return o;
     }
 
@@ -979,7 +979,7 @@ final class WebDevices {
             return "";
         });
         JSONObject o = new JSONObject();
-        if (result == null || !result.isEmpty()) o.put("error", result == null ? "Buddy didn't answer" : result);
+        if (result == null || !result.isEmpty()) o.put("error", result == null ? "Vexa didn't answer" : result);
         return o;
     }
 

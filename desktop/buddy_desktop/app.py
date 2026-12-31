@@ -47,7 +47,7 @@ class BuddyWindow(Adw.ApplicationWindow):
         self.pending_visual_description: str | None = None
         self.busy = False
 
-        self.set_title("Buddy")
+        self.set_title("Vexa")
         self.set_default_size(980, 700)
         self.add_css_class("buddy-root")
 
@@ -65,7 +65,7 @@ class BuddyWindow(Adw.ApplicationWindow):
         root.append(header)
 
         title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        title = Gtk.Label(label="Buddy")
+        title = Gtk.Label(label="Vexa")
         title.add_css_class("buddy-title")
         title.set_halign(Gtk.Align.START)
         subtitle = Gtk.Label(label="Linux desktop assistant")
@@ -224,7 +224,7 @@ class BuddyWindow(Adw.ApplicationWindow):
             return
         msgs = self.history.get_messages(self.current_conversation_id)
         if not msgs:
-            self._add_info_row("Hi, I'm Buddy. Ask me something, capture the screen, or use voice input.")
+            self._add_info_row("Hi, I'm Vexa. Ask me something, capture the screen, or use voice input.")
             return
         for msg in msgs:
             self._append_bubble(msg["role"], msg["content"], msg.get("meta") or {})
@@ -312,7 +312,7 @@ class BuddyWindow(Adw.ApplicationWindow):
 
         self._confirm(
             "Capture screen?",
-            "Buddy will capture the current desktop screen so it can analyze it. "
+            "Vexa will capture the current desktop screen so it can analyze it. "
             "The screenshot is stored locally and only sent to the configured vision provider if you use vision analysis.",
             after,
         )
@@ -427,7 +427,7 @@ class BuddyWindow(Adw.ApplicationWindow):
             hist_for_model = history[:-1] if history and history[-1].get("role") == "user" and history[-1].get("content") == text else history
             reply = chat_once(
                 provider_config=provider,
-                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Buddy.")),
+                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Vexa.")),
                 history=hist_for_model,
                 user_text=text,
                 vision_memory=self.vision_memory,
@@ -469,13 +469,13 @@ class BuddyWindow(Adw.ApplicationWindow):
         if target.startswith("http://") or target.startswith("https://"):
             self._do_confirmed_action(
                 "Open URL?",
-                f"Buddy will open this URL:\n{target}",
+                f"Vexa will open this URL:\n{target}",
                 lambda: open_url(target),
             )
         else:
             self._do_confirmed_action(
                 "Open application/command?",
-                f"Buddy will run this desktop command:\n{target}",
+                f"Vexa will run this desktop command:\n{target}",
                 lambda: open_app(target),
             )
 
@@ -486,13 +486,13 @@ class BuddyWindow(Adw.ApplicationWindow):
         if not (url.startswith("http://") or url.startswith("https://")):
             self.set_status("Enter an http(s) URL, or use Open app for commands.")
             return
-        self._do_confirmed_action("Open URL?", f"Buddy will open this URL:\n{url}", lambda: open_url(url))
+        self._do_confirmed_action("Open URL?", f"Vexa will open this URL:\n{url}", lambda: open_url(url))
 
     def on_open_app(self) -> None:
         cmd = self.open_url_entry.get_text().strip()
         if not cmd:
             return
-        self._do_confirmed_action("Open app/command?", f"Buddy will launch:\n{cmd}", lambda: open_app(cmd))
+        self._do_confirmed_action("Open app/command?", f"Vexa will launch:\n{cmd}", lambda: open_app(cmd))
 
     def _handle_run_command(self, cmd: str) -> None:
         if not bool(self.config.get("desktop", "allow_run_commands", default=False)):
@@ -500,7 +500,7 @@ class BuddyWindow(Adw.ApplicationWindow):
             return
         self._do_confirmed_action(
             "Run command?",
-            f"Buddy will run this command on your system:\n\n{cmd}\n\nOnly allow commands you trust.",
+            f"Vexa will run this command on your system:\n\n{cmd}\n\nOnly allow commands you trust.",
             lambda: run_command(cmd),
         )
 
@@ -600,7 +600,7 @@ class BuddyWindow(Adw.ApplicationWindow):
 
     def show_settings_dialog(self) -> None:
         dialog = Adw.PreferencesWindow(transient_for=self)
-        dialog.set_title("Buddy Settings")
+        dialog.set_title("Vexa Settings")
         dialog.set_default_size(760, 680)
 
         page = Adw.PreferencesPage()

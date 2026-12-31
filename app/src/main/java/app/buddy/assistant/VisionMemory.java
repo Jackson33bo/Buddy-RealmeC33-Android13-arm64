@@ -118,7 +118,7 @@ final class VisionMemory {
         if (!s.changes.isEmpty()) b.append("Cambios recientes: ").append(s.changes).append('\n');
         if (!s.elements.isEmpty()) b.append("Elementos/UI detectados: ").append(trim(s.elements, 700)).append('\n');
         b.append("Descripción visual: ").append(trim(s.description, Math.max(300, maxChars - b.length() - 40))).append('\n');
-        b.append("Usa esta descripción como la visión actual de Buddy. Si necesitas precisión de controles, usa read_screen. Si necesitas confirmar una imagen/canvas, usa screenshot o pide una nueva captura.");
+        b.append("Usa esta descripción como la visión actual de Vexa. Si necesitas precisión de controles, usa read_screen. Si necesitas confirmar una imagen/canvas, usa screenshot o pide una nueva captura.");
         String out = b.toString();
         return out.length() > maxChars ? out.substring(0, maxChars) + "…" : out;
     }

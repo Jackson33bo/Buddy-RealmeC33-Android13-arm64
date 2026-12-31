@@ -14,7 +14,7 @@ import java.util.Set;
  */
 final class QuickOpen {
     private static final String LIVE = "User (live voice): ";
-    private static final Set<String> LEAD = words("buddy oye hey hola ok vale por favor porfa puedes podrias me quiero "
+    private static final Set<String> LEAD = words("vexa buddy oye hey hola ok vale por favor porfa puedes podrias me quiero "
             + "que please can could you");
     private static final Set<String> VERBS = words("abre abreme abrir abra abrime open launch");
     private static final Set<String> FILLER = words("la el los las mi mis una un app aplicacion de the my");

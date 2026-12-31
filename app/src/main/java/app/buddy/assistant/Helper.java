@@ -148,8 +148,8 @@ final class Helper {
                     + "when the task calls for it):\n" + never;
         }
         if (Prefs.agentsTapBuddy(c)) {
-            text += (text.isEmpty() ? "" : "\n") + "The user switched on \"Let agents tap Buddy's screens\" in Buddy's "
-                    + "Settings. So, unlike the rule above, you may open Buddy and use its screens when the user asks: "
+            text += (text.isEmpty() ? "" : "\n") + "The user switched on \"Let agents tap Vexa's screens\" in Vexa's "
+                    + "Settings. So, unlike the rule above, you may open Vexa and use its screens when the user asks: "
                     + "the Chats list, a chat, and the main Settings screen. These parts stay the user's own, and a tap "
                     + "there answers BLOCKED: the bubble and its cards, approval cards, a chat's Linux tools chip and "
                     + "Chat options (with its scheduled task), and the screens for App permissions, Add a connection, a "
@@ -215,7 +215,7 @@ final class Helper {
     }
 
     private static final String AGENTS = "/root/.buddy/work/AGENTS.md";
-    static final String AGENTS_START = "<!-- buddy:start (Buddy keeps this part up to date; your own instructions go outside it) -->",
+    static final String AGENTS_START = "<!-- buddy:start (Vexa keeps this part up to date; your own instructions go outside it) -->",
             AGENTS_END = "<!-- buddy:end -->";
 
     /**
