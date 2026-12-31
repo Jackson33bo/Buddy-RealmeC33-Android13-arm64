@@ -269,11 +269,26 @@ public class SignInActivity extends Screen implements Account.Listener {
                 break;
             case ERROR:
                 header(R.drawable.ms_error, getString(R.string.signin_error_title), acc.detail, false);
-                primary(getString(R.string.signin_try_again), v -> {
+                final View.OnClickListener again = v -> {
+                    acc.verifyUrl = null;
                     acc.step = Account.Step.CHECKING;
                     acc.refresh(this);
                     render();
-                });
+                };
+                final String verify = acc.verifyUrl;
+                if (verify != null) { // (it stays: the user comes back here from the page)
+                    primary(getString(R.string.signin_verify_button), v -> {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(verify)));
+                        } catch (Exception e) {
+                            Toast.makeText(this, R.string.signin_no_browser_page, Toast.LENGTH_LONG).show();
+                        }
+                    });
+                    secondary(getString(R.string.signin_try_again), again);
+                    secondary(getString(R.string.signin_copy_link), v -> copy(verify, getString(R.string.signin_link_copied)));
+                } else {
+                    primary(getString(R.string.signin_try_again), again);
+                }
                 if (!acc.errorDetail.isEmpty()) { // what the installer itself said, for a bug report
                     final String raw = acc.errorDetail;
                     secondary(getString(R.string.signin_details), v -> {

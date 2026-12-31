@@ -1263,6 +1263,8 @@
     <string name="signin_check_updates">Check for updates</string>
 
     <!-- Sign-in screen: error. -->
+    <string name="signin_verify_google">Google wants to check that this account is yours before it lets Antigravity in. Open the page with the same Google account, follow its steps, then come back and sign in again.</string>
+    <string name="signin_verify_button">Verify my account</string>
     <string name="signin_error_title">Something went wrong</string>
     <!-- Button. -->
     <string name="signin_try_again">Try again</string>

@@ -114,6 +114,8 @@ final class Account {
     volatile boolean viaGh;
     /** A failed install's own output, behind Details when detail says it in plain words ("" otherwise). */
     volatile String errorDetail = "";
+    /** Google wants the user to verify their account before Antigravity may sign in: its page for that, else null. */
+    volatile String verifyUrl;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static volatile Context app;
@@ -1066,6 +1068,7 @@ final class Account {
         url = null;
         state = null;
         userCode = null;
+        verifyUrl = null;
         loginCancelled = false;
         remote = onOtherDevice || copilot();
         set(Step.WAITING_BROWSER, app.getString(R.string.signin_starting));
@@ -1179,10 +1182,13 @@ final class Account {
                 set(Step.ERROR, app.getString(R.string.signin_not_finished, why));
                 return;
             }
+            final String verify = agy() ? AccountRules.verifyPage(stripAnsi(out.toString())) : null;
             step = Step.CHECKING;
             refresh(app);
             main.postDelayed(() -> {
-                if (step == Step.SIGNED_OUT) set(Step.ERROR, app.getString(R.string.signin_not_finished, why));
+                if (step != Step.SIGNED_OUT) return;
+                verifyUrl = verify;
+                set(Step.ERROR, verify != null ? app.getString(R.string.signin_verify_google) : app.getString(R.string.signin_not_finished, why));
             }, 4000);
         }).start();
     }

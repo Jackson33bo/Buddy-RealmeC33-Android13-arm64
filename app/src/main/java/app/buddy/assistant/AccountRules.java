@@ -96,4 +96,15 @@ final class AccountRules {
         }
         return text;
     }
+
+    private static final java.util.regex.Pattern VERIFY = java.util.regex.Pattern.compile(
+            "https://accounts\\.google\\.com/(?:v\\d+/)?signin/continue\\?[^\\s\"'<>)]+");
+
+    /** Google's page to verify an account, in what Antigravity said when Google refused the sign-in for that; or null. */
+    static String verifyPage(String said) {
+        java.util.regex.Matcher m = VERIFY.matcher(said == null ? "" : said);
+        String last = null;
+        while (m.find()) last = m.group();
+        return last;
+    }
 }

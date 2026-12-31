@@ -36,6 +36,10 @@ public final class AccountRulesTests {
             last = p;
         }
         check("u=••••••&x".equals(AccountRules.scrub("u=Ab3-secret&x", Arrays.asList("Ab3-secret", ""))), "scrub");
+        String page = "https://accounts.google.com/v3/signin/continue?plt=Ab-1_x&continue=https://developers.google.com/gemini-code-assist/auth/auth_success_gemini&authuser";
+        check(page.equals(AccountRules.verifyPage("Error: verify your account (" + page + ")\r\n")), "Google's account check");
+        check(AccountRules.verifyPage("https://accounts.google.com/o/oauth2/auth?x=1") == null && AccountRules.verifyPage(null) == null
+                && AccountRules.verifyPage("https://accounts.google.com.evil.com/signin/continue?x=1") == null, "not any page");
         System.out.println("AccountRulesTests ok");
     }
 }
