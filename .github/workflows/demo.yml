@@ -49,7 +49,8 @@ jobs:
         if: always()
         run: |
           sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null
-          for f in demo/*.mp4; do
-            ffmpeg -v error -y -i "$f" -vf "fps=15,scale=480:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")"
+          for f in demo/*.mp4 demo/*.png; do
+            case $f in *.png) echo "FILE $(basename "$f")"; ffmpeg -v error -y -i "$f" -vf scale=360:-2 /tmp/s.jpg; base64 -w 1000 /tmp/s.jpg; echo ENDFILE; continue ;; esac
+            ffmpeg -v error -y -i "$f" -vf "fps=15,scale=540:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")"
             echo "FILE $(basename "$f")"; base64 -w 1000 "/tmp/$(basename "$f")"; echo "ENDFILE"
           done

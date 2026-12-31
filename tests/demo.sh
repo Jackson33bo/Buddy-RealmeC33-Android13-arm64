@@ -8,6 +8,8 @@ mkdir -p "$OUT"
 up() { for _ in $(seq 60); do [[ $(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]] && return 0; sleep 2; done; return 1; }
 up; for _ in 1 2 3 4 5; do adb root && break; sleep 3; done; sleep 3; up
 adb shell wm size 720x1600; adb shell wm density 300
+adb shell "setprop persist.sys.locale es-ES; setprop sys.boot_completed 0; stop; start"; sleep 15; up; sleep 15 # the phone in Spanish
+adb shell getprop persist.sys.locale
 adb shell settings put system screen_off_timeout 1800000
 adb install -r -g "$APK" || exit 1
 adb logcat -G 8M
@@ -36,10 +38,6 @@ for try in 1 2 3; do
   adb shell input keyevent KEYCODE_BACK; sleep 15
 done
 adb logcat -d -v brief | grep -q "install over, signed in true" || { echo "DEMO no OpenCode"; exit 1; }
-adb shell settings put global sysui_demo_allowed 1
-demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
-demo enter; demo battery -e level 100 -e plugged false; demo network -e wifi show -e level 4 -e fully true; demo notifications -e visible false
-
 tap() { # the first thing whose text or description matches $1
   local at
   for _ in 1 2 3 4 5; do
@@ -55,22 +53,42 @@ for n in E.fromstring(sys.stdin.buffer.read()).iter("node"):
   echo "DEMO nothing to tap: $1"; adb exec-out cat /sdcard/u.xml | grep -oE '(text|content-desc)="[^"]+"' | head -40
   return 1
 }
-film() { # film <name> <seconds> <the order>
-  local name=$1 secs=$2 say=$3
+CHATS=/data/data/$PKG/files/chats
+newest() { adb shell "ls -t $CHATS/*.json | head -1" | tr -d '\r'; }
+film() { # film <name> <seconds at most> <the order>: until Vexa has answered, its approval cards approved as the user would
+  local name=$1 end=$((SECONDS + $2)) say=$3 rec chat state last="" since=$SECONDS at n=0
+  adb shell am force-stop com.android.settings; adb shell am force-stop com.google.android.deskclock
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
   adb shell am start -W -n $PKG/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$say'" >/dev/null
-  sleep 3; tap 'OpenCode'; sleep 4
-  adb shell screenrecord --bit-rate 5000000 --time-limit "$secs" /sdcard/$name.mp4 & local rec=$!
-  sleep 3; tap '^Enviar$'
-  wait $rec; sleep 1
-  adb pull /sdcard/$name.mp4 "$OUT/$name.mp4" >/dev/null
+  sleep 3; tap 'OpenCode'; sleep 8
+  rm -f stop; (for i in 1 2 3; do [[ -f stop ]] || adb shell screenrecord --bit-rate 5000000 --time-limit 175 /sdcard/$name-$i.mp4; done) & rec=$!
+  sleep 3; adb shell input tap 634 1531 # Send
+  sleep 5; chat=$(newest); echo "DEMO $name chat $chat"
+  while ((SECONDS < end)); do
+    adb exec-out screencap > screen.raw
+    at=$(python3 tests/approve_card.py < screen.raw)
+    if [[ -n $at ]]; then
+      n=$((n + 1)); adb exec-out screencap -p > "$OUT/$name-card$n.png"
+      sleep 1; echo "DEMO $name approves at $at"; adb shell input tap $at; sleep 2; since=$SECONDS
+    fi
+    state=$(adb exec-out cat "$chat" | md5sum)
+    [[ $state != "$last" ]] && { last=$state; since=$SECONDS; }
+    ((SECONDS - since > 30)) && break
+    sleep 1
+  done
+  adb shell am start -n $PKG/.ChatActivity --es id "$(basename "$chat" .json)" >/dev/null; sleep 8 # what it answered
+  touch stop; adb shell pkill -INT screenrecord; wait $rec; sleep 2
+  for i in 1 2 3; do adb pull /sdcard/$name-$i.mp4 "$OUT/" >/dev/null 2>&1; done
   adb exec-out screencap -p > "$OUT/$name-end.png"
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; echo "DEMO $name last screen:"; adb exec-out cat /sdcard/u.xml | grep -oE 'text="[^"]+"' | head -40
-  echo "DEMO $name log:"; adb logcat -d -v time | grep -E "Buddy" | cut -c1-260 | tail -60
+  echo "DEMO $name chat:"; adb exec-out cat "$chat" | cut -c1-6000; echo
+  adb shell "tail -c 1500 \$(ls -t \$(find /data/data/$PKG/files/linux/alpine -name last-error.log) | head -1)"
+  adb logcat -d -v time | grep -E "Buddy" | cut -c1-260 | tail -40
 }
-film alarma 175 "Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio"
-echo "DEMO proof alarm:"; adb shell dumpsys alarm | grep -iE "Next alarm clock|deskclock" | head -8
-adb shell settings get system next_alarm_formatted
 adb shell cmd uimode night no
-film oscuro 175 "Activa el tema oscuro en los Ajustes y luego dime que version de Android tengo"
+film alarma 420 "Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio"
+echo "DEMO proof alarm:"; adb shell settings get system next_alarm_formatted; adb shell dumpsys alarm | grep -iA3 "Next alarm clock" | head -8
+film oscuro 420 "Activa el tema oscuro en los Ajustes y luego dime que version de Android tengo"
 echo "DEMO proof dark:"; adb shell cmd uimode night; adb shell getprop ro.build.version.release
+adb shell cmd uimode night no
+film contacto 420 "Crea en Contactos un contacto llamado Sam con el telefono 555 0100 y guardalo"
+echo "DEMO proof contact:"; adb shell content query --uri content://com.android.contacts/data/phones --projection display_name:data1
