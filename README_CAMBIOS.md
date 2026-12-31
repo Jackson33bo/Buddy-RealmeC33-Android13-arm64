@@ -1,3 +1,10 @@
+# Vexa: el límite gratis de OpenCode, 2.13.16 (31-12-2026)
+
+- Un chat nuevo de OpenCode hace una petición menos: ya no le pide al modelo un título que Vexa no usa.
+- Cuando OpenCode llega a su límite gratis, el chat explica de quién es el límite y cómo seguir con otro agente gratuito (modo Auto).
+- Vexa no puede ampliar ese límite: lo pone OpenCode y no dice cuánto da.
+- Sin probar en un C33.
+
 # Vexa: el nombre nuevo, 2.13.15 (31-12-2026)
 
 - Buddy se llama ahora **Vexa** en la app, los idiomas, los agentes, la web y la documentación.

@@ -3679,6 +3679,7 @@
     <string name="delete_agent_records_info">%1$s · %2$s can\'t pick this conversation up again</string>
     <string name="delete_record_failed">An agent\'s record of the chat wasn\'t deleted: %1$s</string>
     <!-- Auto: free agents, one after the other (issue #32) -->
+    <string name="opencode_free_limit">This is OpenCode\'s own limit for its free models, not Vexa\'s. OpenCode doesn\'t say how much it gives, and people on the same network may share it, so it can come up at your first message. To go on now, tap this chat\'s model and pick Auto: it moves to another free agent by itself. For that, set up at least one more in Settings → Agents and models (Antigravity, GitHub Copilot, Grok or OpenRouter\'s free models).</string>
     <string name="auto_name">Auto</string>
     <string name="auto_row_help">Starts on the first free agent that isn\'t at its limit. When one hits its limit, the next one carries on by itself.</string>
     <string name="auto_new_chat_sub">Free agents, one after the other: when one hits its limit, the next carries on.</string>

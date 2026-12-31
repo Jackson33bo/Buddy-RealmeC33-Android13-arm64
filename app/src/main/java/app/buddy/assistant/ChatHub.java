@@ -1454,7 +1454,10 @@ final class ChatHub {
      * Stop. A try while waiting: its errors are shown now if it failed for another reason, which ends the wait.
      */
     private boolean autoEnd(Sessions.Session ses) {
-        if (!ses.autoRun) return false;
+        if (!ses.autoRun) {
+            freeLimitNote(ses);
+            return false;
+        }
         boolean hold = ses.autoHold, skipped = ses.autoSkip;
         ses.autoRun = ses.autoHold = ses.autoSkip = false;
         List<String> held = new ArrayList<>(ses.heldErrors);
@@ -1521,6 +1524,16 @@ final class ChatHub {
         }
         sessions.save(ses);
         return true;
+    }
+
+    /** OpenCode's free limit ended a chat that isn't on Auto: whose limit it is and how to go on, under OpenCode's error. */
+    private void freeLimitNote(Sessions.Session ses) {
+        if (!"opencode".equals(ses.backend) || !"failed".equals(ses.outcome) || !Auto.eligible(app, ses)) return;
+        for (String e : ses.runErrors) {
+            if (!Limits.freeOpenCode(e)) continue;
+            add(ses, Bubble.Kind.NOTE, app.getString(R.string.opencode_free_limit));
+            return;
+        }
     }
 
     /** At most this much of the steps done for a message is handed on (its end: where the work stands). */

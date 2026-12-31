@@ -3325,6 +3325,7 @@
     <string name="delete_agent_records_info">%1$s · %2$s ya no podrán retomar esta conversación</string>
     <string name="delete_record_failed">No se eliminó el registro de un agente: %1$s</string>
     <!-- Auto: free agents, one after the other (issue #32) -->
+    <string name="opencode_free_limit">Es el límite de OpenCode para sus modelos gratuitos, no de Vexa. OpenCode no dice cuánto da, y puede que lo compartan las personas de una misma red, así que a veces salta con el primer mensaje. Para seguir ahora, toca el modelo de este chat y elige Auto: pasa solo a otro agente gratuito. Para eso configura al menos uno más en Ajustes → Agentes y modelos (Antigravity, GitHub Copilot, Grok o los modelos gratuitos de OpenRouter).</string>
     <string name="auto_name">Auto</string>
     <string name="auto_row_help">Empieza con el primer agente gratuito que no esté en su límite. Cuando uno llega a su límite, el siguiente sigue por sí solo.</string>
     <string name="auto_new_chat_sub">Agentes gratuitos, uno tras otro: cuando uno llega a su límite, sigue el siguiente.</string>

@@ -99,6 +99,11 @@ final class Limits {
             + "|not supported|not recognized|does not exist|doesn't exist)|(?:invalid|unknown) model|model_?not_?(?:found|supported)"
             + "|no endpoints found|not a valid model");
 
+    /** The error is the daily limit of OpenCode's free models (not a plan's or a workspace's). */
+    static boolean freeOpenCode(String text) {
+        return text != null && text.toLowerCase(Locale.ROOT).contains("free usage limit");
+    }
+
     private static Limit limit(String agent, String text, String low, long now) {
         switch (agent) {
             case "agy":
