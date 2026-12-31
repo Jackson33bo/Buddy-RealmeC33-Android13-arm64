@@ -51,7 +51,7 @@ final class LiveOrder {
                     + "escribe escribeme teclea type baja sube desliza scroll vuelve cierra busca manda mandale envia enviale "
                     + "llama dile apaga enciende silencia pausa acerca aleja agranda encoge achica gira rota"),
             /** Said between orders, or before one. */
-            BETWEEN = set("y luego despues ahora entonces vexa bexa buddy vale ok oye venga and then now please porfa tambien"),
+            BETWEEN = set("y luego despues ahora entonces vexa bexa becsa beksa vecsa veksa buddy eh em bueno pues mira vale ok oye venga and then now please porfa tambien"),
             COURTESY = set("por favor porfa please gracias"),
             POINTS = set("aqui ahi alli esto eso este esta ese esa here this that"),
             /** An order can't end in these: more is coming. */
@@ -174,7 +174,7 @@ final class LiveOrder {
     private static String target(String[] w, int from, int to) {
         while (from < to && TO.contains(w[from])) from++;
         String t = join(w, from, to);
-        return t.replaceFirst("^(?:la |the )?(?:app|aplicacion)(?: de| del)? ", "");
+        return t.replaceFirst("^(?:(?:la|the|esta|esa|this|that) )?(?:app|aplicacion)(?: de| del| esta| que se llama| llamada| called)? ", "");
     }
 
     private static String app(String what, List<String> apps) {
@@ -184,7 +184,8 @@ final class LiveOrder {
             if (n.equals(what)) return a;
             if (n.equals(bare) || (n + " app").equals(bare)) found = a; // ("the Settings app")
         }
-        return found;
+        int same = found == null ? Said.same(bare, apps) : -1;
+        return same >= 0 ? apps.get(same) : found;
     }
 
     /** The ways the thing named may be written on the screen, likeliest first ("el chat de Ana": that, then "ana"). */

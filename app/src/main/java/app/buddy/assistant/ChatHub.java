@@ -709,7 +709,7 @@ final class ChatHub {
         String[] place = o != null ? null : Places.order(text);
         if (o != null) did = LocalActions.run(svc, o, ses);
         else if (place != null && ToolSwitch.on(app, "open_app", ses)) did = LocalActions.go(svc, place);
-        else if (QuickOpen.asks(text) && ToolSwitch.on(app, "open_app", ses)) {
+        else if (QuickOpen.asksOnly(text) && ToolSwitch.on(app, "open_app", ses)) {
             try {
                 List<String> names = new ArrayList<>(), packages = new ArrayList<>();
                 EarlyVoice.list(app, names, packages);

@@ -129,6 +129,7 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
         super.onServiceConnected();
         instance = this;
         AppNames.warmUp(getPackageManager());
+        Said.called(Prefs.wakeName(this));
         Prefs.setAccessWanted(this, true); // the user has it on (see restoreAccess)
         Theme.load(this);
         orientation = getResources().getConfiguration().orientation;

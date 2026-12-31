@@ -33,6 +33,8 @@ public final class PlacesTests {
         is("Oye, abre la configuración del wifi, por favor", "page", wifi, "wifi");
         is("abre los ajustes de Wi-Fi", "page", wifi, "wi fi");
         is("open the bluetooth settings", "page", bt, "bluetooth");
+        is("Becsa, quiero que me abras los ajustes de Bluetooth, gracias", "page", bt, "bluetooth");
+        is("Vexa busca gatos en YouTube", "search", "gatos", "YouTube");
         is("ve a ajustes de batería", "page", "android.intent.action.POWER_USAGE_SUMMARY", "bateria");
         is("abre ajustes de pantalla y brillo", "page", "android.settings.DISPLAY_SETTINGS", "pantalla y brillo");
         for (String no : new String[]{"abre ajustes", "activa el bluetooth", "abre los ajustes de bluetooth y actívalo", "abre la cámara", "abre el sonido",

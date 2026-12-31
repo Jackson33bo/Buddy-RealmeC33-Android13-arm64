@@ -41,6 +41,16 @@ public final class LocalOrderTests {
         check("pon un temporizador de 5 minutos", "TIMER 300");
         check("pon un temporizador de una hora", "TIMER 3600");
         check("pon un temporizador de 0 minutos", "null");
+        check("Becsa, sube un poco el volumen", "VOLUME_STEP 7");
+        check("oye vexa quiero que me subas el volumen un poquito más", "VOLUME_STEP 7");
+        check("súbele al volumen", "VOLUME_STEP 15");
+        check("a ver, baja, eh, el volumen", "VOLUME_STEP -15");
+        check("¿me bajas el volumen por favor?", "VOLUME_STEP -15");
+        check("necesito que enciendas la linterna del móvil", "TORCH 1");
+        check("vexa podrías apagarme la linterna, gracias", "TORCH 0");
+        check("quiero que hagas una captura de pantalla", "SCREENSHOT 0");
+        check("vexa ponme un temporizador de 10 minutos por favor", "TIMER 600");
+        check("quiero que no subas el volumen", "null");
         for (String s : new String[]{"sube el volumen y manda un mensaje a Ana", "sube", "sube el", "no subas el volumen",
                 "sube el volumen, abre YouTube", "para", "pausa el despertador", "enciende la luz del salón", "borra las notificaciones",
                 "haz una captura y envíala", "¿cómo subo el volumen?", "sube el volumen de la llamada", "", null}) check(s, "null");

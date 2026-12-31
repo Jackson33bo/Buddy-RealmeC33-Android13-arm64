@@ -122,12 +122,14 @@ final class Places {
      */
     static String[] order(String said) {
         if (said == null || said.length() > 160) return null;
-        Matcher m = FIND.matcher(said.trim());
+        said = said.trim();
+        for (int sp; (sp = said.indexOf(' ')) > 0 && Said.name(plain(said.substring(0, sp))); ) said = said.substring(sp + 1).trim();
+        Matcher m = FIND.matcher(said);
         if (m.matches()) {
             String words = m.group(1).trim();
             return MORE.matcher(words).find() || MORE.matcher(m.group(2)).find() ? null : new String[]{"search", words, m.group(2).trim()};
         }
-        String s = plain(said).replaceFirst("^(?:oye|hey|vale|ok|por favor|please) ", "").replaceFirst(" (?:por favor|please)$", "");
+        String s = Said.tidy(plain(said));
         m = PAGE.matcher(s);
         if (!m.matches()) return null;
         String of = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3), name = NAMES.get(of);

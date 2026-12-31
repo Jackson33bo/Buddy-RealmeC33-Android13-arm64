@@ -5,6 +5,7 @@
 - **Desde la 2.13.17 o anterior hay que mudarse una vez:** la nueva se instala al lado. Copia en la vieja, recuperar en la nueva ([pasos](docs/GUIDE.md#updating)).
 - La IA sigue sin poder tocar por órdenes del móvil ni a Vexa ni a Buddy.
 - Desde Termux ahora es `ssh vexa`.
+- **Las órdenes sin IA entienden mejor:** se saltan las palabras que sobran («Vexa, a ver, quiero que me abras esta aplicación, YouTube, por favor»), el nombre mal oído («Becsa», «Texas»…) y los nombres de apps como se dicen («you tube», «guasap», «Chrome»). «No abras YouTube» sigue sin abrir nada, y si el nombre puede ser de dos apps, decide la IA.
 
 # Vexa: el límite gratis de OpenCode, 2.13.17 (31-12-2026)
 

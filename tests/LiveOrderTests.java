@@ -38,6 +38,8 @@ public final class LiveOrderTests {
         is("not an app: on the screen", spoken("abre el chat de mamá"), "TAP el chat de mama@1");
         is("name with accents", spoken("Abre la cámara, por favor."), "OPEN Cámara@1");
         is("app after the name", spoken("open the YouTube app"), "OPEN YouTube@1");
+        is("this app, by its name", spoken("becsa abre esta aplicación WhatsApp"), "OPEN WhatsApp@1");
+        is("as it is heard", spoken("abre whats app"), "OPEN WhatsApp@1");
         is("article in the name", spoken("abre el país"), "OPEN El País@1");
         is("volume isn't scrolling", spoken("baja el volumen"), "LOCAL baja el volumen@1");
         is("back and home", spoken("vuelve atrás"), "LOCAL vuelve atras@1");

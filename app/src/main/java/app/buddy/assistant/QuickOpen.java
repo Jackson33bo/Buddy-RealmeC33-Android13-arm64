@@ -17,9 +17,13 @@ final class QuickOpen {
     private static final Set<String> LEAD = words("vexa bexa buddy oye hey hola ok vale por favor porfa puedes podrias me quiero "
             + "que please can could you");
     private static final Set<String> VERBS = words("abre abreme abrir abra abrime open launch");
-    private static final Set<String> FILLER = words("la el los las mi mis una un app aplicacion de the my");
+    private static final Set<String> FILLER = words("la el los las mi mis una un app aplicacion de the my "
+            + "esta este esa ese esto programa juego icono del que se llama llamada llamado this that application called named abre open ,");
+    /** Other ways to ask for an app, when it is all that is asked ("entra en YouTube"): see only. */
+    private static final Set<String> GO = words("abre open launch entra metete ve vete lanza ejecuta inicia start"),
+            INTO = words("en a al dentro to into");
     /** What may follow the name: the rest of the task. */
-    private static final Set<String> NEXT = words(", y e para luego despues and then to por please for porfa ahora now");
+    private static final Set<String> NEXT = words(", y e para luego despues and then to por please for porfa ahora now app application");
 
     /** Orders that only work the phone's own switches: nothing is written, sent, bought or deleted by them. */
     private static final Set<String> SIMPLE = words("abre abreme abrir abra abrime open launch sube subeme baja bajame "
@@ -50,7 +54,7 @@ final class QuickOpen {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
     }
 
-    private static String plain(String s) {
+    static String plain(String s) {
         return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT)
                 .replaceAll("[,.;:!?¡¿]+", " , ").trim().replaceAll("\\s+", " ");
     }
@@ -58,25 +62,35 @@ final class QuickOpen {
     private static final Set<String> LATER = new java.util.HashSet<>(Arrays.asList(
             "cuando", "when", "whenever", "cada", "every", "siempre"));
 
-    private static final Set<String> TAIL = words("por favor porfa please gracias thanks ahora now ya vexa bexa buddy ,");
+    private static final Set<String> TAIL = words("por favor porfa please gracias thanks ahora now ya vexa bexa becsa beksa vecsa buddy vale ok app application ,");
 
     /** The message without its case, accents, punctuation, greeting ("Buddy, por favor…") and courtesy at the end. */
     static String bare(String message) {
         if (message == null || message.length() > 200) return null;
-        String[] w = plain(message).split(" ");
+        String[] w = Said.tidy(plain(message)).split(" ");
         int from = 0, to = w.length;
         while (from < to && (LEAD.contains(w[from]) || w[from].equals(","))) from++;
         while (to > from && TAIL.contains(w[to - 1])) to--;
         for (int k = from; k < to; k++) if (w[k].equals(",")) return null; // more than one thing said
-        return String.join(" ", Arrays.copyOfRange(w, from, to));
+        return Said.amount(String.join(" ", Arrays.copyOfRange(w, from, to)));
+    }
+
+    /** Does an order begin with this word? */
+    static boolean orders(String w) {
+        return SIMPLE.contains(w) || GO.contains(w);
+    }
+
+    /** Whether the whole message may only ask for an app: more ways of saying it than asks. */
+    static boolean asksOnly(String message) {
+        return message != null && order(message, new int[1], GO) != null;
     }
 
     /** "abre YouTube" and nothing else: the app's index, or -1. */
     static int only(String message, List<String> names) {
         int[] end = new int[1];
-        int i = match(message, names, end);
+        int i = match(message, names, end, GO, true);
         if (i < 0) return -1;
-        String[] w = request(message, new int[1]);
+        String[] w = order(message, new int[1], GO);
         for (int k = end[0]; k < w.length; k++) if (!TAIL.contains(w[k])) return -1;
         return i;
     }
@@ -99,7 +113,7 @@ final class QuickOpen {
 
     private static String[] order(String message, int[] from, Set<String> verbs) {
         int live = message.lastIndexOf(LIVE);
-        String[] w = plain(live < 0 ? message : message.substring(live + LIVE.length())).split(" ");
+        String[] w = Said.tidy(plain(live < 0 ? message : message.substring(live + LIVE.length()))).split(" ");
         int i = 0;
         // "open Spotify when I plug in headphones" is for later: nothing opens now
         for (String word : w) if (LATER.contains(word)) return null;
@@ -116,7 +130,7 @@ final class QuickOpen {
 
     /** The index in names of the app to open, or -1. */
     static int match(String message, List<String> names) {
-        return match(message, names, new int[1]);
+        return match(message, names, new int[1], VERBS, true);
     }
 
     /**
@@ -126,7 +140,7 @@ final class QuickOpen {
      */
     static int early(String partial, List<String> names, boolean stood) {
         int[] end = new int[1];
-        int i = match(partial, names, end);
+        int i = match(partial, names, end, VERBS, false);
         if (i < 0) return -1;
         String name = plain(names.get(i)) + " ";
         for (String other : names) if (plain(other).startsWith(name)) return -1;
@@ -150,11 +164,17 @@ final class QuickOpen {
         return !DANGLING.contains(w[w.length - 1]) && !DANGLING.contains(w[last]);
     }
 
-    /** end: the index of the first word after the app's name. */
-    private static int match(String message, List<String> names, int[] end) {
+    /**
+     * end: the index of the first word after the app's name. near: a name that is nearly one app's will do ("you tube");
+     * not while the user is still talking.
+     */
+    private static int match(String message, List<String> names, int[] end, Set<String> verbs, boolean near) {
+        if (message == null) return -1;
         int[] from = new int[1];
-        String[] w = request(message, from);
+        String[] w = order(message, from, verbs);
         if (w == null) return -1;
+        boolean opens = VERBS.contains(w[from[0] - 1]);
+        while (!opens && from[0] < w.length && INTO.contains(w[from[0]])) from[0]++;
         String[] plain = new String[names.size()];
         for (int k = 0; k < plain.length; k++) plain[k] = plain(names.get(k));
         for (int i = from[0]; i < w.length; i++) { // as written first ("El País"), then without "la app de"
@@ -172,7 +192,15 @@ final class QuickOpen {
                     return found;
                 }
             }
-            if (!FILLER.contains(w[i])) return -1;
+            if (FILLER.contains(w[i])) continue;
+            if (!near) return -1;
+            int to = i + 1;
+            while (to < w.length && !NEXT.contains(w[to]) && !TAIL.contains(w[to])) to++;
+            if (to < w.length && w[to].equals("app") && Said.same(String.join(" ", Arrays.copyOfRange(w, i, to + 1)), names) >= 0) to++; // "whats app"
+            String said = String.join(" ", Arrays.copyOfRange(w, i, to));
+            end[0] = to;
+            // ("ve a casa" isn't an app that has "casa" in its name)
+            return opens ? Said.app(said, names) : Math.max(-1, Said.same(said, names));
         }
         return -1;
     }

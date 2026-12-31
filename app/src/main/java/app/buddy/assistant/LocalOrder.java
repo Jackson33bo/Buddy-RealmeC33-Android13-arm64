@@ -24,7 +24,7 @@ final class LocalOrder {
     private static final String VOL = "(?:(?:el|the) )?(?:volumen|volume|sonido|sound)(?: (?:de la musica|del movil|del telefono))?";
     private static final String TRACK = "(?:(?:la|el|the|a) )?(?:cancion|tema|pista|song|track)";
     private static final String PLAYING = "(?: (?:(?:la|el|the) )?(?:musica|video|cancion|reproduccion|music|song))?";
-    private static final String TORCH_NAME = "(?:(?:la|the) )?(?:linterna|flashlight|torch)";
+    private static final String TORCH_NAME = "(?:(?:la|the) )?(?:linterna|flashlight|torch)(?: del (?:movil|telefono|celular))?";
     private static final Pattern
             UP = p("(?:sube|subeme|subir|aumenta) " + VOL + "( un poco| mucho| mas)?|turn up " + VOL + "|turn " + VOL + " up|volume up"),
             DOWN = p("(?:baja|bajame|bajar|reduce) " + VOL + "( un poco| mucho| mas)?|turn down " + VOL + "|turn " + VOL + " down|volume down"),

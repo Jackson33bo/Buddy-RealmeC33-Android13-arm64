@@ -538,6 +538,7 @@ final class Prefs {
 
     static void setWakeName(Context c, String name) {
         sp(c).edit().putString("wake_name", name).apply();
+        Said.called(name);
     }
 
     static boolean wakeWord(Context c) {
