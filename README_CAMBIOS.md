@@ -1,4 +1,4 @@
-# Buddy para realme C33: ratón, apertura de apps y accesibilidad (24-12-2026)
+# Vexa para realme C33: ratón, apertura de apps y accesibilidad (24-12-2026)
 
 - **Ratón:** la misma imagen (mismos bytes), ahora en su proporción original (64×67), con un borde oscuro suave para verse sobre fondos claros. Se compone una vez; quieto no consume CPU. El vértice marca el punto exacto, también en los bordes.
 - **Abrir apps:** los mensajes que no piden abrir nada ya no consultan la lista de apps; los nombres se leen una vez en segundo plano; la espera mínima tras abrir baja de 0,85 s a 0,65 s.
@@ -8,11 +8,11 @@
 - **Juegos con Godot:** instrucciones para que escriba el proyecto, lo guarde en Descargas y lo importe en Godot, en vez de negarse. Sin probar con Godot.
 - **`save_project`:** herramienta nueva que crea un juego o proyecto como .zip en Descargas sin Linux.
 - **Editor visual de Godot:** ya no se dice "no ha cambiado nada" tras cada toque en apps que dibujan su pantalla; se puede escribir en sus cuadros de texto (Android 13); las instrucciones ya no le desvían del editor. Sin probar con Godot.
-- **Memoria de fallos:** herramienta `lessons` (sin Linux), hasta 30 notas cortas que cada chat recibe; incluida en la copia de seguridad. Para verlas o borrarlas, pídeselo a Buddy.
+- **Memoria de fallos:** herramienta `lessons` (sin Linux), hasta 30 notas cortas que cada chat recibe; incluida en la copia de seguridad. Para verlas o borrarlas, pídeselo a Vexa.
 - **Aspecto Cristal:** toda la app, el panel, el muñeco y el icono con el estilo del ratón (hielo, brillo cian, borde azul oscuro). Es el aspecto por defecto; los colores anteriores siguen en Ajustes → apariencia.
 - **Medidas:** `tests/device.sh` registra tiempos (`BuddyPerf`). Son de emulador, no de un C33. No se ha probado en el teléfono.
 
-# Buddy: optimización de velocidad (22-12-2026)
+# Vexa: optimización de velocidad (22-12-2026)
 
 Misma aplicación, misma interfaz, mismas funciones y mismo cerebro de IA. Solo cambia cómo se ejecutan y esperan las acciones.
 
@@ -34,7 +34,7 @@ Por tanto, considera los cambios **implementados pero sin validar en el teléfon
 | Acción | Antes (espera fija en el código) | Ahora |
 |---|---|---|
 | Tras cada gesto | 250 ms | Sin pausa fija: se espera a los eventos de accesibilidad |
-| Antes de cada gesto | 120 ms siempre | Solo si la burbuja de Buddy está en el camino del dedo |
+| Antes de cada gesto | 120 ms siempre | Solo si la burbuja de Vexa está en el camino del dedo |
 | Pulsación | 60 ms de contacto | 40 ms |
 | Pulsación larga | 700 ms | Umbral del teléfono + 150 ms |
 | Scroll | 400 ms + comprobación | Termina cuando la lista deja de moverse |
@@ -61,12 +61,12 @@ Modificados: `Tools.java`, `BuddyService.java`, `LiveVision.java`, `ScreenCaptur
 ## Compilar el APK con GitHub Actions
 
 1. Los cambios están en la rama `optimizar-velocidad`.
-2. En la pestaña **Actions**, abre *Build Buddy APK* y espera a que termine (o usa *Run workflow*).
-3. Descarga el artefacto `Buddy-RealmeC33-Android13-arm64-APK`.
+2. En la pestaña **Actions**, abre *Build Vexa APK* y espera a que termine (o usa *Run workflow*).
+3. Descarga el artefacto `Vexa-RealmeC33-Android13-arm64-APK`.
 
 Si falla, copia el error del registro: es la primera compilación real de estos cambios.
 
-**Antes de instalar:** el workflow firma con una clave nueva en cada ejecución. Android no instalará ese APK encima de un Buddy firmado con otra clave; habría que desinstalarlo, y **se pierden sus datos**. Haz primero una copia desde los ajustes de Buddy (Backup). Para evitarlo, usa siempre tu propia clave (`KEYSTORE` en `build.sh`).
+**Antes de instalar:** el workflow firma siempre con la clave original, guardada en los secretos `BUDDY_KEYSTORE_BASE64` y `BUDDY_KEYSTORE_PASSWORD` del repositorio. Si faltan o la clave es otra, la compilación se detiene: un APK con otra clave no se puede instalar encima de la app que ya tienes (Buddy, el nombre anterior de Vexa).
 
 ## Qué probar en el teléfono
 
@@ -74,7 +74,7 @@ Si falla, copia el error del registro: es la primera compilación real de estos 
 2. Abrir una app que esté cerrada y leer la pantalla.
 3. Escribir en un campo de una app y en una página web.
 4. Una secuencia `do_steps` de varios pasos.
-5. Pulsar Stop y tocar la pantalla mientras Buddy trabaja.
+5. Pulsar Stop y tocar la pantalla mientras Vexa trabaja.
 6. Modo Live con LiveVision.
 
 Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 200 ms).

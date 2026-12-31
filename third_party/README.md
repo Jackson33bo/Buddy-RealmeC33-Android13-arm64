@@ -1,7 +1,7 @@
 # Third-party components
 
 Formulas in the chat are drawn by **JLaTeXMath** (the Android port), which is kept here as Java source and built
-into the app with it; its fonts and tables ship inside the APK as assets. Buddy's built-in Linux runs through
+into the app with it; its fonts and tables ship inside the APK as assets. Vexa's built-in Linux runs through
 **proot**, which ships inside the APK as native libraries
 (named `lib*.so` so Android extracts them). They are built from source by [`native/build.sh`](../native/build.sh)
 with the Android NDK in CI (or Termux's clang on a phone), the way Termux builds them. The sources are here:
@@ -13,7 +13,7 @@ uses (`talloc.c`, `talloc.h`, `lib/replace/replace.h`), unchanged from the tallo
 | `libproot.so`, `libproot-loader.so` | PRoot (Termux fork) | 5.1.107.102 | GPL-2.0 ([text](proot-LICENSE.txt)) | [`proot/`](proot), https://github.com/termux/proot (tag v5.1.107.102) |
 | `libtalloc.so` | talloc | 2.5.0 | LGPL-3.0-or-later ([text](talloc-LICENSE.txt)) | [`talloc/`](talloc), from https://www.samba.org/ftp/talloc/talloc-2.5.0.tar.gz |
 | `libandroid-shmem.so` | libandroid-shmem | 0.7 | BSD-3-Clause ([text](libandroid-shmem-LICENSE.txt)) | [`libandroid-shmem/`](libandroid-shmem), https://github.com/termux/libandroid-shmem (tag v0.7) |
-| `libbuddystt.so` | Buddy's own on-phone speech to text ([`native/stt.c`](../native/stt.c)), built with sherpa-onnx's C API header | 2.0.1 | Apache-2.0 ([text](sherpa-onnx-LICENSE.txt)) | [`sherpa-onnx/c-api.h`](sherpa-onnx), unchanged from https://github.com/k2-fsa/sherpa-onnx (tag v2.0.1) |
+| `libbuddystt.so` | Vexa's own on-phone speech to text ([`native/stt.c`](../native/stt.c)), built with sherpa-onnx's C API header | 2.0.1 | Apache-2.0 ([text](sherpa-onnx-LICENSE.txt)) | [`sherpa-onnx/c-api.h`](sherpa-onnx), unchanged from https://github.com/k2-fsa/sherpa-onnx (tag v2.0.1) |
 | `classes.dex`, `assets/third_party/jlatexmath/res` | JLaTeXMath (Scilab), Android port by noties | 0.2.0, changed (see its README) | GPL-2.0-or-later with a linking exception; fonts: Knuth's licence, the dsrom licence and SIL OFL 1.1 ([texts](jlatexmath-LICENSE.txt)) | [`jlatexmath/`](jlatexmath), https://github.com/noties/jlatexmath-android (tag v0.2.0) |
 
 Downloaded at runtime, not bundled: Alpine Linux (minirootfs and packages, various open-source licences,

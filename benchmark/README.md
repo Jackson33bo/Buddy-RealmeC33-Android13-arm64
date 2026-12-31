@@ -2,6 +2,8 @@
 
 How fast and how reliably different models operate a real Android phone through Buddy.
 
+> These tests were run with the original [Buddy](https://github.com/ghorbelhamdi/buddy-android), the app Vexa is based on, so its name and versions are kept here.
+
 ![Median time per task](carousel-1-overall.png)
 
 ## Setup

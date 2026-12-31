@@ -161,7 +161,7 @@ cd desktop
 ```bash
 cd desktop
 ./scripts/build-appimage.sh
-# salida: desktop/build/appimage/Buddy-Desktop-<version>-x86_64.AppImage
+# salida: desktop/build/appimage/Vexa-Desktop-<version>-x86_64.AppImage
 ```
 
 > Nota AppImage: esta AppImage empaqueta la app Python y usa el runtime del sistema (`python3` + PyGObject/GTK4). Es la opción más robusta para GTK/PyGObject sin bundlear todo el stack gráfico.

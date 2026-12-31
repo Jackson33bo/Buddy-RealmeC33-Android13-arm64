@@ -6,7 +6,7 @@ VERSION="$(python3 -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path
 ARCH="${ARCH:-x86_64}"
 BUILD_DIR="$ROOT/build/appimage"
 APPDIR="$BUILD_DIR/AppDir"
-OUT="$BUILD_DIR/Buddy-Desktop-${VERSION}-${ARCH}.AppImage"
+OUT="$BUILD_DIR/Vexa-Desktop-${VERSION}-${ARCH}.AppImage"
 APPIMAGETOOL="${APPIMAGETOOL:-}"
 
 if [ -z "$APPIMAGETOOL" ]; then
