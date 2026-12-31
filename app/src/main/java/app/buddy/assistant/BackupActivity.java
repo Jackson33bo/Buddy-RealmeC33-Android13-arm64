@@ -53,7 +53,10 @@ public class BackupActivity extends Screen {
         body.addView(backup, big(18));
         restore = button(this, getString(R.string.backup_restore), false);
         restore.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK));
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                // where the backups are: "Recent", which it opens on otherwise, may not list them
+                .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(
+                        "com.android.externalstorage.documents", "primary:Download/Buddy")), PICK));
         body.addView(restore, big(8));
         status = text(this, "", 14, TEXT);
         status.setVisibility(View.GONE);
