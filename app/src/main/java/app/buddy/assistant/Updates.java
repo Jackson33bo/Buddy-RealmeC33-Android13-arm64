@@ -33,17 +33,19 @@ import java.net.URL;
 import static app.buddy.assistant.Ui.*;
 
 /**
- * Buddy's own updates, only ever from its official GitHub release (Android also refuses an APK that isn't signed
+ * Vexa's own updates, only ever from its own GitHub releases, never Buddy's (Android also refuses an APK that isn't signed
  * like the installed one). Used by the update_buddy tool, the daily check behind the "update available"
  * notification (Settings → Update notices), and the sheet that notification opens.
  */
 public final class Updates extends BroadcastReceiver {
-    static final String REPO = "https://github.com/ghorbelhamdi/buddy-android";
+    static final String REPO = "https://github.com/Jackson33bo/vexa";
+    /** The release's file for this processor (.github/workflows/release.yml names them). */
+    static final String APK = Arch.X86_64 ? "vexa-blissos-x86_64.apk" : "vexa-android-arm64.apk";
     /** For the agent (update_buddy), so English; the sheet shows R.string.update_failed_manual instead. */
-    static final String MANUAL = "You can also get it at " + REPO + "/releases/latest (buddy.apk), or with Obtainium "
+    static final String MANUAL = "You can also get it at " + REPO + "/releases/latest (" + APK + "), or with Obtainium "
             + "for automatic updates (see " + REPO + "#updating).";
-    private static final String API = "https://api.github.com/repos/ghorbelhamdi/buddy-android/releases/latest";
-    private static final String CHANNEL = "updates", ACTION_MUTE = "app.buddy.assistant.MUTE_UPDATES";
+    private static final String API = "https://api.github.com/repos/Jackson33bo/vexa/releases/latest";
+    private static final String CHANNEL = "updates", ACTION_MUTE = "app.vexa.assistant.MUTE_UPDATES";
     private static final int ID = 3;
     private static final long DAY = 24 * 3600_000L;
 
@@ -70,7 +72,7 @@ public final class Updates extends BroadcastReceiver {
         for (int i = 0; assets != null && i < assets.length(); i++) {
             JSONObject a = assets.getJSONObject(i);
             String url = a.optString("browser_download_url");
-            if ("buddy.apk".equals(a.optString("name")) && url.startsWith(REPO + "/releases/download/")) apk = url;
+            if (APK.equals(a.optString("name")) && url.startsWith(REPO + "/releases/download/")) apk = url;
         }
         String notes = rel.optString("body").trim();
         if (notes.length() > 1200) notes = notes.substring(0, 1200) + "…";
@@ -81,7 +83,7 @@ public final class Updates extends BroadcastReceiver {
     static final String OPENED = "opened", NEEDS_PERMISSION = "permission";
 
     /**
-     * Downloads the release's buddy.apk, checks it's a newer Buddy, and opens Android's installer (network: off the
+     * Downloads the release's APK for this processor, checks it's a newer Vexa, and opens Android's installer (network: off the
      * main thread). Returns OPENED, NEEDS_PERMISSION, or what went wrong (in English, for the agent).
      */
     static String install(Context c, Release r) {
@@ -93,7 +95,7 @@ public final class Updates extends BroadcastReceiver {
 
     /** {@link #install(Context, Release)}; with user, what went wrong is in the user's language (for the sheet). */
     private static String install(Context c, Release r, boolean user) {
-        if (r.apkUrl == null) return user ? c.getString(R.string.update_error_no_apk) : "The release has no buddy.apk yet.";
+        if (r.apkUrl == null) return user ? c.getString(R.string.update_error_no_apk) : "The release has no " + APK + " yet.";
         File out = FilesProvider.apkFile(c);
         try {
             HttpURLConnection h = (HttpURLConnection) new URL(r.apkUrl).openConnection();

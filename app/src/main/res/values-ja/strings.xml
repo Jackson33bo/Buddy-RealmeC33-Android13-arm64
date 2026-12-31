@@ -172,10 +172,10 @@
     <string name="update_later">後で</string>
     <string name="update_downloading">ダウンロード中…</string>
     <string name="update_needs_permission">Vexa に「不明なアプリのインストール」を許可してから、もう一度「アップデート」をタップしてください。</string>
-    <string name="update_error_no_apk">このリリースにはまだ buddy.apk がありません。</string>
+    <string name="update_error_no_apk">このリリースにはまだ APK がありません。</string>
     <string name="update_error_download">ダウンロードに失敗しました（%1$s）。</string>
     <string name="update_error_not_newer">ダウンロードしたファイルは新しいバージョンの Vexa ではないため、開きませんでした。</string>
-    <string name="update_failed_manual">%1$s %2$s（buddy.apk）から入手することもできます。Obtainium を使うと自動でアップデートできます（%3$s を参照）。</string>
+    <string name="update_failed_manual">%1$s %2$s（APK）から入手することもできます。Obtainium を使うと自動でアップデートできます（%3$s を参照）。</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">システム</string>
@@ -885,7 +885,7 @@
     <string name="codex_pair_failed">ペアリングコードを取得できませんでした：%1$s</string>
     <string name="codex_keeps_stopping">Codex セッションが何度も停止します：%1$s</string>
     <string name="ssh_keeps_stopping">SSH サーバーが何度も停止します：%1$s</string>
-    <string name="ssh_key_added">完了しました。Termux から Vexa の Linux を開くには、ssh buddy と入力してください。</string>
+    <string name="ssh_key_added">完了しました。Termux から Vexa の Linux を開くには、ssh vexa と入力してください。</string>
     <string name="ssh_code_expired">このコマンドは使用済みか、10 分以上経過しています。Vexa の「設定」でもう一度コピーしてください。</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1074,7 +1074,7 @@
     <string name="setup_ssh">Termux から SSH</string>
     <string name="setup_ssh_info">SSH で Termux から Vexa の Linux を使えます。接続できるのはこのスマートフォンのアプリだけで、鍵が必要です。</string>
     <string name="setup_ssh_active">実行中 · ポート %1$d</string>
-    <string name="setup_ssh_how">このコマンドをコピーし、10 分以内に Termux で 1 回実行してください。その後は、Termux で ssh buddy と入力すると Vexa の Linux が開きます。</string>
+    <string name="setup_ssh_how">このコマンドをコピーし、10 分以内に Termux で 1 回実行してください。その後は、Termux で ssh vexa と入力すると Vexa の Linux が開きます。</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">古い Termux のチャットを削除</string>

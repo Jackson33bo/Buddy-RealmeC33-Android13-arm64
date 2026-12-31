@@ -285,7 +285,7 @@
 
         <provider
             android:name=".FilesProvider"
-            android:authorities="app.buddy.assistant.files"
+            android:authorities="app.vexa.assistant.files"
             android:exported="false"
             android:grantUriPermissions="true" />
 

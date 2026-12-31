@@ -24,7 +24,7 @@ import java.util.Set;
  * notification (only its category is looked at). Nothing is kept.
  */
 final class AutoPause {
-    static final String ACTION_RESUME = "app.buddy.assistant.RESUME";
+    static final String ACTION_RESUME = "app.vexa.assistant.RESUME";
     /** MotionEvent.FLAG_IS_ACCESSIBILITY_EVENT (hidden, Android 12+): an accessibility service made it (Buddy's own taps). */
     private static final int FLAG_FROM_ACCESSIBILITY = 0x800;
     private static final long POLL_MS = 700;

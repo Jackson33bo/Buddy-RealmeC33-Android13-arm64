@@ -4,7 +4,7 @@
 set -uo pipefail
 APK=$1
 OUT=$2
-PKG=app.buddy.assistant
+PKG=app.vexa.assistant CLS=app.buddy.assistant
 mkdir -p "$OUT"
 adb wait-for-device
 adb root && sleep 3
@@ -33,7 +33,7 @@ for n in E.fromstring(sys.stdin.buffer.read()).iter("node"):
         a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds"))); print((a + c) // 2, (b + d) // 2); break' "$1")
   [[ -n $at ]] && adb shell input tap $at || echo "nothing to tap: $1"
 }
-open() { adb shell am start -W -n "$PKG/.$1" "${@:2}" >/dev/null; }
+open() { adb shell am start -W -n "$PKG/$CLS.$1" "${@:2}" >/dev/null; }
 
 for lang in en es; do
   adb shell am force-stop $PKG
@@ -58,7 +58,7 @@ X
     adb shell input keyevent KEYCODE_BACK
   done
   # the bubble over another app, and its panel
-  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+  adb shell settings put secure enabled_accessibility_services "$PKG/$CLS.BuddyService"
   adb shell settings put secure accessibility_enabled 1
   sleep 5
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; shot $lang-bubble

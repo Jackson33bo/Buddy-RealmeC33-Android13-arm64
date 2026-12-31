@@ -2962,15 +2962,15 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
         });
     }
 
-    /** The Termux command that lets Termux in (SshServer): its key, sent with the one-time code, then `ssh buddy`. */
+    /** The Termux command that lets Termux in (SshServer): its key, sent with the one-time code, then `ssh vexa`. */
     private static String sshCommand(String code) {
         return "{ command -v ssh && command -v curl; } >/dev/null || pkg install -y openssh curl;"
                 + " mkdir -p ~/.ssh && { [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519; }"
                 + " && curl -sS --fail-with-body -H 'Authorization: Bearer " + code + "' --data-binary @$HOME/.ssh/id_ed25519.pub"
                 + " http://127.0.0.1:" + McpServer.PORT + "/ssh-key"
-                + " && { grep -qx 'Host buddy' ~/.ssh/config 2>/dev/null || printf '\\nHost buddy\\n  HostName 127.0.0.1\\n  Port "
+                + " && { grep -qx 'Host vexa' ~/.ssh/config 2>/dev/null || printf '\\nHost vexa\\n  HostName 127.0.0.1\\n  Port "
                 + SshServer.PORT + "\\n  User root\\n' >> ~/.ssh/config; }"
-                + " && ssh -o StrictHostKeyChecking=accept-new buddy true";
+                + " && ssh -o StrictHostKeyChecking=accept-new vexa true";
     }
 
     private java.util.List<Sessions.Session> termuxChats() {

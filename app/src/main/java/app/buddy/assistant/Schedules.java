@@ -266,7 +266,7 @@ public final class Schedules extends BroadcastReceiver {
         return out;
     }
 
-    static final String ACTION_FIRE = "app.buddy.assistant.SCHEDULE";
+    static final String ACTION_FIRE = "app.vexa.assistant.SCHEDULE";
     private static final String CHANNEL = "schedules", TAG = "schedule";
     /** How long a task waits for Buddy to be free, or a run for the user to unlock, before giving up. */
     private static final long WAIT_MS = 3600_000L, LOOK_MS = 30_000L, UNLOCK_WAIT_MS = 45_000L;

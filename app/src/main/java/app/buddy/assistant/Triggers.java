@@ -959,7 +959,7 @@ final class Triggers implements ChatHub.Listener {
      * (approving needs the phone unlocked), so a notification says so and opens the chat, where the card is too.
      */
     /** Sent by the notification's Approve and Deny (see approvalShown); BuddyService hears it. */
-    static final String ACTION_CARD = "app.buddy.assistant.CARD";
+    static final String ACTION_CARD = "app.vexa.assistant.CARD";
 
     /**
      * approval: the card asks Approve or Deny (not a question), so the notification offers both right there, on the

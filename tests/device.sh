@@ -5,7 +5,7 @@
 set -uo pipefail
 APK=$1
 OUT=$2
-PKG=app.buddy.assistant
+PKG=app.vexa.assistant CLS=app.buddy.assistant
 mkdir -p "$OUT"
 FAILS=0
 check() { if [[ $1 == 0 ]]; then echo "RESULT ok   $2"; else echo "RESULT FAIL $2"; FAILS=$((FAILS + 1)); fi; }
@@ -16,7 +16,7 @@ await() { for _ in $(seq "$2"); do logs | grep -qE "$1" && return 0; sleep 1; do
 control() { logs | grep -E "control $1 [0-9]+ [0-9]+" | tail -1 | sed -E "s/.*control $1 ([0-9]+) ([0-9]+).*/\1 \2/"; }
 tap() { local at; at=$(control "$1"); [[ -n $at ]] || { echo "no control $1"; return 1; }; adb shell input tap $at; }
 enable_service() {
-  adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+  adb shell settings put secure enabled_accessibility_services "$PKG/$CLS.BuddyService"
   adb shell settings put secure accessibility_enabled 1
 }
 
@@ -122,7 +122,7 @@ if [[ -z ${SKIP_VISION:-} ]]; then
   # Local wake phrase: check that its model loads and the emulator does not silence its microphone.
   adb shell pm grant $PKG android.permission.RECORD_AUDIO
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ez wake true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez wake true >/dev/null
   await "BuddyWake.*ready" 60
   check $? "local wake-word model loads"
   await "BuddyWake.*listening, silenced=false" 30
@@ -163,7 +163,7 @@ shot 8-reconnected
 if [[ -n ${TEST_EYE:-} ]]; then
   adb shell am start -W -a android.settings.SETTINGS >/dev/null
   sleep 2
-  adb shell am start -n $PKG/.VisionCheckActivity --ez download true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez download true >/dev/null
   await "BuddyEye.*check download: installed" 600
   check $? "the app downloads and verifies the local vision model"
   # memory while the model loads and answers: the highest of many readings
@@ -188,7 +188,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   shot 8b-eye
   adb shell input keyevent KEYCODE_BACK
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ei watch 6 >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ei watch 6 >/dev/null
   await "BuddyEye.*check done" 180
   check $? "watching the screen finishes"
   logs | grep -qE "BuddyEye.*check: Watched 6 s"
@@ -198,7 +198,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   adb shell input keyevent KEYCODE_BACK
   adb shell am start -W -a android.settings.SETTINGS >/dev/null
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es gemini not-a-real-key >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es gemini not-a-real-key >/dev/null
   await "BuddyEye.*check done" 180
   check $? "screen analysis with Gemini chosen finishes"
   logs | grep -qE "BuddyEye.*vision provider: HTTP 400: API key not valid"
@@ -208,12 +208,12 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -E "BuddyEye" | cut -c1-400
   adb shell input keyevent KEYCODE_BACK
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es gemini '""' >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es gemini '""' >/dev/null
   await "BuddyEye.*check done" 180
   # an action's result brings the screen with it
   adb shell input keyevent KEYCODE_HOME
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es open Settings >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es open Settings >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -qE "BuddyEye.*open: Opened Settings"
   check $? "open_app opens the app"
@@ -224,7 +224,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   adb shell input keyevent KEYCODE_HOME
   adb shell am force-stop com.android.settings
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre Settings'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es say "'abre Settings'" >/dev/null
   await "BuddyQuickOpen.*opened com.android.settings" 30
   check $? "a message asking to open an app opens it at once"
   await "BuddyEye.*check done" 30
@@ -232,7 +232,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   # simple orders are done by Vexa itself: no agent, and how long that takes
   adb shell cmd media_session volume --stream 3 --set 3 >/dev/null 2>&1
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es say "'sube el volumen al 100'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es say "'sube el volumen al 100'" >/dev/null
   await "BuddyPerf.*done here in" 30
   check $? "a simple order is done without an agent"
   await "BuddyEye.*check done" 30
@@ -243,7 +243,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   check $? "the volume order really changed the volume"
   # the corrector for dictated text, on Android's own regular expressions
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ez spelling true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez spelling true >/dev/null
   await "BuddyEye.*spelling wrong=0 " 30
   check $? "dictated text is corrected"
   logs | grep "spelling" | cut -c1-200 | sed "s/^/RESULT info /"
@@ -252,7 +252,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   STAND_IN=$!
   for i in $(seq 50); do curl -s -o /dev/null http://127.0.0.1:8099/ && break; sleep 0.2; done
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes y mira la pantalla'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes y mira la pantalla'" >/dev/null
   await "BuddyEye.*check done" 90
   logs | grep -q "linux installed: false"
   check $? "the direct engine is tried on a phone without Linux"
@@ -262,7 +262,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   # the next step thought out while the phone does this one: the same task without it and with it
   for think in false true; do
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez think $think --es say "'entra en Conexiones'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez think $think --es say "'entra en Conexiones'" >/dev/null
     await "BuddyEye.*check done" 60
     logs | grep -q "chat BUDDY: Listo, estoy en Conexiones"
     check $? "a task of several steps is done (thinking ahead: $think)"
@@ -282,7 +282,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
       for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 1; done
     fi
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes, plan ${plan/animado/corto}'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes, plan ${plan/animado/corto}'" >/dev/null
     await "BuddyEye.*check done" 60
     logs | grep -q "chat BUDDY: Listo, plan hecho"
     check $? "a whole plan is done with one question ($plan)"
@@ -298,7 +298,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
       para) said="una tarea corregible lenta"; fix="2500|no|para";;
     esac
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ei for 15000 --es fix "'$fix'" --es say "'$said'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ei for 15000 --es fix "'$fix'" --es say "'$said'" >/dev/null
     await "BuddyEye.*check done" 40
     case $way in
       plan) logs | grep -q "BuddyCorrect.*LOCAL atras done"; check $? "what the user says while it works is done at once"
@@ -310,7 +310,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   done
   # a page of Settings, without the model
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre los ajustes de bluetooth'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es say "'abre los ajustes de bluetooth'" >/dev/null
   await "BuddyPerf.*done here in" 30
   check $? "a Settings page is opened without the model"
   sleep 3; adb shell dumpsys activity activities | grep -m1 "ResumedActivity" | tee "$OUT/page.txt" | sed "s/^/RESULT info page: /"
@@ -321,7 +321,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   for turn in learn again spoilt; do
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
     SPOIL=""; [[ $turn == spoilt ]] && SPOIL="--es spoil 'Connection preferences'"
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 18000 $SPOIL --es say "'entra en Conexiones'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 18000 $SPOIL --es say "'entra en Conexiones'" >/dev/null
     await "BuddyEye.*check done" 60
     case $turn in
       learn) logs | grep -q "BuddyLearned.*learned a way of 3 steps"; check $? "a task done well is learned";;
@@ -334,7 +334,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   # with another word in the same place
   for word in wifi bateria; do
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 15000 --es say "'busca $word en Settings'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez ways true --ei for 15000 --es say "'busca $word en Settings'" >/dev/null
     await "BuddyEye.*check done" 60
     if [[ $word == wifi ]]; then logs | grep -q "BuddyLearned.*learned a way"; check $? "a search is learned"
     else logs | grep -q "a learned way was done, typed 7"; check $? "it is done with another word, without the model"; fi
@@ -344,7 +344,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   check $? "the model is told not to think before a tap"
   # the answer prepared while the user talks: thrown away when they go on, used when they had finished
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'cuánto es dos|más dos'" --es say "'Cuánto es dos más dos.'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'cuánto es dos|más dos'" --es say "'Cuánto es dos más dos.'" >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -q "answer was begun while the user talked"
   check $? "the answer is prepared while the user talks"
@@ -353,14 +353,14 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -E "BuddyPerf.*direct|BuddyEye.*(chat|talk)|BuddyAhead" | cut -c1-200 | sed "s/^/RESULT info ahead: /"
   # and nothing is done with one whose message never comes, or comes different
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'calla un momento'" --es say "'cuánto es dos más dos'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es talk "'calla un momento'" --es say "'cuánto es dos más dos'" >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -q "an answer begun ahead wasn't used" && ! logs | grep -q "direct step"
   check $? "an answer that isn't used does nothing"
   logs | grep -E "BuddyPerf.*direct|BuddyEye.*(chat|talk)" | cut -c1-200 | sed "s/^/RESULT info unused: /"
   # orders done as they're said, one after another, with no model
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap network and internet|go back|scroll down|open the settings app|that is all folks|'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap network and internet|go back|scroll down|open the settings app|that is all folks|'" >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -q "voice order OPEN done" && logs | grep -q "voice order TAP done" && logs | grep -q "voice order LOCAL done" && logs | grep -q "voice order SCROLL done"
   check $? "orders are done one after another as they are said"
@@ -369,7 +369,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info control: /"
   # said without a breath: each still waits for the screen the one before brings
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 250 --es say x --es talk "'open Settings|tap network and internet|go back|tap notifications|go back|scroll down'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 250 --es say x --es talk "'open Settings|tap network and internet|go back|tap notifications|go back|scroll down'" >/dev/null
   await "BuddyEye.*check done" 60
   [[ $(logs | grep -c "voice order [A-Z]* done") == 6 ]] && ! logs | grep -q "voice order.*not done here"
   check $? "orders said in a rush are all done, in order"
@@ -377,21 +377,21 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info rush: /"
   # a field found by its name, and text in it
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap search settings|type battery'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --es say x --es talk "'open Settings|tap search settings|type battery'" >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -q "voice order TYPE done"
   check $? "text said aloud is typed"
   logs | grep -E "voice order|BuddyVoiceControl|BuddyEye.*(chat|voice control)|BuddyPerf.*parts of" | cut -c1-200 | sed "s/^/RESULT info typing: /"
   # things said by their place, and on a screen painted as a game's: by what is read in a picture, by colour, by place
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 2500 --es say x --es talk "'open Settings|tap the second one|go back'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 2500 --es say x --es talk "'open Settings|tap the second one|go back'" >/dev/null
   await "BuddyEye.*check done" 60
   logs | grep -q "voice control: Tapped Connected devices"
   check $? "the second of a list is tapped by saying so"
   logs | grep -E "voice order|BuddyVoiceControl|BuddyPerf.*looked|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info place: /"
   adb install -r "$(dirname "$APK")/drawn.apk" >/dev/null
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|tap play|tap the red button|tap the last one|tap buy'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|tap play|tap the red button|tap the last one|tap buy'" >/dev/null
   await "BuddyDrawn.*pressed Exit" 40
   shot 11-drawn
   logs | grep -q "BuddyDrawn.*pressed PLAY"
@@ -412,15 +412,15 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -E "BuddyDrawn|voice order|BuddyVoiceControl|BuddyPerf.*(looked|read a picture)|BuddyVision|BuddyEye.*voice control" | cut -c1-200 | sed "s/^/RESULT info drawn: /"
   # two fingers at once: by voice, then as the model asks for them (turned while it grows; one holds while the other draws a curve)
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|agranda|aleja|gira 30 grados'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez control true --ei gap 3000 --es say x --es talk "'open drawn game|agranda|aleja|gira 30 grados'" >/dev/null
   await "BuddyDrawn.*turned (29|30|31)$" 40
   shot 12-hands
   await "BuddyEye.*check done" 60
   logs | grep -q "two fingers: size x1.6 turned 0" && logs | grep -q "two fingers: size x0.6 turned 0" && logs | grep -qE "two fingers: size x1.0 turned (29|30|31)$"
   check $? "two fingers enlarge, reduce and turn by voice"
-  adb shell am start -n $PKG/.VisionCheckActivity --es hands "'{\"action\":\"pinch\",\"scale\":1.5,\"degrees\":-40}'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es hands "'{\"action\":\"pinch\",\"scale\":1.5,\"degrees\":-40}'" >/dev/null
   await "BuddyDrawn.*turned -(39|40|41)$" 30; sleep 2
-  adb shell am start -n $PKG/.VisionCheckActivity --es hands "'{\"action\":\"strokes\",\"strokes\":[{\"points\":[150,300],\"ms\":2500},{\"points\":[200,1350,360,1250,520,1350],\"start_ms\":400,\"ms\":900}]}'" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es hands "'{\"action\":\"strokes\",\"strokes\":[{\"points\":[150,300],\"ms\":2500},{\"points\":[200,1350,360,1250,520,1350],\"start_ms\":400,\"ms\":900}]}'" >/dev/null
   sleep 4; await "hands: Moved" 20; sleep 5
   logs | grep -qE "two fingers: size x1.5 turned -(39|40|41)$"
   check $? "two fingers turn and enlarge at once"
@@ -433,15 +433,15 @@ if [[ -n ${TEST_EYE:-} ]]; then
   # timings: the same app already running (open_app), and messages that ask and don't ask to open one
   for n in 1 2 3; do
     adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es open Settings >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es open Settings >/dev/null
     await "BuddyEye.*check done" 60
     logs | grep BuddyPerf | sed "s/^/RESULT info warm run $n: /"
     adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre Settings'" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es say "'abre Settings'" >/dev/null
     await "BuddyEye.*check done" 30
     logs | grep BuddyPerf | sed "s/^/RESULT info ask run $n: /"
     adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es say "hola" >/dev/null
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es say "hola" >/dev/null
     await "BuddyEye.*check done" 30
     logs | grep BuddyPerf | sed "s/^/RESULT info plain message run $n: /"
   done
@@ -452,7 +452,7 @@ if [[ -z ${SKIP_VISION:-} ]]; then
 # "Vexa": the keyword helper loads from the APK and keeps the microphone with Vexa in the background
 adb shell pm grant $PKG android.permission.RECORD_AUDIO
 adb logcat -c
-adb shell am start -n $PKG/.VisionCheckActivity --ez wake true >/dev/null
+adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez wake true >/dev/null
 await "BuddyWake.*ready" 60
 check $? "wake word helper loads its model"
 await "BuddyWake.*listening, silenced=false" 30
@@ -465,7 +465,7 @@ fi
 
 # screenshots carry numbers that can be tapped, and a part of the screen can be zoomed into
 adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
-adb shell am start -n $PKG/.VisionCheckActivity --ez marks true >/dev/null
+adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez marks true >/dev/null
 await "BuddyEye.*check done" 90
 logs | grep -qE "BuddyEye.*shot: 1 "
 check $? "a screenshot numbers what can be tapped"
@@ -481,7 +481,7 @@ adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logc
 if [[ -z ${SKIP_VISION:-} ]]; then
   adb shell am force-stop com.android.settings
   adb shell am start -W -a android.settings.SETTINGS >/dev/null; sleep 3; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ez astext true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez astext true >/dev/null
   await "BuddyEye.*check done" 120
   logs | grep -qE "BuddyEye.*astext: .*[0-9] .*\([0-9]+,[0-9]+\)"
   check $? "the screen reads as numbered text with positions"
@@ -506,7 +506,7 @@ shot 9-after-kill
 # the user's automations, on real broadcasts: the charger, the battery, an app opened
 adb shell dumpsys battery set ac 1 >/dev/null; adb shell dumpsys battery set level 60 >/dev/null
 # (a new one: the one from before the kill may still be on top, and would not read this)
-adb shell am start -f 0x10008000 -n $PKG/.VisionCheckActivity --ez auto true >/dev/null; sleep 3
+adb shell am start -f 0x10008000 -n $PKG/$CLS.VisionCheckActivity --ez auto true >/dev/null; sleep 3
 adb shell dumpsys battery unplug >/dev/null
 await "automation t1 charger_off -> notify" 20
 check $? "automation: charger disconnected"
@@ -518,9 +518,9 @@ adb shell am start -W -a android.settings.SETTINGS >/dev/null
 await "automation t3 app -> notify" 20
 check $? "automation: app opened"
 adb shell dumpsys battery reset >/dev/null
-adb shell am start -W -n $PKG/.AutomationsActivity >/dev/null; sleep 3
+adb shell am start -W -n $PKG/$CLS.AutomationsActivity >/dev/null; sleep 3
 shot 8-automations
-adb shell am start -W -n $PKG/.MainActivity >/dev/null; sleep 3
+adb shell am start -W -n $PKG/$CLS.MainActivity >/dev/null; sleep 3
 shot 10-home
 adb shell input keyevent KEYCODE_HOME; sleep 1
 

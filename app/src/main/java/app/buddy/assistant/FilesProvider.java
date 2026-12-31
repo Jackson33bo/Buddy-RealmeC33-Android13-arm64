@@ -17,7 +17,7 @@ import java.io.FileNotFoundException;
  * from the Files screen goes out as content://…/f/&lt;id&gt;/&lt;name&gt;, read in place whatever its size.
  */
 public class FilesProvider extends ContentProvider {
-    static final String AUTHORITY = "app.buddy.assistant.files";
+    static final String AUTHORITY = "app.vexa.assistant.files";
 
     static Uri captureUri() {
         return Uri.parse("content://" + AUTHORITY + "/capture");

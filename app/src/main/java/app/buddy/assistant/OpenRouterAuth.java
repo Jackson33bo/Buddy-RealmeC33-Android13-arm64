@@ -21,7 +21,7 @@ import java.util.Base64;
 /**
  * Sign in with OpenRouter, no key to copy: OpenRouter's OAuth with PKCE (openrouter.ai/docs, "OAuth PKCE"). The
  * browser opens OpenRouter's page; once the user allows it, OpenRouter sends the browser back to
- * http://localhost:8765/openrouter-callback, which Buddy's own server on this phone answers (McpServer), and Buddy
+ * http://localhost:8865/openrouter-callback, which Buddy's own server on this phone answers (McpServer), and Buddy
  * trades the code for a key of its own. The key is saved where a pasted OpenRouter key goes (Providers, Secrets).
  * OpenRouter's docs allow localhost callbacks on any port.
  */

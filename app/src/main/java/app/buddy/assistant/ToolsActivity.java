@@ -218,7 +218,7 @@ public class ToolsActivity extends Screen {
 
     /** tools_group_screen, tool_tap, tool_tap_info: named after the tool (no build step shrinks resources away). */
     private String str(String name, String fallback) {
-        int id = getResources().getIdentifier(name, "string", getPackageName());
+        int id = getResources().getIdentifier(name, "string", getResources().getResourcePackageName(R.string.app_name));
         return id == 0 ? fallback : getString(id);
     }
 }

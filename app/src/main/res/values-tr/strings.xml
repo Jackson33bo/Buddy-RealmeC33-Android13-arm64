@@ -179,10 +179,10 @@
     <string name="update_later">Sonra</string>
     <string name="update_downloading">İndiriliyor…</string>
     <string name="update_needs_permission">Vexa\'nın uygulama yüklemesine izin verin, ardından Güncelle düğmesine tekrar dokunun.</string>
-    <string name="update_error_no_apk">Bu sürümde henüz buddy.apk yok.</string>
+    <string name="update_error_no_apk">Bu sürümde henüz APK yok.</string>
     <string name="update_error_download">İndirme başarısız oldu (%1$s).</string>
     <string name="update_error_not_newer">İndirilen dosya daha yeni bir Vexa sürümü değil, bu yüzden açılmadı.</string>
-    <string name="update_failed_manual">%1$s Uygulamayı %2$s adresinden (buddy.apk) de indirebilir veya otomatik güncellemeler için Obtainium\'u kullanabilirsiniz (bkz. %3$s).</string>
+    <string name="update_failed_manual">%1$s Uygulamayı %2$s adresinden (APK) de indirebilir veya otomatik güncellemeler için Obtainium\'u kullanabilirsiniz (bkz. %3$s).</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">Sistem</string>
@@ -898,7 +898,7 @@
     <string name="codex_pair_failed">Eşleme kodu alınamadı: %1$s</string>
     <string name="codex_keeps_stopping">Codex oturumu sürekli duruyor: %1$s</string>
     <string name="ssh_keeps_stopping">SSH sunucusu sürekli duruyor: %1$s</string>
-    <string name="ssh_key_added">Tamam. Vexa\'nın Linux\'unu Termux\'tan açmak için ssh buddy yazın.</string>
+    <string name="ssh_key_added">Tamam. Vexa\'nın Linux\'unu Termux\'tan açmak için ssh vexa yazın.</string>
     <string name="ssh_code_expired">Bu komut zaten kullanıldı veya 10 dakikadan eski. Vexa\'nın Ayarlar bölümünden yeniden kopyalayın.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1087,7 +1087,7 @@
     <string name="setup_ssh">Termux\'tan SSH</string>
     <string name="setup_ssh_info">Vexa\'nın Linux\'unu Termux\'tan SSH ile kullanın. Yalnızca bu telefondaki uygulamalar, yalnızca bir anahtarla bağlanabilir.</string>
     <string name="setup_ssh_active">çalışıyor · port %1$d</string>
-    <string name="setup_ssh_how">Bu komutu kopyalayıp 10 dakika içinde Termux\'ta bir kez çalıştırın. Sonrasında Vexa\'nın Linux\'unu açmak için Termux\'ta ssh buddy yazın.</string>
+    <string name="setup_ssh_how">Bu komutu kopyalayıp 10 dakika içinde Termux\'ta bir kez çalıştırın. Sonrasında Vexa\'nın Linux\'unu açmak için Termux\'ta ssh vexa yazın.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Eski Termux sohbetlerini kaldır</string>

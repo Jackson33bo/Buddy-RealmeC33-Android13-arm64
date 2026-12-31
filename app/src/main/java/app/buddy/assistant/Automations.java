@@ -48,7 +48,7 @@ final class Automations {
     static final List<String> TYPES = java.util.Arrays.asList(TIME, CHARGER_ON, CHARGER_OFF, BATTERY_LOW, BATTERY_HIGH,
             HEADSET_ON, HEADSET_OFF, WIFI_ON, WIFI_OFF, APP);
     static final List<String> ACTIONS = java.util.Arrays.asList(NOTIFY, OPEN, PLAY, ASK);
-    private static final String CHANNEL = "automations", TAG = "automation", ACTION = "app.buddy.assistant.AUTOMATION";
+    private static final String CHANNEL = "automations", TAG = "automation", ACTION = "app.vexa.assistant.AUTOMATION";
 
     static final class Item {
         String id = Long.toString(System.currentTimeMillis(), 36);

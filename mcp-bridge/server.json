@@ -21,7 +21,7 @@
       "environmentVariables": [
         {
           "name": "BUDDY_URL",
-          "description": "On a computer: the phone's Tailscale address, e.g. http://100.x.y.z:8765 (Vexa's Settings > Phone tools in your own sessions > Phone tools on Tailscale shows it). The first tool call asks you on the phone to pair this computer. Leave empty on the phone itself (Termux).",
+          "description": "On a computer: the phone's Tailscale address, e.g. http://100.x.y.z:8865 (Vexa's Settings > Phone tools in your own sessions > Phone tools on Tailscale shows it). The first tool call asks you on the phone to pair this computer. Leave empty on the phone itself (Termux).",
           "isRequired": false
         },
         {

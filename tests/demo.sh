@@ -3,7 +3,7 @@
 # Nothing is staged: what the model does is what the video shows, and Android is asked afterwards whether it was done.
 # Usage: tests/demo.sh <x86_64 apk> <output dir>. Needs adb root.
 set -uo pipefail
-APK=$1 OUT=$2 PKG=app.buddy.assistant
+APK=$1 OUT=$2 PKG=app.vexa.assistant CLS=app.buddy.assistant
 mkdir -p "$OUT"
 # (an emulator that stops answering must not hold the whole job: no call takes longer than this)
 adb() { timeout -k 5 "${LONG:-60}" adb "$@"; }
@@ -25,7 +25,7 @@ for n in $(seq 40); do
   adb shell dumpsys accessibility | grep -E "Bound services:|Service\[label" | grep -qiE "vexa|buddy" && break
   if ((n % 10 == 1)); then
     adb shell settings put secure enabled_accessibility_services none
-    adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+    adb shell settings put secure enabled_accessibility_services "$PKG/$CLS.BuddyService"
     adb shell settings put secure accessibility_enabled 1
   fi
   sleep 3
@@ -33,7 +33,7 @@ done
 adb shell dumpsys accessibility | grep -E "Bound services:" | cut -c1-200
 for try in 1 2 3; do
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ez install true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez install true >/dev/null
   for _ in $(seq 300); do adb logcat -d -v brief | grep -q "BuddyEye.*install over" && break; sleep 2; done
   adb logcat -d -v brief | grep -q "install over, signed in true" && break
   adb logcat -d -v brief | grep BuddyEye | tail -3
@@ -61,7 +61,7 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
   local name=$1 end=$((SECONDS + $2)) say=$3 rec chat state last="" since=$SECONDS at n=0
   adb shell am force-stop com.android.settings; adb shell am force-stop com.google.android.deskclock
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -W -n $PKG/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$say'" >/dev/null
+  adb shell am start -W -n $PKG/$CLS.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$say'" >/dev/null
   sleep 3; tap 'OpenCode'; sleep 8
   rm -f stop; (for i in 1 2 3; do [[ -f stop ]] || LONG=185 adb shell screenrecord --bit-rate 5000000 --time-limit 175 /sdcard/$name-$i.mp4; done) & rec=$!
   sleep 3; adb shell input tap 634 1531 # Send
@@ -78,7 +78,7 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
     ((SECONDS - since > 30)) && break
     sleep 1
   done
-  adb shell am start -W -n $PKG/.ChatActivity --es id "$(basename "$chat" .json)" | grep -iE "error|status"; sleep 3; adb shell input swipe 360 1000 360 900 300; sleep 5; adb shell input swipe 360 900 360 1000 300; sleep 1 # what it answered
+  adb shell am start -W -n $PKG/$CLS.ChatActivity --es id "$(basename "$chat" .json)" | grep -iE "error|status"; sleep 3; adb shell input swipe 360 1000 360 900 300; sleep 5; adb shell input swipe 360 900 360 1000 300; sleep 1 # what it answered
   touch stop; adb shell pkill -INT screenrecord; wait $rec; sleep 2
   for i in 1 2 3; do LONG=120 adb pull /sdcard/$name-$i.mp4 "$OUT/" >/dev/null 2>&1; done
   adb exec-out screencap -p > "$OUT/$name-end.png"

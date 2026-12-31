@@ -3,7 +3,7 @@
 # begun while the user talks, a task learned and done again without the agent, and one whose way no longer fits.
 # Usage: tests/agents.sh app.apk
 set -uo pipefail
-PKG=app.buddy.assistant FAILS=0
+PKG=app.vexa.assistant CLS=app.buddy.assistant FAILS=0
 check() { if [[ $1 == 0 ]]; then echo "RESULT ok   $2"; else echo "RESULT FAIL $2"; FAILS=$((FAILS + 1)); fi; }
 logs() { adb logcat -d -v brief; }
 await() { for _ in $(seq "$2"); do logs | grep -qE "$1" && return 0; sleep 1; done; return 1; }
@@ -19,7 +19,7 @@ service() { # Vexa's accessibility service on, and really running (just after th
     adb shell dumpsys accessibility | grep -E "Bound services:|Service\[label" | grep -qi buddy && return 0
     if ((n % 10 == 1)); then
       adb shell settings put secure enabled_accessibility_services none
-      adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+      adb shell settings put secure enabled_accessibility_services "$PKG/$CLS.BuddyService"
       adb shell settings put secure accessibility_enabled 1
     fi
     sleep 3
@@ -33,7 +33,7 @@ python3 "$(dirname "$0")/stand_in_model.py" 8099 > stand-in.txt 2>&1 &
 trap 'kill %1' EXIT
 for try in 1 2 3; do # (the emulator's network is flaky in its first minutes)
   adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --ez install true >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --ez install true >/dev/null
   # (it says how it goes every 5 s: with not a word in 40 s it hasn't begun)
   await "BuddyEye.*opencode: " 40 && await "BuddyEye.*install over" 600
   logs | grep -q "install over, signed in true" && break
@@ -48,7 +48,7 @@ adb shell free -m | sed -n 2p | sed "s/^/RESULT info memory: /"
 go() { # go <name> <seconds to look on> <what is said> [more extras]
   local name=$1 secs=$2 said=$3; shift 3
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-  adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez linux true --ei for $((secs * 1000)) --es say "'$said'" "$@" >/dev/null
+  adb shell am start -n $PKG/$CLS.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ez linux true --ei for $((secs * 1000)) --es say "'$said'" "$@" >/dev/null
   await "BuddyEye.*check done" $((secs + 30))
   logs | grep -E "BuddyPerf|BuddyReady|BuddyLearned|BuddyEye|Buddy  .*helper" | cut -c1-330 | sed "s/^/RESULT info agent $name: /"
 }

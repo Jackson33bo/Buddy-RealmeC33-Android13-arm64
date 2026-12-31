@@ -1,3 +1,11 @@
+# Vexa: su propio identificador, 2.13.18 (31-12-2026)
+
+- **Vexa y Buddy pueden estar en el mismo móvil.** Vexa tiene ya su identificador (`app.vexa.assistant`), sus conexiones internas (8865 en vez de 8765, y las demás) y su ayudante en segundo plano, así que ninguna estorba a la otra. Activa la accesibilidad solo en una.
+- **Las actualizaciones son las de Vexa:** antes miraba las de Buddy y podía ofrecer Buddy 3.1.1.
+- **Desde la 2.13.17 o anterior hay que mudarse una vez:** la nueva se instala al lado. Copia en la vieja, recuperar en la nueva ([pasos](docs/GUIDE.md#updating)).
+- La IA sigue sin poder tocar por órdenes del móvil ni a Vexa ni a Buddy.
+- Desde Termux ahora es `ssh vexa`.
+
 # Vexa: el límite gratis de OpenCode, 2.13.17 (31-12-2026)
 
 - **Arreglado:** las órdenes como «abre el Reloj y pon una alarma» fallaban con «Free usage limit reached» aunque quedara cupo. Iban en el modo ligero, que los modelos gratis de OpenCode rechazan. Ahora solo se usa con tus propios servicios y con modelos en el móvil.

@@ -13,7 +13,7 @@ import android.util.Log;
 
 /** Keeps the microphone usable for "Buddy" (WakeWord), with a notification that can switch it off. */
 public final class WakeService extends Service {
-    private static final String CHANNEL = "wake", STOP = "app.buddy.assistant.WAKE_OFF";
+    private static final String CHANNEL = "wake", STOP = "app.vexa.assistant.WAKE_OFF";
     private static final int NOTIF_ID = 44;
 
     private WakeWord listener;

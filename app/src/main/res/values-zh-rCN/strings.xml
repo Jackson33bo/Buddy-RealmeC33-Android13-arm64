@@ -163,7 +163,7 @@
     <!-- Home screen: the chat list. -->
     <!-- Floating button that starts a chat, and the title of the sheet that picks its agent. Keep short. -->
     <string name="main_new_chat">新对话</string>
-    <!-- Small lowercase mono status under the app name when Vexa is ready. %1$s = Vexa's local server address (127.0.0.1:8765). -->
+    <!-- Small lowercase mono status under the app name when Vexa is ready. %1$s = Vexa's local server address (127.0.0.1:8865). -->
     <string name="main_status_ready">就绪 · %1$s</string>
     <!-- Small lowercase mono status while setup isn't finished: %1$d steps done out of %2$d. -->
     <string name="main_status_setup">设置 %1$d/%2$d</string>
@@ -237,13 +237,13 @@
     <string name="update_downloading">正在下载…</string>
     <!-- "Update" = the button (update_action). -->
     <string name="update_needs_permission">请允许 Vexa 安装应用，然后再次点按“更新”。</string>
-    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
-    <string name="update_error_no_apk">此版本尚未提供 buddy.apk。</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). APK is a file name. -->
+    <string name="update_error_no_apk">此版本尚未提供 APK。</string>
     <!-- %1$s = the system's technical error message (usually English). -->
     <string name="update_error_download">下载失败（%1$s）。</string>
     <string name="update_error_not_newer">下载的文件不是更新版本的 Vexa，因此没有打开。</string>
     <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
-    <string name="update_failed_manual">%1$s你也可以从 %2$s 获取（buddy.apk），或使用 Obtainium 自动更新（参见 %3$s）。</string>
+    <string name="update_failed_manual">%1$s你也可以从 %2$s 获取（APK），或使用 Obtainium 自动更新（参见 %3$s）。</string>
 
     <!-- Settings, Appearance: option names. -->
     <!-- Light/dark mode, segmented control: keep short. System = follow the phone's setting. -->
@@ -1169,7 +1169,7 @@
     <string name="codex_pair_failed">无法获取配对码：%1$s</string>
     <string name="codex_keeps_stopping">Codex 会话不断停止：%1$s</string>
     <string name="ssh_keeps_stopping">SSH 服务器不断停止：%1$s</string>
-    <string name="ssh_key_added">完成。要从 Termux 打开 Vexa 的 Linux，请输入 ssh buddy。</string>
+    <string name="ssh_key_added">完成。要从 Termux 打开 Vexa 的 Linux，请输入 ssh vexa。</string>
     <string name="ssh_code_expired">这条命令已经用过，或已超过 10 分钟。请在 Vexa 的“设置”中重新复制。</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1399,7 +1399,7 @@
     <string name="setup_ssh">从 Termux 使用 SSH</string>
     <string name="setup_ssh_info">通过 SSH 在 Termux 中使用 Vexa 的 Linux。只有这部手机上的应用能连接，而且必须使用密钥。</string>
     <string name="setup_ssh_active">运行中 · 端口 %1$d</string>
-    <string name="setup_ssh_how">复制这条命令，并在 10 分钟内在 Termux 中运行一次。之后，在 Termux 中输入 ssh buddy 即可打开 Vexa 的 Linux。</string>
+    <string name="setup_ssh_how">复制这条命令，并在 10 分钟内在 Termux 中运行一次。之后，在 Termux 中输入 ssh vexa 即可打开 Vexa 的 Linux。</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">移除旧的 Termux 对话</string>

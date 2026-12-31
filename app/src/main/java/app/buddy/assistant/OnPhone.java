@@ -31,7 +31,7 @@ final class OnPhone {
     /** The service's id in Providers. */
     static final String ID = "onphone";
     /** Where the engine listens (127.0.0.1 only, with a key of its own). */
-    static final int PORT = 8772;
+    static final int PORT = 8872;
     /** The context the engine gives a chat (most models): OpenCode keeps 16k of it free for the answer. */
     static final int CONTEXT = 49152;
 

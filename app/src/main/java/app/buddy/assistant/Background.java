@@ -39,11 +39,11 @@ final class Background {
     /** In front of a chat's id: the bubble's live picture is that chat's background screen, not a browser tab. */
     static final String KEY = "bg:";
     /** Where the helper listens (this phone only). */
-    static final int PORT = 8771;
+    static final int PORT = 8871;
     /** Where the helper's own output goes (the shell user's folder): read back when it doesn't start. */
     private static final String LOG = "/data/local/tmp/buddy-helper.log";
     /** Buddy's adb keeps a server of its own: another app's (Termux's) on the usual port has other keys. */
-    private static final String ADB = "export HOME=/root ANDROID_ADB_SERVER_PORT=5138; ";
+    private static final String ADB = "export HOME=/root ANDROID_ADB_SERVER_PORT=5238; ";
     private static final String SECURE = "android.permission.WRITE_SECURE_SETTINGS";
 
     /** Set up, step by step; the screen shows it. */
@@ -603,7 +603,7 @@ final class Background {
         if (f == null) return null;
         String q = sq(f.getAbsolutePath());
         String[] r = execIfRunning(c, "out=$(cat " + q + " | pm install -r -S " + f.length() + " 2>&1); echo \"$out\"; rm -f " + q
-                + "; case \"$out\" in *Success*) am start -n " + c.getPackageName() + "/.MainActivity >/dev/null 2>&1;; esac", 180);
+                + "; case \"$out\" in *Success*) am start -n " + c.getPackageName() + "/" + MainActivity.class.getName() + " >/dev/null 2>&1;; esac", 180);
         f.delete();
         return r == null ? null : r[1].trim().isEmpty() ? "Android's pm said nothing" : r[1].trim();
     }
@@ -905,8 +905,8 @@ final class Background {
      * killed it before the new helper started.
      */
     private static String helperLine(Context c) {
-        return "pkill -f '^app_process.*assistant.Shell'; CLASSPATH=" + c.getPackageCodePath()
-                + " setsid app_process / " + Shell.class.getName() + " " + PORT + " " + Prefs.backgroundToken(c)
+        return "pkill -f '^app_process.*assistant.VexaShell'; CLASSPATH=" + c.getPackageCodePath()
+                + " setsid app_process / " + VexaShell.class.getName() + " " + PORT + " " + Prefs.backgroundToken(c)
                 + " >" + LOG + " 2>&1 </dev/null &";
     }
 

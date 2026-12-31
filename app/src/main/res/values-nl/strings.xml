@@ -176,10 +176,10 @@
     <string name="update_later">Later</string>
     <string name="update_downloading">Downloaden…</string>
     <string name="update_needs_permission">Sta Vexa toe om apps te installeren en tik daarna opnieuw op Updaten.</string>
-    <string name="update_error_no_apk">Deze release heeft nog geen buddy.apk.</string>
+    <string name="update_error_no_apk">Deze release heeft nog geen APK.</string>
     <string name="update_error_download">Het downloaden is mislukt (%1$s).</string>
     <string name="update_error_not_newer">Het gedownloade bestand is geen nieuwere versie van Vexa en is daarom niet geopend.</string>
-    <string name="update_failed_manual">%1$s Je kunt de update ook downloaden via %2$s (buddy.apk), of Obtainium gebruiken voor automatische updates (zie %3$s).</string>
+    <string name="update_failed_manual">%1$s Je kunt de update ook downloaden via %2$s (APK), of Obtainium gebruiken voor automatische updates (zie %3$s).</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">Systeem</string>
@@ -895,7 +895,7 @@
     <string name="codex_pair_failed">Kan geen koppelcode ophalen: %1$s</string>
     <string name="codex_keeps_stopping">De Codex-sessie stopt steeds: %1$s</string>
     <string name="ssh_keeps_stopping">De SSH-server stopt steeds: %1$s</string>
-    <string name="ssh_key_added">Klaar. Typ ssh buddy om Vexa\'s Linux vanuit Termux te openen.</string>
+    <string name="ssh_key_added">Klaar. Typ ssh vexa om Vexa\'s Linux vanuit Termux te openen.</string>
     <string name="ssh_code_expired">Deze opdracht is al gebruikt of is ouder dan 10 minuten. Kopieer hem opnieuw in de Instellingen van Vexa.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1084,7 +1084,7 @@
     <string name="setup_ssh">SSH vanuit Termux</string>
     <string name="setup_ssh_info">Gebruik Vexa\'s Linux vanuit Termux, via SSH. Alleen apps op deze telefoon kunnen verbinden, en alleen met een sleutel.</string>
     <string name="setup_ssh_active">actief · poort %1$d</string>
-    <string name="setup_ssh_how">Kopieer deze opdracht en voer hem binnen 10 minuten één keer uit in Termux. Typ daarna ssh buddy in Termux om Vexa\'s Linux te openen.</string>
+    <string name="setup_ssh_how">Kopieer deze opdracht en voer hem binnen 10 minuten één keer uit in Termux. Typ daarna ssh vexa in Termux om Vexa\'s Linux te openen.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Oude Termux-chats verwijderen</string>

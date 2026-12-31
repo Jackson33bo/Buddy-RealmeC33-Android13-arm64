@@ -216,8 +216,8 @@ pi_run() { # pi_run <case> <model> <what the stand-in must say>
   else echo "FAIL run $1: got '$got', expected '$3'"; failed=$((failed + 1)); fi
 }
 before=$(cat "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json")
-pi_run pi-service '@test/v:1' 'buddy-test/v:1 own buddy-test,mine http://127.0.0.1:8765/llm/test/o openai-completions $BUDDY_TOKEN [{"id":"m1","name":"One","contextWindow":32768,"maxTokens":8192},{"id":"v:1","name":"v:1","input":["text","image"]}] 900000 dark'
-pi_run pi-service-typed '@ant/typed' 'buddy-ant/typed own buddy-ant,mine http://127.0.0.1:8765/llm/ant/a anthropic-messages $BUDDY_TOKEN [{"id":"a1","name":"A","contextWindow":200000,"maxTokens":16384},{"id":"typed","name":"typed"}] - dark'
+pi_run pi-service '@test/v:1' 'buddy-test/v:1 own buddy-test,mine http://127.0.0.1:8865/llm/test/o openai-completions $BUDDY_TOKEN [{"id":"m1","name":"One","contextWindow":32768,"maxTokens":8192},{"id":"v:1","name":"v:1","input":["text","image"]}] 900000 dark'
+pi_run pi-service-typed '@ant/typed' 'buddy-ant/typed own buddy-ant,mine http://127.0.0.1:8865/llm/ant/a anthropic-messages $BUDDY_TOKEN [{"id":"a1","name":"A","contextWindow":200000,"maxTokens":16384},{"id":"typed","name":"typed"}] - dark'
 pi_run pi-own-model 'mine/own' 'mine/own linked mine - - - [] - dark'
 n=$((n + 1))
 if [ "$before" = "$(cat "$H/.pi/agent/models.json" "$H/.pi/agent/settings.json")" ]; then echo "ok   run pi-user-files"

@@ -17,7 +17,7 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 
 <p align="center"><b>Download:</b> <a href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk"><b>phones (ARM64)</b></a> · <a href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk"><b>BlissOS (x86_64)</b></a> · <a href="https://github.com/Jackson33bo/vexa/releases">all releases</a> · Android 11+, 64-bit</p>
 
-> Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. Inside, Vexa keeps Buddy's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Buddy signed with the same key and keeps its data.
+> Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. From 2.13.18 on, Vexa has an id of its own (`app.vexa.assistant`), so both can be on one phone. Inside, it keeps Buddy's class names and folders (`Downloads/Buddy`, `~/.buddy`).
 
 <p align="center">
   <a href="docs/video/vexa-alarm.mp4"><img src="docs/video/vexa-alarm.gif" alt="Vexa opens the Clock, picks 7:30, adds the label Gimnasio and says it is done" width="260"></a><br>
@@ -76,7 +76,7 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
   <sub>Your chats on your computer too (Settings → Other devices)</sub>
 </p>
 
-> **Status: 2.13.17, early.** It has rough edges. The original Buddy was tested most on a OnePlus 12 (Android 16); most of what Vexa adds is tested on a computer and on emulators, not yet on a realme C33. Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
+> **Status: 2.13.18, early.** It has rough edges. The original Buddy was tested most on a OnePlus 12 (Android 16); most of what Vexa adds is tested on a computer and on emulators, not yet on a realme C33. Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
 
 ## How it works
 
@@ -111,7 +111,7 @@ What to expect, from tests on an RTX 2060 Super (8 GB): Qwen3 8B and Qwen3 4B ha
 
 ## Updating
 
-Install the new APK over the old one: chats, settings and sign-ins stay (don't uninstall first). See [Updating](docs/GUIDE.md#updating).
+Install the new APK over the old one: chats, settings and sign-ins stay (don't uninstall first). **From 2.13.17 or older, once:** 2.13.18 installs beside it as a new app, and a backup moves your chats and settings. See [Updating](docs/GUIDE.md#updating).
 
 ## Security
 

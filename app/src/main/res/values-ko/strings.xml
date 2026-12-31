@@ -172,10 +172,10 @@
     <string name="update_later">나중에</string>
     <string name="update_downloading">다운로드 중…</string>
     <string name="update_needs_permission">Vexa가 앱을 설치할 수 있도록 ‘알 수 없는 앱 설치’를 허용한 다음 ‘업데이트’를 다시 탭하세요.</string>
-    <string name="update_error_no_apk">이 릴리스에는 아직 buddy.apk가 없어요.</string>
+    <string name="update_error_no_apk">이 릴리스에는 아직 APK가 없어요.</string>
     <string name="update_error_download">다운로드에 실패했어요(%1$s).</string>
     <string name="update_error_not_newer">다운로드한 파일이 더 새로운 Vexa가 아니라서 열지 않았어요.</string>
-    <string name="update_failed_manual">%1$s %2$s에서 직접 받거나(buddy.apk), Obtainium으로 자동 업데이트를 받을 수도 있어요(%3$s 참고).</string>
+    <string name="update_failed_manual">%1$s %2$s에서 직접 받거나(APK), Obtainium으로 자동 업데이트를 받을 수도 있어요(%3$s 참고).</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">시스템</string>
@@ -885,7 +885,7 @@
     <string name="codex_pair_failed">페어링 코드를 가져오지 못했어요: %1$s</string>
     <string name="codex_keeps_stopping">Codex 세션이 계속 멈춰요: %1$s</string>
     <string name="ssh_keeps_stopping">SSH 서버가 계속 멈춰요: %1$s</string>
-    <string name="ssh_key_added">완료됐어요. Termux에서 Vexa의 Linux를 열려면 ssh buddy를 입력하세요.</string>
+    <string name="ssh_key_added">완료됐어요. Termux에서 Vexa의 Linux를 열려면 ssh vexa를 입력하세요.</string>
     <string name="ssh_code_expired">이 명령어는 이미 사용했거나 10분이 지났어요. Vexa의 ‘설정’에서 다시 복사하세요.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1074,7 +1074,7 @@
     <string name="setup_ssh">Termux에서 SSH</string>
     <string name="setup_ssh_info">SSH로 Termux에서 Vexa의 Linux를 사용해요. 이 휴대전화의 앱만, 키가 있어야 접속할 수 있어요.</string>
     <string name="setup_ssh_active">실행 중 · 포트 %1$d</string>
-    <string name="setup_ssh_how">이 명령어를 복사해서 10분 안에 Termux에서 한 번 실행하세요. 그다음부터는 Termux에서 ssh buddy를 입력하면 Vexa의 Linux가 열려요.</string>
+    <string name="setup_ssh_how">이 명령어를 복사해서 10분 안에 Termux에서 한 번 실행하세요. 그다음부터는 Termux에서 ssh vexa를 입력하면 Vexa의 Linux가 열려요.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">이전 Termux 채팅 삭제</string>

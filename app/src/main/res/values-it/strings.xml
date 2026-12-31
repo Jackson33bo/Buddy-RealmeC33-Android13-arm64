@@ -163,7 +163,7 @@
     <!-- Home screen: the chat list. -->
     <!-- Floating button that starts a chat, and the title of the sheet that picks its agent. Keep short. -->
     <string name="main_new_chat">Nuova chat</string>
-    <!-- Small lowercase mono status under the app name when Vexa is ready. %1$s = Vexa's local server address (127.0.0.1:8765). -->
+    <!-- Small lowercase mono status under the app name when Vexa is ready. %1$s = Vexa's local server address (127.0.0.1:8865). -->
     <string name="main_status_ready">pronto · %1$s</string>
     <!-- Small lowercase mono status while setup isn't finished: %1$d steps done out of %2$d. -->
     <string name="main_status_setup">configurazione %1$d/%2$d</string>
@@ -240,13 +240,13 @@
     <string name="update_downloading">Download…</string>
     <!-- "Update" = the button (update_action). -->
     <string name="update_needs_permission">Consenti a Vexa di installare app, poi tocca di nuovo Aggiorna.</string>
-    <!-- Why an update failed (%1$s of update_failed_manual). buddy.apk is a file name. -->
-    <string name="update_error_no_apk">Questa versione non contiene ancora buddy.apk.</string>
+    <!-- Why an update failed (%1$s of update_failed_manual). APK is a file name. -->
+    <string name="update_error_no_apk">Questa versione non contiene ancora APK.</string>
     <!-- %1$s = the system's technical error message (usually English). -->
     <string name="update_error_download">Il download non è riuscito (%1$s).</string>
     <string name="update_error_not_newer">Il file scaricato non è una versione più recente di Vexa, quindi non è stato aperto.</string>
     <!-- Message after a failed update. %1$s = what went wrong (an update_error_ sentence); %2$s = the web address of the latest release; %3$s = the web address of the update instructions. Obtainium is an app name. -->
-    <string name="update_failed_manual">%1$s Puoi anche scaricare l\'aggiornamento da %2$s (buddy.apk) oppure usare Obtainium per gli aggiornamenti automatici (vedi %3$s).</string>
+    <string name="update_failed_manual">%1$s Puoi anche scaricare l\'aggiornamento da %2$s (APK) oppure usare Obtainium per gli aggiornamenti automatici (vedi %3$s).</string>
 
     <!-- Settings, Appearance: option names. -->
     <!-- Light/dark mode, segmented control: keep short. System = follow the phone's setting. -->
@@ -1178,7 +1178,7 @@
     <string name="codex_pair_failed">Impossibile ottenere un codice di associazione: %1$s</string>
     <string name="codex_keeps_stopping">La sessione Codex continua a interrompersi: %1$s</string>
     <string name="ssh_keeps_stopping">Il server SSH continua a interrompersi: %1$s</string>
-    <string name="ssh_key_added">Fatto. Per aprire il Linux di Vexa da Termux, scrivi ssh buddy.</string>
+    <string name="ssh_key_added">Fatto. Per aprire il Linux di Vexa da Termux, scrivi ssh vexa.</string>
     <string name="ssh_code_expired">Questo comando è già stato usato o ha più di 10 minuti. Copialo di nuovo nelle Impostazioni di Vexa.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1408,7 +1408,7 @@
     <string name="setup_ssh">SSH da Termux</string>
     <string name="setup_ssh_info">Usa il Linux di Vexa da Termux, via SSH. Possono connettersi solo le app su questo telefono, e solo con una chiave.</string>
     <string name="setup_ssh_active">attivo · porta %1$d</string>
-    <string name="setup_ssh_how">Copia questo comando ed eseguilo una volta in Termux, entro 10 minuti. Poi, per aprire il Linux di Vexa, scrivi ssh buddy in Termux.</string>
+    <string name="setup_ssh_how">Copia questo comando ed eseguilo una volta in Termux, entro 10 minuti. Poi, per aprire il Linux di Vexa, scrivi ssh vexa in Termux.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Rimuovi le vecchie chat di Termux</string>

@@ -26,7 +26,7 @@ final class MemoryLog {
     /** By chat: the apps its run in progress was in front of (see saw). */
     private static final Map<String, Set<String>> seen = new ConcurrentHashMap<>();
     /** Never counted as an app the user used: Buddy itself and the system's own screens. */
-    private static final Set<String> NOT_APPS = new HashSet<>(Arrays.asList("app.buddy.assistant",
+    private static final Set<String> NOT_APPS = new HashSet<>(Arrays.asList("app.vexa.assistant", "app.buddy.assistant",
             "com.android.systemui", "android"));
 
     private MemoryLog() {}

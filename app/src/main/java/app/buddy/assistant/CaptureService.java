@@ -18,9 +18,9 @@ import android.util.Log;
 public class CaptureService extends Service {
     static final String CHANNEL = "screen_capture";
     private static final int NOTIF_ID = 42, LOST_ID = 43;
-    private static final String ACTION_START = "app.buddy.assistant.CAPTURE_START";
-    private static final String ACTION_STOP = "app.buddy.assistant.CAPTURE_STOP";
-    private static final String ACTION_PANEL = "app.buddy.assistant.CAPTURE_PANEL";
+    private static final String ACTION_START = "app.vexa.assistant.CAPTURE_START";
+    private static final String ACTION_STOP = "app.vexa.assistant.CAPTURE_STOP";
+    private static final String ACTION_PANEL = "app.vexa.assistant.CAPTURE_PANEL";
 
     private final Runnable changed = this::refresh;
 

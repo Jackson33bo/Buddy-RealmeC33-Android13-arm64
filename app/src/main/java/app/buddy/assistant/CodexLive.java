@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
  * Buddy's Linux.
  */
 final class CodexLive {
-    static final String ACTION_END = "app.buddy.assistant.END_LIVE";
+    static final String ACTION_END = "app.vexa.assistant.END_LIVE";
     /** Marks the voice's own lines in the chat (the agent's replies have none). */
     static final String VOICE_MARK = "🔊 ";
     private static final String AGENT = "[Phone agent] ";

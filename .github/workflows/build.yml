@@ -382,3 +382,48 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           script: bash tests/agents.sh apk/vexa-blissos-x86_64.apk
+
+  together:
+    name: Beside ${{ matrix.name }}
+    needs: [build, build-x86_64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Buddy 3.1.1 (Android 11, arm64 APKs)
+            api: 30
+            artifact: Vexa-RealmeC33-Android13-arm64-APK
+            apk: vexa-release.apk
+            other: https://github.com/ghorbelhamdi/buddy-android/releases/download/v3.1.1/buddy.apk
+          - name: Vexa 2.13.17, moving its backup (Android 13, x86_64)
+            api: 33
+            artifact: Vexa-BlissOS-x86_64-APK
+            apk: vexa-blissos-x86_64.apk
+            other: https://github.com/Jackson33bo/vexa/releases/download/v2.13.17/vexa-blissos-x86_64.apk
+            mode: move
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: apk
+      - run: curl -fsSL --retry 3 -o apk/other.apk "${{ matrix.other }}"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6G
+          script: bash tests/together.sh apk/${{ matrix.apk }} apk/other.apk together ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: together-${{ matrix.api }}
+          path: together

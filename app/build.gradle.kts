@@ -18,7 +18,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "app.buddy.assistant"
+        applicationId = "app.vexa.assistant" // (its own, so Vexa and Buddy can be on one phone; the classes keep their package)
         minSdk = 30
         targetSdk = 36
         versionCode = appVersionCode

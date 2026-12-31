@@ -185,10 +185,10 @@
     <string name="update_later">Później</string>
     <string name="update_downloading">Pobieranie…</string>
     <string name="update_needs_permission">Zezwól Vexa na instalowanie aplikacji, a potem ponownie kliknij Aktualizuj.</string>
-    <string name="update_error_no_apk">W tym wydaniu nie ma jeszcze pliku buddy.apk.</string>
+    <string name="update_error_no_apk">W tym wydaniu nie ma jeszcze pliku APK.</string>
     <string name="update_error_download">Pobieranie się nie udało (%1$s).</string>
     <string name="update_error_not_newer">Pobrany plik nie jest nowszą wersją Vexa, więc nie został otwarty.</string>
-    <string name="update_failed_manual">%1$s Możesz też pobrać aplikację ze strony %2$s (buddy.apk) albo użyć Obtainium, by otrzymywać aktualizacje automatycznie (zobacz %3$s).</string>
+    <string name="update_failed_manual">%1$s Możesz też pobrać aplikację ze strony %2$s (APK) albo użyć Obtainium, by otrzymywać aktualizacje automatycznie (zobacz %3$s).</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">Systemowy</string>
@@ -916,7 +916,7 @@
     <string name="codex_pair_failed">Nie udało się pobrać kodu parowania: %1$s</string>
     <string name="codex_keeps_stopping">Sesja Codex wciąż się zatrzymuje: %1$s</string>
     <string name="ssh_keeps_stopping">Serwer SSH wciąż się zatrzymuje: %1$s</string>
-    <string name="ssh_key_added">Gotowe. Aby otworzyć system Linux w Vexa z Termux, wpisz ssh buddy.</string>
+    <string name="ssh_key_added">Gotowe. Aby otworzyć system Linux w Vexa z Termux, wpisz ssh vexa.</string>
     <string name="ssh_code_expired">To polecenie zostało już użyte albo ma ponad 10 minut. Skopiuj je ponownie w Ustawieniach Vexa.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1105,7 +1105,7 @@
     <string name="setup_ssh">SSH z Termux</string>
     <string name="setup_ssh_info">Korzystaj z systemu Linux w Vexa z poziomu Termux, przez SSH. Połączyć mogą się tylko aplikacje na tym telefonie i tylko z kluczem.</string>
     <string name="setup_ssh_active">działa · port %1$d</string>
-    <string name="setup_ssh_how">Skopiuj to polecenie i uruchom je raz w Termux, w ciągu 10 minut. Potem wpisz ssh buddy w Termux, aby otworzyć system Linux w Vexa.</string>
+    <string name="setup_ssh_how">Skopiuj to polecenie i uruchom je raz w Termux, w ciągu 10 minut. Potem wpisz ssh vexa w Termux, aby otworzyć system Linux w Vexa.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Usuń stare czaty z Termux</string>

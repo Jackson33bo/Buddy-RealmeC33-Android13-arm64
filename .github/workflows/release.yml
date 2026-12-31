@@ -44,7 +44,7 @@ jobs:
           cert=$(grep -oE '[0-9a-f]{64}' build.sh | head -1); [ -n "$cert" ]
           for f in out/*.apk; do
             "$tools/apksigner" verify --print-certs "$f" | tee /dev/stderr | grep "$cert" >/dev/null
-            "$tools/aapt2" dump badging "$f" | grep '^package:' | tee /dev/stderr | grep -F "versionName='$VERSION'" >/dev/null
+            "$tools/aapt2" dump badging "$f" | grep '^package:' | tee /dev/stderr | grep -F "name='app.vexa.assistant'" | grep -F "versionName='$VERSION'" >/dev/null
           done
           (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
           sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .head_sha)

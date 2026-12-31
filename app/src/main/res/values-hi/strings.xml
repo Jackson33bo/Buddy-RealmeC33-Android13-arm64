@@ -174,10 +174,10 @@
     <string name="update_later">बाद में</string>
     <string name="update_downloading">डाउनलोड हो रहा है…</string>
     <string name="update_needs_permission">Vexa को ऐप इंस्टॉल करने की अनुमति दें, फिर “अपडेट करें” पर दोबारा टैप करें.</string>
-    <string name="update_error_no_apk">इस रिलीज़ में अभी buddy.apk नहीं है.</string>
+    <string name="update_error_no_apk">इस रिलीज़ में अभी APK नहीं है.</string>
     <string name="update_error_download">डाउनलोड नहीं हो सका (%1$s).</string>
     <string name="update_error_not_newer">डाउनलोड की गई फ़ाइल Vexa का नया वर्शन नहीं है, इसलिए उसे नहीं खोला गया.</string>
-    <string name="update_failed_manual">%1$s आप इसे %2$s (buddy.apk) से भी पा सकते हैं या अपने-आप अपडेट पाने के लिए Obtainium का इस्तेमाल कर सकते हैं (%3$s देखें).</string>
+    <string name="update_failed_manual">%1$s आप इसे %2$s (APK) से भी पा सकते हैं या अपने-आप अपडेट पाने के लिए Obtainium का इस्तेमाल कर सकते हैं (%3$s देखें).</string>
 
     <!-- Settings, Appearance: option names. -->
     <string name="prefs_theme_system">सिस्टम</string>
@@ -891,7 +891,7 @@
     <string name="codex_pair_failed">पेयरिंग कोड नहीं मिल सका: %1$s</string>
     <string name="codex_keeps_stopping">Codex सेशन बार-बार रुक रहा है: %1$s</string>
     <string name="ssh_keeps_stopping">SSH सर्वर बार-बार रुक रहा है: %1$s</string>
-    <string name="ssh_key_added">हो गया. Termux से Vexa का Linux खोलने के लिए ssh buddy टाइप करें.</string>
+    <string name="ssh_key_added">हो गया. Termux से Vexa का Linux खोलने के लिए ssh vexa टाइप करें.</string>
     <string name="ssh_code_expired">यह कमांड पहले ही इस्तेमाल हो चुका है या 10 मिनट से पुराना है. इसे Vexa की सेटिंग में फिर से कॉपी करें.</string>
 
     <!-- ===== Settings, the built-in Linux, terminal and sessions (SetupActivity, Linux, Terminal*, MonitorActivity) ===== -->
@@ -1078,7 +1078,7 @@
     <string name="setup_ssh">Termux से SSH</string>
     <string name="setup_ssh_info">SSH के ज़रिए Termux से Vexa का Linux इस्तेमाल करें. सिर्फ़ इस फ़ोन के ऐप ही कनेक्ट कर सकते हैं, और वह भी सिर्फ़ कुंजी से.</string>
     <string name="setup_ssh_active">चल रहा है · पोर्ट %1$d</string>
-    <string name="setup_ssh_how">यह कमांड कॉपी करें और 10 मिनट के अंदर Termux में एक बार चलाएं. उसके बाद, Vexa का Linux खोलने के लिए Termux में ssh buddy टाइप करें.</string>
+    <string name="setup_ssh_how">यह कमांड कॉपी करें और 10 मिनट के अंदर Termux में एक बार चलाएं. उसके बाद, Vexa का Linux खोलने के लिए Termux में ssh vexa टाइप करें.</string>
 
     <!-- Settings screen: chats left over from when Vexa ran its agents in Termux. -->
     <string name="setup_old_chats_title">Termux की पुरानी चैट हटाएं</string>

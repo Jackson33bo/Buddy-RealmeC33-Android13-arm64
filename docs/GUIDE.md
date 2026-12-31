@@ -20,13 +20,22 @@ The short version is in the [README](../README.md). This page has the details.
 | Keep it running | Battery: unrestricted for Vexa |
 | Try it | A first chat with a ready-made prompt |
 
-**Android blocked the install?** Play Protect may say *"App blocked to protect your device"* for apps that use Accessibility and come from a browser: tap **More details → Install anyway** (or install from a file manager). In some countries Play Protect's stricter mode (enhanced fraud protection) shows no *Install anyway*: it blocks any sideloaded app that uses accessibility or notification access, from a browser, a messaging app or a file manager. Then turn off **Play Store → Play Protect → ⚙ → Scan apps with Play Protect** just for the install and turn it back on afterwards, or install from a computer with `adb install buddy.apk`. On Android 13+, if *Vexa assistant* is greyed out in Accessibility, open App info → ⋮ → **Allow restricted settings** first.
+**Android blocked the install?** Play Protect may say *"App blocked to protect your device"* for apps that use Accessibility and come from a browser: tap **More details → Install anyway** (or install from a file manager). In some countries Play Protect's stricter mode (enhanced fraud protection) shows no *Install anyway*: it blocks any sideloaded app that uses accessibility or notification access, from a browser, a messaging app or a file manager. Then turn off **Play Store → Play Protect → ⚙ → Scan apps with Play Protect** just for the install and turn it back on afterwards, or install from a computer with `adb install vexa-android-arm64.apk`. On Android 13+, if *Vexa assistant* is greyed out in Accessibility, open App info → ⋮ → **Allow restricted settings** first.
 
 ## Updating
 
-**Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/vexa/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first. Every build is signed with the same key, kept in the repository's `BUDDY_KEYSTORE` secret. **Only the first time**, over an APK from before 31 December 2026, Android says no, as those had another key: make a backup (Settings → Backup and about), uninstall, install Vexa and restore it.
+**Vexa:** Vexa checks its own [releases](https://github.com/Jackson33bo/vexa/releases) once a day and offers the new version (Settings → Update notices). Or download the APK there and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first.
 
-**The built-in update check** still looks at the original project's releases ([Buddy](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
+**From 2.13.17 or older, only once:** those versions had Buddy's app id (`app.buddy.assistant`). Vexa now has its own (`app.vexa.assistant`), so Android installs it beside the old one, as a new app. To move:
+
+1. In the old Vexa: Settings → Backup and about → **Back up now**.
+2. Install the new Vexa and set up your agent, so its Linux is there for the projects and the agents' records.
+3. In the new one: Settings → Backup and about → **Restore from a backup**, and pick the file in Downloads/Buddy.
+4. Turn off the old one's accessibility service, check that everything is there, then uninstall it.
+
+Sign-ins, API keys and the passwords of Vexa's own account aren't in a backup: sign in again, and note those passwords first. Restored automations arrive switched off. Computers paired over Tailscale and Termux's SSH are set up again too, as Vexa's ports changed (phone tools 8865, SSH 8867).
+
+**Buddy and Vexa on one phone:** they keep separate chats, settings and ports. Turn on the accessibility service of only one at a time, or both may try to use the screen. The old 2.13.17 may offer Buddy as an update: don't take it.
 
 **The agents** (Claude Code, Codex, OpenCode, Antigravity, Grok, Copilot, Pi, Mistral Vibe, Muse Code) update separately: Settings → the agent → **Check for updates**. An OpenCode 1.x install gets **Update to OpenCode 2** there; your connected providers are kept.
 
@@ -148,7 +157,7 @@ The app has three tabs: **Chats**, **Sessions** and **Settings**.
 
 ### Phone tools in your own sessions
 
-Vexa's phone tools are a regular MCP server on the phone (`http://127.0.0.1:8765/mcp`, with a per-install token). Settings → **Phone tools in your own sessions** shows a ready-made command for **Claude Code** (`claude mcp add-json …`), **Codex** (`codex mcp add …`), **OpenCode** (an `OPENCODE_CONFIG_CONTENT` line for `~/.bashrc`) **Antigravity** (`agy mcp add …`), **Grok** (`grok mcp add …`), **Copilot** (a `node -e …` line that adds the phone to `~/.copilot/mcp-config.json`: `copilot mcp add` can't write that file in Vexa's Linux) and **Pi** (`pi mcp add …`), with a Copy button. All but Antigravity's set a 10-minute tool timeout, so an approval card can wait for you (the agents' default is a minute). Run it once in any terminal on the phone (Termux, for example), and every session of that agent gets the `phone` tools, even without the bubble. The token is masked on screen. For MCP clients that can only start a server as a command, [mcp-bridge](../mcp-bridge) passes stdio on to Vexa.
+Vexa's phone tools are a regular MCP server on the phone (`http://127.0.0.1:8865/mcp`, with a per-install token). Settings → **Phone tools in your own sessions** shows a ready-made command for **Claude Code** (`claude mcp add-json …`), **Codex** (`codex mcp add …`), **OpenCode** (an `OPENCODE_CONFIG_CONTENT` line for `~/.bashrc`) **Antigravity** (`agy mcp add …`), **Grok** (`grok mcp add …`), **Copilot** (a `node -e …` line that adds the phone to `~/.copilot/mcp-config.json`: `copilot mcp add` can't write that file in Vexa's Linux) and **Pi** (`pi mcp add …`), with a Copy button. All but Antigravity's set a 10-minute tool timeout, so an approval card can wait for you (the agents' default is a minute). Run it once in any terminal on the phone (Termux, for example), and every session of that agent gets the `phone` tools, even without the bubble. The token is masked on screen. For MCP clients that can only start a server as a command, [mcp-bridge](../mcp-bridge) passes stdio on to Vexa.
 
 ### Remote Control: a Claude Code session in your Claude app
 
@@ -160,7 +169,7 @@ Settings → **Remote Control → Codex session** keeps Codex's app-server with 
 
 ### SSH from Termux
 
-Settings → **Remote Control → SSH from Termux** runs an SSH server (OpenSSH) inside Vexa's Linux, so you can work in it from Termux: `ssh buddy`, `scp`, `sftp`, port forwarding. It listens on `127.0.0.1:8767` only, so only apps on this phone can reach it (from a computer, go through `adb forward tcp:8767 tcp:8767`), and it takes keys only, no passwords. **Copy command** gives a Termux command that makes a key if Termux has none, sends it to Vexa with a one-time code (it works once, within 10 minutes) and adds `Host buddy` to `~/.ssh/config`. Run it once; from then on, `ssh buddy` in Termux opens Vexa's Linux. Vexa keeps the server running, also after an update, until you switch it off.
+Settings → **Remote Control → SSH from Termux** runs an SSH server (OpenSSH) inside Vexa's Linux, so you can work in it from Termux: `ssh vexa`, `scp`, `sftp`, port forwarding. It listens on `127.0.0.1:8867` only, so only apps on this phone can reach it (from a computer, go through `adb forward tcp:8867 tcp:8867`), and it takes keys only, no passwords. **Copy command** gives a Termux command that makes a key if Termux has none, sends it to Vexa with a one-time code (it works once, within 10 minutes) and adds `Host buddy` to `~/.ssh/config`. Run it once; from then on, `ssh vexa` in Termux opens Vexa's Linux. Vexa keeps the server running, also after an update, until you switch it off.
 
 ### When an agent is using your phone
 
@@ -321,7 +330,7 @@ Vexa app / bubble ──► Vexa's Linux (Alpine via proot): buddy-run ──►
         ▲                                                                  │
         └────────────── streamed replies (POST /event) ◄───────────────────┤
                                                                            ▼
-Vexa accessibility service ◄──── MCP over http://127.0.0.1:8765/mcp (phone tools)
+Vexa accessibility service ◄──── MCP over http://127.0.0.1:8865/mcp (phone tools)
 ```
 
 - The **accessibility service** draws the bubble and runs a small local **MCP server** with the phone tools: `read_screen`, `tap`, `long_press`, `type_text`, `scroll`, `swipe`, `press`, `open_app`, `list_apps`, `open_url`, `screenshot`, `wait`, `install_apk`, `wait_for_install`, `confirm`, `ask`, `point_out`, `notify`, `reply_notification` and `update_buddy`.
