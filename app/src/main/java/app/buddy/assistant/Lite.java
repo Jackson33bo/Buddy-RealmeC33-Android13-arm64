@@ -79,19 +79,23 @@ final class Lite {
     static boolean on(Sessions.Session ses) {
         if (Direct.on(ses)) return true; // (the direct engine: the same short tool list, and the chat before in words)
         if (ses == null || !"opencode".equals(ses.backend)) return false;
+        Providers.P p = Providers.of(Models.effective(ses));
+        if (p == null) return false; // (OpenCode's own models: see auto)
         if (ses.lite != null) return ses.lite;
         if (ses.liteRun && !ses.dev && ses.team == null) return true; // (an order for the phone: see auto)
-        Providers.P p = Providers.of(Models.effective(ses));
-        return p != null && OnPhone.ID.equals(p.id);
+        return OnPhone.ID.equals(p.id);
     }
 
     /**
      * Can an order for the phone in this chat run in lite mode by itself (the rest of the chat doesn't)? OpenCode,
-     * without Linux tools, a team, or MCP servers of the user's own, which lite leaves out.
+     * without Linux tools, a team, or MCP servers of the user's own, which lite leaves out. Only on a service saved in
+     * Vexa: OpenCode's own free models refuse a run with the short tool list, and call it "Free usage limit reached"
+     * (seen on 2026-12-31: every order in lite mode refused, the ones between them with all the tools answered).
      */
     static boolean auto(Context c, Sessions.Session ses) {
         if (ses == null || !"opencode".equals(ses.backend) || ses.lite != null || ses.dev || ses.team != null || !ses.parent.isEmpty()
                 || ses.persist || !Prefs.liteOrders(c) || Direct.on(ses)) return false;
+        if (Providers.of(Models.effective(ses)) == null) return false;
         for (McpServers.S s : McpServers.all()) if (s.on) return false;
         return true;
     }

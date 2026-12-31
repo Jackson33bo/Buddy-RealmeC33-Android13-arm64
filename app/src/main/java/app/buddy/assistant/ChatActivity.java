@@ -2675,7 +2675,8 @@ public class ChatActivity extends Screen implements ChatHub.Listener, Browser.Li
             });
             addToGroup(this, gMay, tr, 62);
         }
-        if ("opencode".equals(ses.backend)) { // lite mode, for small models (on by itself for a model on this phone)
+        // lite mode, for small models (on by itself for a model on this phone); OpenCode's own free models refuse it
+        if ("opencode".equals(ses.backend) && Providers.of(Models.effective(ses)) != null) {
             LinearLayout lt = iconSwitchRow(this, R.drawable.ms_speed, model, getString(R.string.chat_lite),
                     getString(Lite.fixed(ses) ? R.string.chat_lite_short_fixed : R.string.chat_lite_short) + (ses.lite == null && onPhoneChat() ? " " + getString(R.string.chat_lite_auto) : ""),
                     Lite.on(ses), on -> hub.setLite(ses, on));

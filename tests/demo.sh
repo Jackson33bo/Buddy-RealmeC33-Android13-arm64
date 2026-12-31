@@ -76,7 +76,7 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
     ((SECONDS - since > 30)) && break
     sleep 1
   done
-  adb shell am start -n $PKG/.ChatActivity --es id "$(basename "$chat" .json)" >/dev/null; sleep 8 # what it answered
+  adb shell am start -W -n $PKG/.ChatActivity --es id "$(basename "$chat" .json)" | grep -iE "error|status"; sleep 3; adb shell input swipe 360 1000 360 900 300; sleep 5; adb shell input swipe 360 900 360 1000 300; sleep 1 # what it answered
   touch stop; adb shell pkill -INT screenrecord; wait $rec; sleep 2
   for i in 1 2 3; do adb pull /sdcard/$name-$i.mp4 "$OUT/" >/dev/null 2>&1; done
   adb exec-out screencap -p > "$OUT/$name-end.png"

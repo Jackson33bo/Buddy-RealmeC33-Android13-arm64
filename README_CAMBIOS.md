@@ -1,6 +1,6 @@
 # Vexa: el límite gratis de OpenCode, 2.13.16 (31-12-2026)
 
-- Un chat nuevo de OpenCode hace una petición menos: ya no le pide al modelo un título que Vexa no usa.
+- **Arreglado:** las órdenes como «abre el Reloj y pon una alarma» fallaban con «Free usage limit reached» aunque quedara cupo. Iban en el modo ligero, que los modelos gratis de OpenCode rechazan. Ahora solo se usa con tus propios servicios y con modelos en el móvil.
 - Cuando OpenCode llega a su límite gratis, el chat explica de quién es el límite y cómo seguir con otro agente gratuito (modo Auto).
 - Vexa no puede ampliar ese límite: lo pone OpenCode y no dice cuánto da.
 - Sin probar en un C33.
