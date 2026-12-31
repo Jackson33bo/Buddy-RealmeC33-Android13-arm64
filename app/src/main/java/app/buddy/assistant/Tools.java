@@ -2355,6 +2355,11 @@ final class Tools {
 
     /** A step's target as tap and type take it: its element id, its x and y, or the node with its text. */
     private JSONObject target(JSONObject step, String key) throws JSONException {
+        return target(step, key, 1500, false);
+    }
+
+    /** ms: how long it is waited for; still: not on a screen where nothing has moved for a while. */
+    private JSONObject target(JSONObject step, String key, long ms, boolean still) throws JSONException {
         JSONObject a = new JSONObject();
         if (step.has("element")) return a.put("element", step.getInt("element"));
         if (step.has("x") && step.has("y")) return a.put("x", step.getInt("x")).put("y", step.getInt("y"));
@@ -2362,10 +2367,13 @@ final class Tools {
         if (q.isEmpty()) return a;
         AccessibilityNodeInfo n = findText(q);
         // the step before may still be bringing it in
-        for (long until = android.os.SystemClock.elapsedRealtime() + 1500; n == null
+        for (long until = android.os.SystemClock.elapsedRealtime() + ms; n == null
                 && android.os.SystemClock.elapsedRealtime() < until && stoppedNow() == null; n = findText(q)) {
             try {
-                svc.ui.awaitAfter(svc.ui.mark(), 150);
+                if (!svc.ui.awaitAfter(svc.ui.mark(), still ? 350 : 150) && still) {
+                    n = findText(q);
+                    break;
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -2379,14 +2387,14 @@ final class Tools {
 
     /** A plan's target, named before its screen was seen: further down the page when it isn't in view. */
     private JSONObject further(JSONObject st) throws Exception {
+        if (st.optBoolean("optional") || !ToolSwitch.onForCaller(svc, "scroll")) return target(st, "text");
         try {
-            return target(st, "text");
+            return target(st, "text", 1500, true);
         } catch (IllegalArgumentException e) {
-            if (st.optBoolean("optional") || !ToolSwitch.onForCaller(svc, "scroll")) throw e;
             JSONObject look = new JSONObject().put("text", st.optString("text")).put("max_scrolls", 6);
             String r = find(look);
             part("scrolled");
-            if (!r.startsWith("FOUND")) throw e;
+            if (!r.startsWith("FOUND")) return target(st, "text"); // (or it was still loading, with nothing moving)
             noteStep("find", look, r);
             return target(st, "text");
         }
@@ -2424,7 +2432,7 @@ final class Tools {
             long left = end - android.os.SystemClock.elapsedRealtime();
             if (left <= 0 || stoppedNow() != null) return false;
             boolean ready = next != null && !findAll(next).isEmpty();
-            if (!svc.ui.awaitAfter(mark, Math.min(left, ready ? 200 : 600))) return false;
+            if (!svc.ui.awaitAfter(mark, Math.min(left, ready ? 120 : 350))) return false;
         }
     }
 
@@ -3485,6 +3493,9 @@ final class Tools {
         svc.takeToast(0);
         part("checks");
         String print = QUICK.get() ? null : screenPrint();
+        String next = NEXT.get();
+        // (what is there already says nothing of whether the action has done its work)
+        NEW.set(!QUICK.get() && print != null && next != null && findAll(next).isEmpty());
         part("before");
         actionMark.set(svc.ui.mark());
         return print;
@@ -3500,6 +3511,55 @@ final class Tools {
 
     /** What the step after this one points at, by its words: once it is there and still, there is nothing else to wait for. */
     private static final ThreadLocal<String> NEXT = new ThreadLocal<>();
+
+    /** NEXT wasn't on the screen when the action began: seeing it is all there is to wait for. */
+    private static final ThreadLocal<Boolean> NEW = ThreadLocal.withInitial(() -> false);
+
+    /**
+     * After an action of a plan: until the next step's target, which wasn't there, has come and stands still. False as
+     * soon as the screen is another and at rest without it (it may be further down: the next step looks), or time is up.
+     */
+    private boolean arrives(String q, String before, long ms) throws InterruptedException {
+        String want = q.trim().toLowerCase(Locale.ROOT);
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        Rect last = null;
+        while (true) {
+            long mark = svc.ui.mark();
+            AccessibilityNodeInfo n = findText(want);
+            Rect r = null;
+            if (n != null && (same(n.getText(), want) || same(n.getContentDescription(), want) || n.isEditable() && same(n.getHintText(), want))) {
+                r = new Rect();
+                n.getBoundsInScreen(r);
+                if (r.equals(last)) return true;
+            }
+            last = r;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return false;
+            if (r != null) Thread.sleep(Math.min(40, left));
+            else if (!svc.ui.awaitAfter(mark, Math.min(180, left)) && !before.equals(screenPrint())) return false;
+        }
+    }
+
+    /**
+     * Until the screen is at rest: no event for QUIET_MS, or it reads the same twice in a row though events go on coming
+     * (a ripple, a progress bar, a clock), once it reads otherwise than before the action.
+     */
+    private void awaitRest(String before, long ms) throws InterruptedException {
+        long end = android.os.SystemClock.elapsedRealtime() + ms;
+        String last = null;
+        while (true) {
+            long mark = svc.ui.mark(), at = android.os.SystemClock.elapsedRealtime();
+            String now = screenPrint();
+            if (now != null && now.equals(last) && !now.equals(before)) return;
+            last = now;
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0) return;
+            // (the time the reading took counts)
+            long pause = Math.min(left, 90 - (android.os.SystemClock.elapsedRealtime() - at));
+            if (pause > 0) Thread.sleep(pause);
+            if (svc.ui.mark() == mark && !svc.ui.awaitAfter(mark, Math.min(30, left))) return;
+        }
+    }
 
     private static String pointsAt(JSONObject step) {
         if (step == null || step.has("element") || step.has("x")) return null;
@@ -3556,6 +3616,12 @@ final class Tools {
                 // (its first sign, before walking the whole screen: on a slow phone that walk is most of the wait)
                 svc.ui.awaitAfter(actionMark.get(), 100);
                 boolean hidden = background(); // (the events don't say of which display they are)
+                if (NEW.get() && arrives(NEXT.get(), before, waitMs)) {
+                    part("arrived");
+                    String said = svc.takeToast(TOAST_FRESH_MS);
+                    return said == null ? "" : " A toast showed: \"" + clip(said) + "\".";
+                }
+                boolean looked = NEW.get(); // (in vain: the step after this one looks for it further down)
                 while (svc.peekToast() == null) {
                     long mark = svc.ui.mark();
                     if (!hidden && svc.ui.changedAfter(actionMark.get()) || !before.equals(screenPrint())) {
@@ -3567,8 +3633,8 @@ final class Tools {
                     svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
                 }
                 part(changed ? "change" : "same");
-                if (changed && !shown(NEXT.get(), settleMs)) {
-                    svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                if (changed && (looked || !shown(NEXT.get(), settleMs))) {
+                    if (!looked) awaitRest(before, settleMs);
                     // (an event said it changed, yet it still reads as before: a slow phone hasn't drawn the new page yet)
                     long until = Math.min(end, android.os.SystemClock.elapsedRealtime() + LATE_MS);
                     boolean late = false;

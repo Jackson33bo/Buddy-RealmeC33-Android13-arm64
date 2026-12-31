@@ -266,14 +266,19 @@ if [[ -n ${TEST_EYE:-} ]]; then
     logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info think $think: /"
   done
   # the whole task as one plan: the same way as "Conexiones", then one with branches, a row further down and a shortcut
-  for plan in corto largo; do
+  # (the emulator comes without animations; a phone has them: "corto" once more with them, to see what they cost)
+  for plan in corto largo animado; do
+    if [[ $plan == animado ]]; then
+      for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 1; done
+    fi
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
-    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes, plan $plan'" >/dev/null
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes, plan ${plan/animado/corto}'" >/dev/null
     await "BuddyEye.*check done" 60
     logs | grep -q "chat BUDDY: Listo, plan hecho"
     check $? "a whole plan is done with one question ($plan)"
     logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect" | cut -c1-900 | sed "s/^/RESULT info plan $plan: /"
   done
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
   grep "plan said" "$OUT/stand-in.txt" | cut -c1-900 | sed "s/^/RESULT info /"
   # a page of Settings, without the model
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c

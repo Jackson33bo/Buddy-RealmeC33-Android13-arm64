@@ -283,6 +283,10 @@ Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tre
 - **Toques más ligeros**: las ventanas se piden una vez por toque, la lista de botones se guarda aparte y se lee una sola vez, no se espera a que
   la burbuja vuelva a su sitio, ni se busca en la pantalla nueva el botón de la anterior.
 
+- **Menos espera tras cada toque** (`Tools.arrives`, `Tools.awaitRest`): en un plan sigue en cuanto aparece y se queda quieto el siguiente botón, sin
+  esperar además a que la pantalla calle. Al final basta con que se lea igual dos veces seguidas, aunque algo siga parpadeando. Si el botón no está
+  y nada se mueve, baja a buscarlo enseguida en vez de esperar 1,5 s.
+
 ## Codex termina las tareas del móvil
 
 Codex 0.180 esconde al modelo las herramientas MCP («deferred»): Luna no veía ninguna de las 44 del móvil, abría la app o la web y se paraba.
