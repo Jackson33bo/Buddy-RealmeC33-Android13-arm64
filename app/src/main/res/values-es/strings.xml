@@ -711,12 +711,14 @@
     <string name="setup_voice_auto">Auto</string>
     <string name="setup_voice_pause_info">Buddy se detiene y envía cuando las palabras que oyó no han cambiado durante ese tiempo, incluso con música o tráfico alrededor. Auto: decide el motor de voz, que espera al silencio. El micrófono junto al cuadro de texto no se detiene con una pausa: graba hasta que lo detengas.</string>
     <string name="setup_local_orders">Órdenes sencillas sin la IA</string>
-    <string name="setup_local_orders_info">Volumen, música, linterna, temporizador, inicio, atrás, captura de pantalla y \"abre\" más el nombre de una app los hace Buddy por sí mismo, al momento y sin gastar tu plan. Solo si no pides nada más; lo demás va al agente.</string>
+    <string name="setup_local_orders_info">Volumen, música, linterna, temporizador, inicio, atrás, captura de pantalla y \"abre\" más el nombre de una app, una página de Ajustes («abre los ajustes de bluetooth») o una búsqueda («busca gatos en YouTube») los hace Buddy por sí mismo, al momento y sin gastar tu plan. Solo si no pides nada más; lo demás va al agente.</string>
     <string name="local_volume">Volumen multimedia: %1$d%%.</string>
     <string name="local_torch_on">Linterna encendida.</string>
     <string name="local_torch_off">Linterna apagada.</string>
     <string name="local_timer">Temporizador: %1$s.</string>
     <string name="local_opened">%1$s abierto.</string>
+    <string name="local_page">Ajustes abiertos: %1$s.</string>
+    <string name="local_searched">Resultados de «%1$s» en %2$s.</string>
     <string name="local_done">Hecho.</string>
     <string name="setup_voice_spelling">Corregir lo que dicto</string>
     <string name="setup_voice_spelling_info">Pone bien las tildes, las mayúsculas, los signos y nombres como WhatsApp en lo que dices, en el propio móvil y al momento, en español y en inglés. No quita palabras y deja como está lo que no tiene claro. Para recuperar lo que dijiste, toca Pausa y luego Deshacer antes de enviar.</string>

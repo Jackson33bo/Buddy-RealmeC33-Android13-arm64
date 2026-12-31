@@ -822,12 +822,14 @@
     <string name="setup_voice_auto">Auto</string>
     <string name="setup_voice_pause_info">Buddy stops and sends when the words it heard haven\'t changed for that long, even with music or traffic around. Auto: the voice engine decides, and it waits for quiet. The mic beside the text box isn\'t ended by a pause: it records until you stop it.</string>
     <string name="setup_local_orders">Do simple orders without the AI</string>
-    <string name="setup_local_orders_info">Volume, music, flashlight, timers, Home, Back, screenshots and \"open\" plus an app\'s name are done by Buddy itself, at once and without using your plan. Only when that is all you ask; anything else goes to the agent.</string>
+    <string name="setup_local_orders_info">Volume, music, flashlight, timers, Home, Back, screenshots and \"open\" plus an app\'s name, a Settings page (“open the bluetooth settings”) or a search (“search for cats on YouTube”) are done by Buddy itself, at once and without using your plan. Only when that is all you ask; anything else goes to the agent.</string>
     <string name="local_volume">Media volume: %1$d%%.</string>
     <string name="local_torch_on">Flashlight on.</string>
     <string name="local_torch_off">Flashlight off.</string>
     <string name="local_timer">Timer: %1$s.</string>
     <string name="local_opened">Opened %1$s.</string>
+    <string name="local_page">Opened Settings: %1$s.</string>
+    <string name="local_searched">Results for “%1$s” in %2$s.</string>
     <string name="local_done">Done.</string>
     <string name="setup_voice_spelling">Correct what I dictate</string>
     <string name="setup_voice_spelling_info">Puts accents, capitals, punctuation and names such as WhatsApp right in what you say, on the phone and at once, in Spanish and English. It takes no words away, and leaves what it isn\'t sure of. To get your words back, tap Pause and then Undo before sending.</string>

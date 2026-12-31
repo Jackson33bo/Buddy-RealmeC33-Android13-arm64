@@ -1366,10 +1366,11 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
             marks.setPassThrough(on);
             done.countDown();
         });
+        if (!on) return; // (back in its place whenever the main thread gets to it: nothing waits for that)
         try {
             done.await(1, TimeUnit.SECONDS);
             // the compact panel's dimming fades out first
-            if (on && inWay[0]) Thread.sleep(dimmed[0] ? 350 : 120);
+            if (inWay[0]) Thread.sleep(dimmed[0] ? 350 : 120);
         } catch (InterruptedException ignored) {
         }
     }

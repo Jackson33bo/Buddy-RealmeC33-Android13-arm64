@@ -179,8 +179,11 @@ final class Tools {
                 props().put("button", enumProp("back", "home", "recents", "notifications", "quick_settings")),
                 "button"));
         t.put(tool("open_app",
-                "Open an installed app by its name (e.g. 'Messenger') or package name.",
-                props().put("app", strProp("App name or package")), "app"));
+                "Open an installed app by its name (e.g. 'Messenger') or package name. Straight to a place in it when you can: "
+                        + "with search, at its results for those words (YouTube, YouTube Music, Spotify, Maps, Play Store, Netflix, "
+                        + "browsers; other apps just open), or with page alone, on a page of Android's Settings.",
+                props().put("app", strProp("App name or package")).put("search", strProp("Words to search for in it"))
+                        .put("page", enumProp(Places.pages()))));
         t.put(tool("list_apps", "List launchable apps with their package names.", props()));
         t.put(tool("open_url",
                 "Open a link on the phone the way tapping it would: https:// pages open in the user's browser or "
@@ -217,24 +220,32 @@ final class Tools {
                         + "screen settles. Returns OK with how long it took, or TIMED OUT.",
                 until.getJSONObject("properties")));
         t.put(tool("do_steps",
-                "Do several phone actions in one call, when you already know them (fill in a form: tap a field, type, "
-                        + "tap the next one…). Each step is {\"action\": tap | long_press | type | scroll | press | "
-                        + "open_app | wait, and its arguments as in that tool}; a step can name its target by \"text\" "
-                        + "(its visible text or description) instead of an element id, which is surer once the screen has "
-                        + "changed. Optional \"until\" on a step waits for something after it (as in wait_for). The same "
-                        + "approvals apply to every step. The batch stops at the first step that fails or is blocked, "
-                        + "when an approval card comes up, or when another app comes to the front. Returns what each "
-                        + "step did, then the screen as it is afterwards.",
-                props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", 12)
+                "Do a whole task, or as much of it as you can foresee, in one call: the plan from opening the app to the "
+                        + "end, across apps. By far the fastest way to work. Each step is {\"action\": …, and its arguments "
+                        + "as in that tool}; name targets by \"text\" (visible text or description, in the phone's language), "
+                        + "since element ids only hold for the screen you have now. What may or may not come up (a permission, "
+                        + "a welcome, a login, an ad) goes in the plan too: \"if\": \"words\" does the step only when they are "
+                        + "on the screen, \"unless\" only when they aren't (steps in a row about the same words are decided "
+                        + "together, once), and \"optional\" skips a step whose target isn't there. Each step waits for its "
+                        + "target by itself; \"until\" waits for something after it (as in wait_for). The same approvals apply "
+                        + "to every step. It stops at the first step that fails or is blocked: correct the rest and send it "
+                        + "again. Returns what each step did, then the screen as it is afterwards.",
+                props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", Plan.MAX)
                         .put("items", new JSONObject().put("type", "object").put("properties", props()
-                                .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "wait"))
+                                .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "open_url", "find",
+                                        "wait_for", "wait"))
                                 .put("element", intProp("Element id from the last read_screen"))
-                                .put("text", strProp("tap/long_press: the target's visible text; type: the text to type"))
+                                .put("text", strProp("tap/long_press: the target's visible text; type: the text to type; find: the text to scroll to; wait_for: the text to appear"))
                                 .put("target", strProp("type: the field's visible text or hint, instead of element"))
                                 .put("x", intProp("X in screen pixels")).put("y", intProp("Y in screen pixels"))
                                 .put("direction", enumProp("up", "down", "left", "right"))
                                 .put("button", enumProp("back", "home", "recents", "notifications", "quick_settings"))
-                                .put("app", strProp("open_app: the app")).put("ms", intProp("wait: milliseconds"))
+                                .put("app", strProp("open_app: the app")).put("search", strProp("open_app: words to search for in it"))
+                                .put("page", strProp("open_app: a page of Settings instead (bluetooth, wifi, display…)"))
+                                .put("url", strProp("open_url: the link")).put("ms", intProp("wait: milliseconds"))
+                                .put("if", strProp("Only if these words are on the screen"))
+                                .put("unless", strProp("Only if these words are not on the screen"))
+                                .put("optional", boolProp("Skip it if its target isn't there"))
                                 .put("append", boolProp("type: append")).put("submit", boolProp("type: press enter/send after"))
                                 .put("until", until)).put("required", new JSONArray().put("action")))),
                 "steps"));
@@ -761,7 +772,7 @@ final class Tools {
             JSONObject first = parts == null ? null : parts.optJSONObject(0);
             String said = first == null ? "" : first.optString("text");
             // only after something happened: not after a refusal, a pause or a block
-            boolean happened = "do_steps".equals(name) ? said.matches("(?s).*Done [1-9]\\d* of \\d+ steps.*")
+            boolean happened = "do_steps".equals(name) ? said.matches("(?s).*(Done [1-9]\\d* of \\d+ steps|FAILED: nothing on screen says).*")
                     : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Moved|Pressed|Opened).*");
             if (!happened) return;
             if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
@@ -1003,7 +1014,7 @@ final class Tools {
             case "swipe": return text(swipe(a));
             case "hands": return text(hands(a));
             case "press": return text(press(a.getString("button")));
-            case "open_app": return text(openApp(a.getString("app")));
+            case "open_app": return text(openApp(a));
             case "list_apps": return text(listApps());
             case "open_url": return text(openUrlChecked(a.getString("url")));
             case "screenshot": return screenshot(a);
@@ -1831,8 +1842,7 @@ final class Tools {
     }
 
     /** What lies over element n at x, y so that a tap there wouldn't reach it, or null when nothing does. */
-    private String coveredBy(AccessibilityNodeInfo n, int x, int y) {
-        List<AccessibilityWindowInfo> windows = windows();
+    private String coveredBy(List<AccessibilityWindowInfo> windows, AccessibilityNodeInfo n, int x, int y) {
         for (AccessibilityWindowInfo w : windows) {
             if (w.getId() != n.getWindowId()) continue;
             for (Cover c : coversAbove(windows, w)) if (c.area.contains(x, y)) return c.name;
@@ -2347,21 +2357,110 @@ final class Tools {
         return a.put("x", r.centerX()).put("y", r.centerY()).put("found", q);
     }
 
+    /** A plan's target, named before its screen was seen: further down the page when it isn't in view. */
+    private JSONObject further(JSONObject st) throws Exception {
+        try {
+            return target(st, "text");
+        } catch (IllegalArgumentException e) {
+            if (st.optBoolean("optional") || !ToolSwitch.onForCaller(svc, "scroll")) throw e;
+            JSONObject look = new JSONObject().put("text", st.optString("text")).put("max_scrolls", 6);
+            String r = find(look);
+            part("scrolled");
+            if (!r.startsWith("FOUND")) throw e;
+            noteStep("find", look, r);
+            return target(st, "text");
+        }
+    }
+
     /** The user stopped this outside session while its call ran (the Sessions tab, the notification): STOPPED, else null. */
     private String stoppedNow() {
         String k = screenKey();
         return Background.outside(k) ? Background.outsideStopped(k) : null;
     }
 
-    /** do_steps: one action after another, each through the same checks as on its own; stops at the first problem. */
+    /** Where in an app open_app goes to: its page and search, copied from a step or a call. */
+    private static JSONObject place(JSONObject from, JSONObject to) throws JSONException {
+        for (String k : new String[]{"page", "search"}) if (!from.optString(k).isEmpty()) to.put(k, from.optString(k));
+        return to;
+    }
+
+    /** The words this step depends on (Plan): its "if" or "unless", or its own target when it is optional; "": none. */
+    private static String depends(JSONObject st) {
+        String own = st != null && st.optBoolean("optional") ? pointsAt(st) : null;
+        return st == null ? "" : !st.optString("if").isEmpty() ? st.optString("if") : !st.optString("unless").isEmpty() ? st.optString("unless")
+                : own == null ? "" : own;
+    }
+
+    /**
+     * Are these words on the screen, or do they come up now? Not as soon as they aren't: until what the plan does in any
+     * case (next) is there and nothing moves, or the screen has been still for a while.
+     */
+    private boolean comesUp(String words, String next) throws InterruptedException {
+        long end = android.os.SystemClock.elapsedRealtime() + 2500;
+        while (true) {
+            long mark = svc.ui.mark();
+            for (String line : visibleTexts()) if (Plan.says(line, words)) return true;
+            if (!findAll(words).isEmpty()) return true; // (a field's hint, an icon's name)
+            long left = end - android.os.SystemClock.elapsedRealtime();
+            if (left <= 0 || stoppedNow() != null) return false;
+            boolean ready = next != null && !findAll(next).isEmpty();
+            if (!svc.ui.awaitAfter(mark, Math.min(left, ready ? 200 : 600))) return false;
+        }
+    }
+
+    /** Does the plan name what this step works on, or need nothing of the screen? (Another app is in front now.) */
+    private boolean foreseen(JSONObject next) throws InterruptedException {
+        String action = next.optString("action"), q = pointsAt(next);
+        return !depends(next).isEmpty() || action.matches("open_app|open_url|press|wait|wait_for") || shown(q, 1500);
+    }
+
+    /**
+     * do_steps: one action after another, each through the same checks as on its own, with the branches the model
+     * foresaw (Plan); stops at the first problem, and when the user stops it or adds something.
+     */
     private String doSteps(JSONArray steps) throws Exception {
         StringBuilder out = new StringBuilder();
-        int done = 0;
-        for (int i = 0; i < steps.length() && i < 12; i++) {
+        int done = 0, n = steps.length();
+        Plan plan = new Plan();
+        String chat = McpServer.CALLER_CHAT.get();
+        long until = android.os.SystemClock.elapsedRealtime() + Plan.LONGEST_MS;
+        java.util.function.BooleanSupplier gone = McpServer.CALLER_GONE.get();
+        for (int i = 0; i < n && i < Plan.MAX; i++) {
             JSONObject st = steps.getJSONObject(i);
             String action = st.optString("action");
+            if (i > 0 && (ChatHub.get(svc).hasNotes(chat) || gone != null && gone.getAsBoolean())) {
+                out.append("Stopped: the user has something to say.\n");
+                break;
+            }
+            if (android.os.SystemClock.elapsedRealtime() > until) {
+                out.append("Stopped: this has taken long.\n");
+                break;
+            }
+            String words = depends(st);
+            // (three "Next" in a row, each if it's there, are three looks)
+            boolean own = st.optString("if").isEmpty() && st.optString("unless").isEmpty(), unless = !own && st.optString("if").isEmpty();
+            if (own) plan.known("");
+            if (!plan.known(words)) {
+                if (!ToolSwitch.onForCaller(svc, "read_screen")) {
+                    out.append(i + 1).append(". ").append(ToolSwitch.refusal("read_screen")).append('\n');
+                    break;
+                }
+                String always = null;
+                for (int k = i + 1; k < n && always == null; k++) if (depends(steps.getJSONObject(k)).isEmpty()) {
+                    always = pointsAt(steps.getJSONObject(k));
+                    break;
+                }
+                plan.saw(words, comesUp(words, always));
+                part("branch");
+            }
+            if (!plan.go(unless)) {
+                out.append(i + 1).append(". skipped (\"").append(clip(words)).append(unless ? "\" is on the screen)\n" : "\" isn't on the screen)\n");
+                done++;
+                continue;
+            }
             String before = frontPkg();
-            NEXT.set(st.has("until") ? null : pointsAt(steps.optJSONObject(i + 1)));
+            JSONObject next = steps.optJSONObject(i + 1);
+            NEXT.set(st.has("until") || !depends(next).isEmpty() ? null : pointsAt(next));
             try {
                 if (!step(i, st, false, out)) break;
             } finally {
@@ -2369,13 +2468,15 @@ final class Tools {
             }
             done++;
             String after = frontPkg();
-            if (!"open_app".equals(action) && !"press".equals(action) && after != null && before != null && !after.equals(before)
-                    && i + 1 < steps.length()) {
+            // (a plan goes from one app to the next when it says what comes there; a call or an ad isn't in it)
+            if (!action.startsWith("open_") && !"press".equals(action) && !st.has("until") && after != null && before != null
+                    && !after.equals(before) && next != null && !foreseen(next)) {
                 out.append("Stopped: ").append(frontName()).append(" came to the front.\n");
                 break;
             }
         }
-        return out + "Done " + done + " of " + steps.length() + " steps. Call read_screen before going on.";
+        return out + "Done " + done + " of " + n + " steps." + (done == n ? "" : " Left: " + (done + 1) + (done + 1 == n ? "" : " to " + n)
+                + ". Send what is left in one do_steps, corrected for the screen as it is.") + " Call read_screen before going on.";
     }
 
     /**
@@ -2391,7 +2492,7 @@ final class Tools {
         boolean byText = !st.has("element") && !(st.has("x") && st.has("y"))
                 && (!st.optString("tap".equals(action) || "long_press".equals(action) ? "text" : "target").isEmpty()
                 || !st.optString("id").isEmpty());
-        if (!routine && ("swipe".equals(action) || "open_url".equals(action) || "wait_for".equals(action) || "find".equals(action))) {
+        if (!routine && "swipe".equals(action)) {
             out.append(i + 1).append(". FAILED: unknown action \"").append(action).append("\"\n");
             return false;
         }
@@ -2421,7 +2522,7 @@ final class Tools {
             switch (action) {
                 case "tap":
                 case "long_press":
-                    a = routine ? routineTarget(st, "text") : target(st, "text");
+                    a = routine ? routineTarget(st, "text") : further(st);
                     break;
                 case "type":
                     a = (focusedNow(i, st) ? new JSONObject() : routine ? routineTarget(st, "target") : target(st, "target")).put("text", st.optString("text"))
@@ -2439,7 +2540,7 @@ final class Tools {
                     a = new JSONObject().put("button", st.optString("button"));
                     break;
                 case "open_app":
-                    a = new JSONObject().put("app", st.optString("app"));
+                    a = place(st, new JSONObject().put("app", st.optString("app")));
                     break;
                 case "open_url":
                     a = new JSONObject().put("url", st.optString("url"));
@@ -2450,8 +2551,7 @@ final class Tools {
                 case "wait_for":
                 case "find": {
                     a = new JSONObject(st.toString());
-                    a.remove("action");
-                    a.remove("until");
+                    for (String k : new String[]{"action", "until", "if", "unless", "optional"}) a.remove(k);
                     break;
                 }
                 default:
@@ -2487,7 +2587,7 @@ final class Tools {
                 case "scroll": r = scroll(a); break;
                 case "swipe": r = swipe(a); break;
                 case "press": r = press(a.getString("button")); break;
-                case "open_app": r = openApp(a.getString("app")); break;
+                case "open_app": r = openApp(a); break;
                 case "open_url": r = openUrlChecked(a.getString("url")); break;
                 case "wait_for": {
                     r = waitFor(a);
@@ -2989,7 +3089,7 @@ final class Tools {
                     java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\(([A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+)\\)").matcher(res);
                     String pkg = null;
                     while (m.find()) pkg = m.group(1);
-                    st = new JSONObject().put("action", "open_app").put("app", pkg != null ? pkg : a.optString("app"));
+                    st = place(a, new JSONObject().put("action", "open_app").put("app", pkg != null ? pkg : a.optString("app")));
                     break;
                 }
                 case "open_url":
@@ -3062,7 +3162,8 @@ final class Tools {
             Rect at = new Rect();
             n.getBoundsInScreen(at);
             st.put("at", new JSONArray().put(at.centerX()).put(at.centerY())); // to tell look-alikes apart
-            List<AccessibilityNodeInfo> all = findAll(text);
+            // (gone with its screen: it isn't one of those on the new one, and going through that takes its time)
+            List<AccessibilityNodeInfo> all = named.refresh() ? findAll(text) : new ArrayList<>();
             int nth = all.indexOf(named);
             if (nth < 0) { // the label was inside a match (deduped): the match it's in
                 for (int i = 0; i < all.size() && nth < 0; i++) {
@@ -3203,7 +3304,7 @@ final class Tools {
             case "swipe": return svc.getString(R.string.activity_swiping);
             case "hands": return svc.getString(R.string.hub_tool_hands);
             case "open_app": {
-                String app = a.optString("app");
+                String app = !a.optString("page").isEmpty() ? a.optString("page") : a.optString("app");
                 try { // a package name reads as the app's name
                     PackageManager pm = svc.getPackageManager();
                     app = pm.getApplicationLabel(pm.getApplicationInfo(app, 0)).toString();
@@ -3257,13 +3358,14 @@ final class Tools {
             x = a.getInt("x");
             y = a.getInt("y");
         }
+        List<AccessibilityWindowInfo> windows = windows(); // (asked for once: each time is a call to the system)
         if (n != null) {
-            String cover = coveredBy(n, x, y);
+            String cover = coveredBy(windows, n, x, y);
             if (cover != null) return "Not tapped: this element is covered by " + cover + " at (" + x + ", " + y + "), so the tap "
                     + "would land on that instead. Close it or scroll the element into the clear, then read_screen. To tap what's "
                     + "there on purpose, give x and y.";
         }
-        AccessibilityNodeInfo hit = Guard.nodeAt(windows(), x, y);
+        AccessibilityNodeInfo hit = Guard.nodeAt(windows, x, y);
         CARD_SHOWN.set(false);
         String blocked = guard(n, hit);
         if (blocked != null) return blocked;
@@ -3281,7 +3383,7 @@ final class Tools {
                 if (r.isEmpty()) return changed;
                 x = r.centerX();
                 y = r.centerY();
-                if (coveredBy(n, x, y) != null) return changed;
+                if (coveredBy(windows(), n, x, y) != null) return changed;
             } else {
                 AccessibilityNodeInfo now = Guard.nodeAt(windows(), x, y);
                 if (now != null && Guard.offLimits(svc, now)) now = hit; // Buddy's own panel still in the way: no verdict
@@ -4639,6 +4741,57 @@ final class Tools {
             return new String[]{sb.append("\nCall it again with the exact name or package.").toString()};
         }
         return top.get(0);
+    }
+
+    /** open_app: the app, or straight to a page of Settings or to the app's results for some words (Places). */
+    private String openApp(JSONObject a) throws Exception {
+        String app = a.optString("app").trim(), page = a.optString("page").trim(), search = a.optString("search").trim();
+        if (!page.isEmpty()) return openPage(page);
+        if (app.isEmpty()) return "Say which app.";
+        if (search.isEmpty()) return openApp(app);
+        String[] found = oneApp(app);
+        String link = found.length == 1 ? null : Places.search(found[0], search);
+        Intent there = link == null ? null : new Intent(Intent.ACTION_VIEW, Uri.parse(link)).setPackage(found[0])
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (there == null || background() || svc.getPackageManager().resolveActivity(there, 0) == null) {
+            String r = openApp(app);
+            return !r.startsWith("Opened") ? r : r.replace(" Call read_screen to see it.", "") + " It can't be opened at its results: search in it. "
+                    + "Call read_screen to see it.";
+        }
+        if (ruleRun() && !Guard.takeApproval(false, link)) { // (as open_url: words can carry the user's data away)
+            String answer = svc.askConfirm(svc.getString(R.string.tools_card_open_url, link), false);
+            if (!answer.startsWith("APPROVED")) return "Not opened. " + answer;
+        }
+        String taken = Team.takeApp(svc, McpServer.CALLER_CHAT.get(), found[0]);
+        if (taken != null) return taken;
+        startThere(there, found[0]);
+        return "Opened " + found[1] + " at its results for \"" + search + "\" (" + found[0] + "). Call read_screen to see it.";
+    }
+
+    /** A page of Android's Settings, by its name (Places). */
+    private String openPage(String page) throws Exception {
+        String action = Places.action(page);
+        if (action == null) return "Not opened: no Settings page is called \"" + page + "\". There are: " + String.join(", ", Places.pages())
+                + ". For another, open the Settings app.";
+        Intent there = new Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ResolveInfo to = svc.getPackageManager().resolveActivity(there, 0);
+        if (to == null || to.activityInfo == null) return "Not opened: this phone has no page of its own for \"" + page + "\". Look for it in the Settings app.";
+        String pkg = to.activityInfo.packageName;
+        String taken = Team.takeApp(svc, McpServer.CALLER_CHAT.get(), pkg);
+        if (taken != null) return taken;
+        if (background()) {
+            Background.call(svc, "start\t" + screenKey() + "\t" + new android.content.ComponentName(pkg, to.activityInfo.name).flattenToString());
+            Thread.sleep(1500);
+        } else startThere(there, pkg);
+        return "Opened Settings at " + page + " (" + pkg + "). Call read_screen to see it.";
+    }
+
+    private void startThere(Intent there, String pkg) throws InterruptedException {
+        long mark = svc.ui.mark();
+        part("checks");
+        svc.startActivity(there);
+        if (pkg.equals(svc.foregroundPkg())) svc.ui.awaitAfter(mark, 700); // (it was in front already: its other page comes)
+        awaitOpened(pkg);
     }
 
     private String openApp(String query) throws InterruptedException {

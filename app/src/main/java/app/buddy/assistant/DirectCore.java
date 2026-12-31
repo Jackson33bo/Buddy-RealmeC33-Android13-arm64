@@ -444,6 +444,7 @@ final class DirectCore {
             JSONObject to = steps.getJSONObject(i);
             String what = to.optString("type".equals(to.optString("action")) ? "target" : "text").trim();
             boolean points = to.optString("action").matches("tap|long_press|type") && !what.isEmpty();
+            if (to.has("if") || to.has("unless") || to.optBoolean("optional")) return new Object[]{name, args}; // (it looks by itself)
             if (points) {
                 int n = count(screen, what);
                 if (n == 1) { // (no scrolling needed after all)

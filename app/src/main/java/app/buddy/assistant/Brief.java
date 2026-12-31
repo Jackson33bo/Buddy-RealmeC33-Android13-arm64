@@ -29,10 +29,12 @@ final class Brief {
         SAY.put("scroll", "Show more of a list or page: down is further on.");
         SAY.put("swipe", "Drag a finger from one point to another: sliders, cards, pull to refresh.");
         SAY.put("press", "A system button.");
-        SAY.put("open_app", "Open an app by its name.");
+        SAY.put("open_app", "Open an app by its name; with search, at its results for those words; or with page alone, that page of "
+                + "Android's Settings.");
         SAY.put("open_url", "Open a link in the browser or its app. Also tel:, mailto:, geo:, market://.");
-        SAY.put("do_steps", "Several actions in one call, whenever you know them ahead. Name targets by \"text\" (for type: \"target\"), the exact "
-                + "words on the screen. Stops at the first that fails.");
+        SAY.put("do_steps", "A whole task in one call, across apps: every step you can foresee, from opening the app on. By far the fastest. Name "
+                + "targets by \"text\" (for type: \"target\"), the exact words on the screen; each step waits for its target. For what "
+                + "may come up or not: \"if\", \"unless\", \"optional\". Stops at the first that fails.");
         SAY.put("find", "Scroll until this text is on the screen.");
         SAY.put("wait_for", "Wait until a text appears or goes, an app is in front, or the screen settles.");
         SAY.put("screenshot", "A picture of the screen, when its elements don't say enough (games, images). What can be tapped has a number: tap with mark.");
@@ -52,7 +54,12 @@ final class Brief {
         ARGS.put("set_alarm.days", "mon,tue…");
         ARGS.put("media.volume", "0 to 100");
         ARGS.put("ask.highlight", "What the user has to do on the screen");
-        ARGS.put("do_steps.text", "tap/long_press: its words; type: the text to type");
+        ARGS.put("open_app.search", "Words to look for in it");
+        ARGS.put("do_steps.if", "Only if these words are on the screen");
+        ARGS.put("do_steps.unless", "Only if they aren't");
+        ARGS.put("do_steps.optional", "Skip it if its target isn't there");
+        ARGS.put("do_steps.page", "open_app: a Settings page");
+        ARGS.put("do_steps.text", "tap/long_press/find/wait_for: its words; type: the text to type");
         ARGS.put("do_steps.target", "type: the field's words or hint");
         ARGS.put("do_steps.submit", "type: press enter after");
         ARGS.put("do_steps.until", "Wait after the step for this");

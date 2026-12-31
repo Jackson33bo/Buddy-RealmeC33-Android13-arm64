@@ -272,6 +272,17 @@ Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tre
   se usa con herramientas de Linux, equipos ni servidores MCP propios, ni si el usuario eligió el modo a mano.
 - Prueba nueva: `tests/agents.sh` instala el Linux de Buddy y el OpenCode real en un Android simulado.
 
+## Planes completos, atajos directos y toques más ligeros
+
+- **Plan completo con desvíos** (`Tools.doSteps`, `Plan.java`): el modelo manda la tarea entera de una vez (hasta 40 pasos, de una app a otra) y
+  Buddy la hace sola. Lo que puede salir o no va como `if`, `unless` u `optional`. Si un botón no está a la vista, baja a buscarlo. Se para si
+  algo falla, si el usuario dice algo o a los 4 minutos, y dice qué pasos quedan. Enviar, comprar y borrar preguntan igual que antes.
+- **Atajos directos** (`Places.java`): `open_app` va directo a una página de Ajustes (`page`) o a los resultados de una búsqueda (`search`:
+  YouTube, YouTube Music, Spotify, Maps, Play Store, Netflix, navegadores). «Abre los ajustes de bluetooth» y «busca gatos en YouTube» se hacen
+  sin el modelo. El chat de un contacto no tiene atajo: haría falta permiso para leer los contactos.
+- **Toques más ligeros**: las ventanas se piden una vez por toque, la lista de botones se guarda aparte y se lee una sola vez, no se espera a que
+  la burbuja vuelva a su sitio, ni se busca en la pantalla nueva el botón de la anterior.
+
 ## Codex termina las tareas del móvil
 
 Codex 0.180 esconde al modelo las herramientas MCP («deferred»): Luna no veía ninguna de las 44 del móvil, abría la app o la web y se paraba.

@@ -209,7 +209,8 @@ final class Paths {
     /** It began anew by opening its app again: what came before was for nothing, unless something was typed or switched. */
     private static void again(List<JSONObject> s) {
         for (int i = s.size() - 1; i > 0; i--) {
-            if (!"open_app".equals(s.get(i).optString("action")) || !s.get(i).optString("app").equals(s.get(0).optString("app"))) continue;
+            if (!"open_app".equals(s.get(i).optString("action")) || !s.get(i).optString("app").equals(s.get(0).optString("app"))
+                    || !s.get(i).optString("page").equals(s.get(0).optString("page")) || !s.get(i).optString("search").equals(s.get(0).optString("search"))) continue;
             for (JSONObject before : s.subList(0, i)) {
                 JSONObject more = before.optJSONObject("_");
                 if ("type".equals(before.optString("action")) || more != null && more.has("was")) return;

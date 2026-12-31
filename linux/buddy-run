@@ -695,7 +695,7 @@ fi
 ## Working the phone from Codex
 
 The phone tools are named mcp__phone__<tool> (mcp__phone__read_screen, mcp__phone__tap, mcp__phone__do_steps…). If you have an exec tool, call them inside it, and show yourself each result: const r = await tools.mcp__phone__open_app({app: \"Settings\"}); for (const c of r.content) c.type === \"image\" ? image(c) : text(c.text);
-Read the screen a step returns before you choose the next one: element ids change with every action, so never chain taps on ids you haven't seen. Several steps you already know go in one do_steps.
+Read the screen a step returns before you choose the next one: element ids change with every action, so never chain taps on ids you haven't seen. Whenever you can foresee the way, send the whole task in one do_steps, targets named by their visible text, with \"if\", \"unless\" or \"optional\" on what may not come up; if it stops, send what is left in another.
 Opening the app or the page is only the beginning. Go on, step after step, until the whole of what the user asked is done and checked on the screen; don't end your turn telling them what they could do next. The phone is worked with these tools, not with shell commands."
 PERMS=$(cat "$D/permissions.md" 2>/dev/null)
 [ -n "$PERMS" ] && SYSTEM="$SYSTEM

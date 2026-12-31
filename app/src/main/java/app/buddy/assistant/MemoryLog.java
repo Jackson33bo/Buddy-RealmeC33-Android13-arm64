@@ -132,6 +132,7 @@ final class MemoryLog {
                         break;
                     case "open_app":
                         step.put("app", st.optString("app"));
+                        for (String k : new String[]{"page", "search"}) if (st.has(k)) step.put(k, st.optString(k));
                         break;
                     case "scroll":
                         step.put("direction", st.optString("direction", "down"));

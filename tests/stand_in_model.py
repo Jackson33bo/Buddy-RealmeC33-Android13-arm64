@@ -58,6 +58,22 @@ class Service(BaseHTTPRequestHandler):
             else:
                 print("search said: " + results[-1]["content"][:200].replace("\n", " | "), flush=True)
                 delta = {"content": "Listo, buscado"}
+        elif "plan corto" in said or "plan largo" in said: # the whole task in one answer, after the same think
+            print("plan: %d" % len(results), flush=True)
+            time.sleep(1.5)
+            if results:
+                print("plan said: " + results[-1]["content"][:900].replace("\n", " | "), flush=True)
+                done = re.search(r"Done (\d+) of (\d+) steps", results[-1]["content"])
+                delta = {"content": "Listo, plan hecho" if done and done.group(1) == done.group(2) else "Plan a medias"}
+            elif "corto" in said: # what "Conexiones" does step by step
+                delta = call("phone_do_steps", {"steps": [{"action": "open_app", "app": "Settings"},
+                    {"action": "tap", "text": "Connected devices"}, {"action": "tap", "text": "Connection preferences"}]})
+            else: # something that isn't there, a row further down, two ways, and another place
+                delta = call("phone_do_steps", {"steps": [{"action": "open_app", "app": "Settings"},
+                    {"action": "tap", "text": "No thanks", "optional": True}, {"action": "tap", "text": "System"},
+                    {"if": "Date & time", "action": "tap", "text": "Date & time"}, {"if": "Date & time", "action": "press", "button": "back"},
+                    {"unless": "Date & time", "action": "tap", "text": "Never there"},
+                    {"action": "open_app", "page": "bluetooth"}, {"action": "wait_for", "text": "Pair new device"}]})
         elif "Conexiones" in said: # several steps, each after a think: with and without thinking ahead
             guess = results and results[-1]["content"].startswith("(From Buddy: this is being done")
             print("conexiones: %s %d" % ("ahead" if guess else "usual", len(results)), flush=True)

@@ -706,7 +706,9 @@ final class ChatHub {
         long start = SystemClock.elapsedRealtime();
         String did = null;
         LocalOrder o = LocalOrder.of(text);
+        String[] place = o != null ? null : Places.order(text);
         if (o != null) did = LocalActions.run(svc, o, ses);
+        else if (place != null && ToolSwitch.on(app, "open_app", ses)) did = LocalActions.go(svc, place);
         else if (QuickOpen.asks(text) && ToolSwitch.on(app, "open_app", ses)) {
             try {
                 List<String> names = new ArrayList<>(), packages = new ArrayList<>();
@@ -3273,7 +3275,7 @@ final class ChatHub {
                     default: return BuddyApp.str(R.string.hub_tool_press, b);
                 }
             }
-            case "open_app": return BuddyApp.str(R.string.hub_tool_open_app, in.optString("app"));
+            case "open_app": return BuddyApp.str(R.string.hub_tool_open_app, in.optString("page").isEmpty() ? in.optString("app") : in.optString("page"));
             case "list_apps": return BuddyApp.str(R.string.hub_tool_list_apps);
             case "open_url": return BuddyApp.str(R.string.hub_tool_open_url, said(full, in.optString("url"), 40));
             case "phone_shell": return BuddyApp.str(R.string.hub_tool_phone_shell, said(full, in.optString("command"), 60));

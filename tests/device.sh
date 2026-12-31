@@ -265,6 +265,25 @@ if [[ -n ${TEST_EYE:-} ]]; then
     fi
     logs | grep -E "BuddyPerf.*direct|BuddyEye.*chat |BuddyDirect" | cut -c1-200 | sed "s/^/RESULT info think $think: /"
   done
+  # the whole task as one plan: the same way as "Conexiones", then one with branches, a row further down and a shortcut
+  for plan in corto largo; do
+    adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --es say "'entra en Ajustes, plan $plan'" >/dev/null
+    await "BuddyEye.*check done" 60
+    logs | grep -q "chat BUDDY: Listo, plan hecho"
+    check $? "a whole plan is done with one question ($plan)"
+    logs | grep -E "BuddyPerf.*(direct|parts of)|BuddyEye.*chat |BuddyDirect" | cut -c1-900 | sed "s/^/RESULT info plan $plan: /"
+  done
+  grep "plan said" "$OUT/stand-in.txt" | cut -c1-900 | sed "s/^/RESULT info /"
+  # a page of Settings, without the model
+  adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+  adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre los ajustes de bluetooth'" >/dev/null
+  await "BuddyPerf.*done here in" 30
+  check $? "a Settings page is opened without the model"
+  sleep 3; adb shell dumpsys activity activities | grep -m1 "ResumedActivity" | tee "$OUT/page.txt" | sed "s/^/RESULT info page: /"
+  grep -qi "settings.*\(bluetooth\|connected\|SubSettings\)" "$OUT/page.txt"
+  check $? "and it is that page"
+  await "BuddyEye.*check done" 30
   # what the model did once is done again without it; when the screen no longer fits, the model goes on
   for turn in learn again spoilt; do
     adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c

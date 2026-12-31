@@ -13,6 +13,32 @@ final class LocalActions {
     private LocalActions() {
     }
 
+    /** Straight to a page of Settings or an app's results (Places.order): what was done, or null: the agent gets the message. */
+    static String go(BuddyService svc, String[] place) {
+        try {
+            Intent i;
+            String did;
+            if ("page".equals(place[0])) {
+                i = new Intent(place[1]);
+                did = svc.getString(R.string.local_page, place[2]);
+            } else {
+                java.util.List<String> names = new java.util.ArrayList<>(), packages = new java.util.ArrayList<>();
+                EarlyVoice.list(svc, names, packages);
+                int at = QuickOpen.only("abre " + place[2], names);
+                String link = at < 0 ? null : Places.search(packages.get(at), place[1]);
+                if (link == null) return null;
+                i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link)).setPackage(packages.get(at));
+                did = svc.getString(R.string.local_searched, place[1], names.get(at));
+            }
+            if (svc.getPackageManager().resolveActivity(i, 0) == null) return null;
+            svc.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return did;
+        } catch (RuntimeException e) { // (a page this phone keeps to itself)
+            android.util.Log.w("BuddyLocal", e);
+            return null;
+        }
+    }
+
     /** What was done, for the chat, or null: not done here, the agent gets the message as before. */
     static String run(BuddyService svc, LocalOrder o, Sessions.Session chat) {
         String tool = tool(o.kind);

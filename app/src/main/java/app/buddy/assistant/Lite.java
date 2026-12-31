@@ -25,17 +25,17 @@ final class Lite {
 
     /** Always there. */
     private static final Set<String> CORE = new HashSet<>(Arrays.asList("read_screen", "tap", "type_text", "scroll",
-            "swipe", "press", "open_app", "wait_for", "ask", "confirm", "notify", "device_status", "lessons", MORE));
+            "swipe", "press", "open_app", "do_steps", "wait_for", "ask", "confirm", "notify", "device_status", "lessons", MORE));
 
     /** The direct engine's model is a big one: these are at hand too, so a common order needs no step to load them. */
-    private static final Set<String> DIRECT_EXTRA = new HashSet<>(Arrays.asList("do_steps", "long_press", "find", "open_url",
+    private static final Set<String> DIRECT_EXTRA = new HashSet<>(Arrays.asList("long_press", "find", "open_url",
             "screenshot", "notifications", "reply_notification", "media", "set_alarm", "set_timer", "list_apps"));
 
     /** {name, what it's for, its tools}; a tool in none of them goes with "advanced". */
     private static final String[][] GROUPS = {
             {"screen", "more screen tools: two fingers at once and drawing (zoom, resize, turn: maps, Canva and other design apps), long press, screenshot, scroll until some text shows or gather a long list, "
-                    + "several steps in one call, saved routines, open a link, list the apps, point something out to the user",
-                    "hands", "long_press", "screenshot", "find", "collect", "do_steps", "routine", "wait", "open_url", "list_apps", "point_out",
+                    + "saved routines, open a link, list the apps, point something out to the user",
+                    "hands", "long_press", "screenshot", "find", "collect", "routine", "wait", "open_url", "list_apps", "point_out",
                     "describe_screen", "watch_screen", "visual_find", "account_fill"},
             {"info", "the phone's status, its notifications (read them, reply to one), location, calendar events, "
                     + "recent calls and SMS (when the user allowed them), what's playing, the clipboard",

@@ -137,9 +137,20 @@ final class Guard {
 
     /** "allow" (never ask) or "ask" (always ask), or "seen" (buttons the agent tapped, newest first). */
     static java.util.List<Rule> rules(android.content.Context c, String list) {
+        String saved = Prefs.guardList(c, list);
+        Object[] last = READ.get(list);
+        if (last == null || !saved.equals(last[0])) READ.put(list, last = new Object[]{saved, read(saved)}); // (every tap asks)
+        @SuppressWarnings("unchecked") java.util.List<Rule> rules = (java.util.List<Rule>) last[1];
+        return new java.util.ArrayList<>(rules);
+    }
+
+    /** Each list as it was last read: {what is saved, its rules}. */
+    private static final java.util.Map<String, Object[]> READ = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.util.List<Rule> read(String saved) {
         java.util.List<Rule> out = new java.util.ArrayList<>();
         try {
-            org.json.JSONArray a = new org.json.JSONArray(Prefs.guardList(c, list));
+            org.json.JSONArray a = new org.json.JSONArray(saved);
             for (int i = 0; i < a.length(); i++) out.add(Rule.of(a.getJSONObject(i)));
         } catch (Exception ignored) {
         }
@@ -179,7 +190,12 @@ final class Guard {
 
     /** Remember a button the agent tapped, for the lists' suggestions. */
     static void remember(android.content.Context c, String label, String pkg, String app) {
-        if (label == null || pkg == null) return;
+        if (label != null && pkg != null) NOTES.execute(() -> note(c, label, pkg, app)); // (the tap doesn't wait for this)
+    }
+
+    private static final java.util.concurrent.ExecutorService NOTES = java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    private static void note(android.content.Context c, String label, String pkg, String app) {
         java.util.List<Rule> seen = rules(c, "seen");
         for (java.util.Iterator<Rule> it = seen.iterator(); it.hasNext(); ) {
             Rule x = it.next();
