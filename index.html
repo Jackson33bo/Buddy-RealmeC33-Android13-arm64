@@ -57,6 +57,9 @@ h1{font-weight:640;font-size:clamp(2.75rem,6.5vw,5.15rem);line-height:.98;letter
 .show{display:grid;grid-template-columns:270px;justify-items:center;gap:14px}
 .phone{padding:9px;border-radius:44px;width:270px}
 .phone video{display:block;width:100%;aspect-ratio:540/1200;border-radius:35px;background:#17191d;object-fit:cover}
+.chess{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:center}
+.chess video{aspect-ratio:218/484}
+@media(max-width:760px){.chess{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}}
 .play{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
 .did{margin-top:38px;max-width:31em}
 .did .ask{font-weight:600;margin-bottom:10px}
@@ -175,6 +178,15 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
     <button class="play glass" id="play" type="button">Reproducir</button>
   </div>
 </div>
+
+<section id="ajedrez"><div class="wide chess">
+  <div>
+    <h2>Gana una partida de ajedrez</h2>
+    <p class="under">Vexa juega con blancas en Chess.com contra Grook, un bot de nivel 300. Mira el tablero, elige la jugada y arrastra la pieza, hasta el jaque mate.</p>
+    <p class="note">Grabado en un móvil de verdad con Claude Code y Opus, a velocidad real. Se han cortado los preparativos del principio, de unos dos minutos y medio, y lo que viene después del mate. Con otros modelos puede ir más lento o jugar peor.</p>
+  </div>
+  <div class="phone glass"><video src="docs/video/vexa-chess.mp4" poster="web/chess.jpg" controls muted playsinline preload="none" aria-label="Vexa gana una partida de ajedrez en Chess.com"></video></div>
+</div></section>
 
 <section id="pide"><div class="wide">
   <h2>Pídelo como se lo dirías a alguien</h2>
