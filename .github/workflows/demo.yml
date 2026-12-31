@@ -5,7 +5,7 @@ name: Vexa demo video
 on:
   push:
     branches-ignore: [main]
-    paths: [tests/demo.sh, .github/workflows/demo.yml]
+    paths: [.github/workflows/demo.yml]
   workflow_dispatch:
     inputs:
       run:
