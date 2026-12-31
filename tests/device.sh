@@ -472,7 +472,8 @@ shot 9-after-kill
 
 # the user's automations, on real broadcasts: the charger, the battery, an app opened
 adb shell dumpsys battery set ac 1 >/dev/null; adb shell dumpsys battery set level 60 >/dev/null
-adb shell am start -n $PKG/.VisionCheckActivity --ez auto true >/dev/null; sleep 3
+# (a new one: the one from before the kill may still be on top, and would not read this)
+adb shell am start -f 0x10008000 -n $PKG/.VisionCheckActivity --ez auto true >/dev/null; sleep 3
 adb shell dumpsys battery unplug >/dev/null
 await "automation t1 charger_off -> notify" 20
 check $? "automation: charger disconnected"

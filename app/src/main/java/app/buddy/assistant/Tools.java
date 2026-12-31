@@ -1920,8 +1920,13 @@ final class Tools {
 
     /** What the apps on screen show now (Buddy's own windows left out), in reading order. */
     private List<String> visibleTexts() {
+        return visibleTexts(true);
+    }
+
+    private List<String> visibleTexts(boolean bars) {
         List<String> out = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
+            if (!bars && isBar(w)) continue;
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
@@ -2263,14 +2268,29 @@ final class Tools {
         String want = q.trim().toLowerCase(Locale.ROOT);
         if (want.isEmpty()) return null;
         AccessibilityNodeInfo[] best = new AccessibilityNodeInfo[2]; // exact, contains
-        for (AccessibilityWindowInfo w : windows()) {
+        List<AccessibilityWindowInfo> all = windows();
+        for (AccessibilityWindowInfo w : all) {
+            if (isBar(w)) continue;
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
             findIn(root, want, best);
             if (best[0] != null) return best[0];
         }
-        return best[1];
+        if (best[1] != null) return best[1];
+        // the phone's own bars last, and only by the whole name: "System" isn't their "System notification", nor an app's
+        // "Home" the button below
+        for (AccessibilityWindowInfo w : all) if (isBar(w) && best[0] == null) findIn(w.getRoot(), want, best);
+        return best[0];
+    }
+
+    /** The status bar or the navigation bar (not the open shade, which fills the screen)? */
+    private boolean isBar(AccessibilityWindowInfo w) {
+        if (w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) return false;
+        Rect r = new Rect();
+        w.getBoundsInScreen(r);
+        DisplayMetrics dm = svc.getResources().getDisplayMetrics();
+        return Math.min(r.width(), r.height()) < Math.min(dm.widthPixels, dm.heightPixels) / 4;
     }
 
     private void findIn(AccessibilityNodeInfo n, String want, AccessibilityNodeInfo[] best) {
@@ -2399,7 +2419,7 @@ final class Tools {
         long end = android.os.SystemClock.elapsedRealtime() + 2500;
         while (true) {
             long mark = svc.ui.mark();
-            for (String line : visibleTexts()) if (Plan.says(line, words)) return true;
+            for (String line : visibleTexts(false)) if (Plan.says(line, words)) return true;
             if (!findAll(words).isEmpty()) return true; // (a field's hint, an icon's name)
             long left = end - android.os.SystemClock.elapsedRealtime();
             if (left <= 0 || stoppedNow() != null) return false;
@@ -2985,12 +3005,18 @@ final class Tools {
         String want = q.trim().toLowerCase(Locale.ROOT);
         List<AccessibilityNodeInfo> out = new ArrayList<>();
         if (want.isEmpty()) return out;
+        List<AccessibilityWindowInfo> bars = new ArrayList<>();
         for (AccessibilityWindowInfo w : windows()) {
             if (w.getType() != AccessibilityWindowInfo.TYPE_APPLICATION && w.getType() != AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+            if (isBar(w)) {
+                bars.add(w);
+                continue;
+            }
             AccessibilityNodeInfo root = w.getRoot();
             if (root == null || svc.getPackageName().contentEquals(String.valueOf(root.getPackageName()))) continue;
             allIn(root, want, out, 0);
         }
+        if (out.isEmpty()) for (AccessibilityWindowInfo w : bars) allIn(w.getRoot(), want, out, 0);
         // a button whose label is inside it ("Stopwatch" on the tab and on its text) is one thing, not two
         List<AccessibilityNodeInfo> outer = new ArrayList<>();
         for (AccessibilityNodeInfo n : out) {
