@@ -74,6 +74,7 @@ sleep 3
 LEFT=$(adb shell ps -A -o ARGS | grep -c "[o]pencode")
 [[ $LEFT == 0 ]]
 check $? "nothing of OpenCode is left running ($LEFT)"
+adb shell tail -n 25 /data/data/$PKG/cache/helper.log | cut -c1-300 | sed "s/^/RESULT info helper: /"
 cut -c1-200 stand-in.txt | sed "s/^/RESULT info service: /"
 ! logs | grep -q "FATAL EXCEPTION"
 check $? "no crashes"

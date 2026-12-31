@@ -70,6 +70,8 @@ class Service(BaseHTTPRequestHandler):
             elif want:
                 row = re.search(r"\[(\d+)\] \S+ \"%s\"" % want, results[-1]["content"])
                 delta = call("phone_tap", {"element": int(row.group(1))}) if row else {"content": "No veo " + want}
+                if not row:
+                    print("not there: " + results[-1]["content"][:1500].replace("\n", " | "), flush=True)
             else:
                 delta = {"content": "?" if guess else "Listo, estoy en Conexiones"}
         elif not results:
@@ -91,7 +93,11 @@ class Service(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        self.wfile.write(("data: %s\n\ndata: [DONE]\n\n" % json.dumps({"choices": [{"index": 0, "delta": delta}]})).encode())
+        # (with an end: OpenCode asks again for an answer that has none)
+        for d, end in ((delta, None), ({}, "tool_calls" if "tool_calls" in delta else "stop")):
+            self.wfile.write(("data: %s\n\n" % json.dumps({"id": "1", "object": "chat.completion.chunk", "model": "stand-in",
+                "choices": [{"index": 0, "delta": d, "finish_reason": end}]})).encode())
+        self.wfile.write(b"data: [DONE]\n\n")
         last[0] = time.time()
 
 

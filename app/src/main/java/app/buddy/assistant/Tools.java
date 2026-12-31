@@ -3362,6 +3362,8 @@ final class Tools {
 
     /** The screen counts as settled after this long without an event (Android sends content changes every 100 ms). */
     private static final long QUIET_MS = 120;
+    /** How much longer a screen that should have changed, and reads the same, is waited for. */
+    private static final long LATE_MS = 800;
 
     /** What the step after this one points at, by its words: once it is there and still, there is nothing else to wait for. */
     private static final ThreadLocal<String> NEXT = new ThreadLocal<>();
@@ -3432,7 +3434,22 @@ final class Tools {
                     svc.ui.awaitAfter(mark, Math.min(150, left)); // (the limit: for apps that send no events)
                 }
                 part(changed ? "change" : "same");
-                if (changed && !shown(NEXT.get(), settleMs)) svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                if (changed && !shown(NEXT.get(), settleMs)) {
+                    svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                    // (an event said it changed, yet it still reads as before: a slow phone hasn't drawn the new page yet)
+                    long until = Math.min(end, android.os.SystemClock.elapsedRealtime() + LATE_MS);
+                    boolean late = false;
+                    while (!hidden && before.equals(screenPrint())) {
+                        late = true;
+                        long mark = svc.ui.mark(), left = until - android.os.SystemClock.elapsedRealtime();
+                        if (left <= 0) break;
+                        svc.ui.awaitAfter(mark, Math.min(100, left));
+                    }
+                    if (late) {
+                        part("late");
+                        svc.ui.awaitQuiet(QUIET_MS, settleMs);
+                    }
+                }
             }
             part("quiet");
         } catch (InterruptedException e) {

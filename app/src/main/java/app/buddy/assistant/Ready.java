@@ -54,7 +54,10 @@ final class Ready {
             return;
         }
         drop((Ready) null);
-        if (args == null) return;
+        if (args == null) {
+            if (ses != null) android.util.Log.i("BuddyReady", "not for this chat");
+            return;
+        }
         android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
         app.getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
         if (m.lowMemory || m.availMem < ROOM) {
@@ -83,11 +86,14 @@ final class Ready {
             now = null;
         }
         if (r == null) return false;
+        String no = !r.chat.equals(chat) ? "another chat's" : r.misfit(args);
+        if (no.isEmpty() && r.over()) no = "it has ended";
         main.removeCallbacks(r.late);
-        if (r.chat.equals(chat) && r.fits(args) && r.give(args[4], gone)) {
+        if (no.isEmpty() && r.give(args[4], gone)) {
             android.util.Log.i("BuddyPerf", "the agent was started while the user talked");
             return true;
         }
+        android.util.Log.i("BuddyReady", "not used: " + (no.isEmpty() ? "it hadn't started yet" : no));
         r.end();
         return false;
     }
@@ -96,12 +102,13 @@ final class Ready {
         return over;
     }
 
-    private boolean fits(String[] a) {
-        if (a.length != args.length || a[4].isEmpty()) return false;
+    /** What in this run is not as it was guessed; "" when it fits. */
+    private String misfit(String[] a) {
+        if (a.length != args.length || a[4].isEmpty()) return "no message";
         for (int i = 1; i < a.length; i++) {
-            if (i != 4 && !(i == 7 && "opencode".equals(args[2])) && !a[i].equals(args[i])) return false; // (OpenCode has no effort)
+            if (i != 4 && !(i == 7 && "opencode".equals(args[2])) && !a[i].equals(args[i])) return "argument " + i + " is another"; // (OpenCode has no effort)
         }
-        return true;
+        return "";
     }
 
     private boolean give(String message, IntConsumer gone) {
@@ -170,6 +177,7 @@ final class Ready {
     /** From Helper: it has ended, with this status. */
     void ended(int code) {
         IntConsumer g;
+        android.util.Log.i("BuddyReady", "ended with " + code);
         synchronized (this) {
             over = true;
             process = null;
