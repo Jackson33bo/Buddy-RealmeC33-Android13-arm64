@@ -68,6 +68,11 @@ public final class PathsTests {
         check(p.getJSONArray("steps").length() == 2 && "|Pantalla".equals(does(p, "abre modo oscuro")), "detours and what did nothing are left out");
         p = learn("abre el modo oscuro", "", YT, "{\"action\":\"tap\",\"text\":\"Sonido\"}", YT, "{\"action\":\"tap\",\"text\":\"Pantalla\"}");
         check(p.getJSONArray("steps").length() == 2 && "|Pantalla".equals(does(p, "abre el modo oscuro")), "a task begun anew is learned from there");
+        String lost = "{\"action\":\"tap\",\"text\":\"Buscar\",\"_\":{\"idle\":true,\"failed\":\"type\"}}";
+        check(learn("busca wifi en YouTube", "YouTube", YT, lost) == null && learn("busca wifi en YouTube", "YouTube", YT, lost, TAP) == null, "not learned when the text was never typed");
+        p = learn("busca wifi en YouTube", "YouTube", YT, lost, TAP, typed("wifi"));
+        check(p != null && p.getJSONArray("steps").length() == 3 && !p.toString().contains("failed"), "learned when it was typed after all");
+        check(learn("abre el modo oscuro", "", YT, "{\"action\":\"tap\",\"text\":\"Pantalla\",\"_\":{\"failed\":\"tap\"}}") == null, "not learned when the last tap failed");
         p = learn("activa el wifi", "", YT, "{\"action\":\"tap\",\"text\":\"Wi-Fi\",\"_\":{\"was\":false}}", "{\"action\":\"press\",\"button\":\"back\"}", "{\"action\":\"press\",\"button\":\"home\"}");
         check(p.getJSONArray("steps").length() == 4 && p.toString().contains("\"was\":false"), "a switch stays, with how it was");
         check(Paths.wrong("No, eso no") && Paths.wrong("mal hecho") && !Paths.wrong("nota nueva") && !Paths.wrong("normal"), "the user says it was wrong");

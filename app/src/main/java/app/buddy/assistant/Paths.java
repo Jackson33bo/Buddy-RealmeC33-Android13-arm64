@@ -114,17 +114,21 @@ final class Paths {
     /**
      * The path of a run that went well, or null when it isn't one to repeat. steps: as Buddy noted them (Routines), with
      * what only matters here under "_": typed (the text), was (a switch's state before the tap), idle (nothing came of
-     * it), stop (it sends, pays or deletes, or the user was asked: the model's to do each time). app: the name of the
+     * it), stop (it sends, pays or deletes, or the user was asked: the model's to do each time), failed (what
+     * was tried next didn't work). app: the name of the
      * app the steps open, as the user would say it.
      */
     static JSONObject learn(String said, List<JSONObject> steps, String from, String end, String app) throws JSONException {
         if (!learnable(said) || steps.isEmpty()) return null;
         List<JSONObject> s = new ArrayList<>();
-        for (JSONObject st : steps) {
-            JSONObject more = st.optJSONObject("_");
+        for (int i = 0; i < steps.size(); i++) {
+            JSONObject st = steps.get(i), more = st.optJSONObject("_");
+            if (more != null && more.has("failed") && !madeUp(steps, i + 1, "type".equals(more.optString("failed")))) return null;
             if (more != null && more.optBoolean("stop")) return null;
             if (more != null && more.optBoolean("idle")) continue;
-            s.add(new JSONObject(st.toString()));
+            JSONObject own = new JSONObject(st.toString());
+            if (own.has("_")) own.getJSONObject("_").remove("failed");
+            s.add(own);
         }
         again(s);
         detours(s);
@@ -190,6 +194,16 @@ final class Paths {
         }
         return new JSONObject().put("said", said.trim()).put("words", words).put("steps", new JSONArray(s))
                 .put("from", opens ? "" : from).put("end", end).put("used", 0).put("missed", 0);
+    }
+
+    /** After something that didn't work: was it done after all, from here on (a text typed, or for the rest any step)? */
+    private static boolean madeUp(List<JSONObject> steps, int from, boolean typed) {
+        for (JSONObject st : steps.subList(from, steps.size())) {
+            JSONObject more = st.optJSONObject("_");
+            if (more != null && more.optBoolean("idle")) continue;
+            if (typed ? "type".equals(st.optString("action")) : !st.optString("action").matches("wait|wait_for|find|scroll")) return true;
+        }
+        return false;
     }
 
     /** It began anew by opening its app again: what came before was for nothing, unless something was typed or switched. */

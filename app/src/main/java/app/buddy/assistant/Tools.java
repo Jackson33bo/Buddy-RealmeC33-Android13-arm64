@@ -660,6 +660,7 @@ final class Tools {
             }
         } finally {
             if (failed) {
+                if (DOES.contains(name)) Routines.failed(noteKey(), "type_text".equals(name) ? "type" : name);
                 final String chat = McpServer.CALLER_CHAT.get();
                 final JSONObject in = a == null ? new JSONObject() : a;
                 if (chat != null) svc.runOnMain(() -> ChatHub.get(svc).stepFailed(chat, name, in, t0));
@@ -2521,6 +2522,7 @@ final class Tools {
                 || low.contains("changes requested") || low.contains("not tapped") || low.contains("not sent")
                 || low.contains("stopped") || (r.contains(NOTHING_CHANGED) && !st.has("until") && !(routine && "scroll".equals(action)))))
             stop = true;
+        if (stop && PATH.get() == null && !quotes && !"scroll".equals(action)) Routines.failed(noteKey(), action);
         if (!stop && a != null) {
             if (PATH.get() == null) noteStep(tool, a, r);
             else { // (it is known what it is: looking it up again on the screen would only take time)
@@ -2924,6 +2926,9 @@ final class Tools {
     /** The phone actions a routine can repeat: noted as they go through (see noteStep). */
     private static final java.util.Set<String> NOTED = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "press", "open_app", "open_url", "wait_for", "find", "wait"));
+
+    private static final java.util.Set<String> DOES = new java.util.HashSet<>(java.util.Arrays.asList(
+            "tap", "long_press", "type_text", "press", "open_app", "open_url"));
 
     /**
      * An action that went through, noted for this chat in routine form (Routines.noted): what it touched by its text

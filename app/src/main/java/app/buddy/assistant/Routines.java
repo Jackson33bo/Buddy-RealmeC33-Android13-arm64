@@ -221,6 +221,22 @@ final class Routines {
         }
     }
 
+    /** What came next (tap, type…) didn't work: kept with the last step that did, for Paths.learn. */
+    static void failed(String chat, String action) {
+        Deque<List<JSONObject>> runs = noted.get(key(chat));
+        if (runs == null) return;
+        synchronized (runs) {
+            List<JSONObject> run = runs.peekFirst();
+            if (run == null || run.isEmpty()) return;
+            try {
+                JSONObject st = run.get(run.size() - 1), more = st.optJSONObject("_");
+                if (more == null) st.put("_", more = new JSONObject());
+                if (!"type".equals(more.optString("failed"))) more.put("failed", action);
+            } catch (JSONException ignored) {
+            }
+        }
+    }
+
     /** The last noted step waited for something after it (a do_steps "until"): so does its routine step. */
     static void untilLast(String chat, JSONObject until) {
         Deque<List<JSONObject>> runs = noted.get(key(chat));

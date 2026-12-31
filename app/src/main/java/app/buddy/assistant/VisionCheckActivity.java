@@ -71,10 +71,12 @@ public class VisionCheckActivity extends Activity {
             Account.OPENCODE.install(this);
             android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
             h.postDelayed(new Runnable() {
+                int more = 30; // (installed, it still looks who is signed in: that shows as signed out meanwhile)
                 @Override public void run() {
                     Account a = Account.OPENCODE;
                     Log.i("BuddyEye", "opencode: " + a.step + " " + a.errorDetail);
-                    if (a.step == Account.Step.INSTALLING || a.step == Account.Step.CHECKING) h.postDelayed(this, 5000);
+                    if (a.step == Account.Step.INSTALLING || a.step == Account.Step.CHECKING
+                            || a.step == Account.Step.SIGNED_OUT && more-- > 0) h.postDelayed(this, 5000);
                     else Log.i("BuddyEye", "install over, signed in " + SetupState.signedIn(VisionCheckActivity.this, "opencode"));
                 }
             }, 5000);
