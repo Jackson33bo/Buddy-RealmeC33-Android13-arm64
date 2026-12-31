@@ -10,7 +10,7 @@ on:
     inputs:
       run:
         description: The "build" run whose BlissOS APK is filmed
-        default: '52981309867'
+        default: '52991115786'
 
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
         with:
           name: Vexa-BlissOS-x86_64-APK
           path: apk
-          run-id: ${{ inputs.run || '52981309867' }}
+          run-id: ${{ inputs.run || '52991115786' }}
           github-token: ${{ github.token }}
       - name: Enable KVM
         run: |
