@@ -58,7 +58,7 @@ h1{font-weight:640;font-size:clamp(2.75rem,6.5vw,5.15rem);line-height:.98;letter
 .phone{padding:9px;border-radius:44px;width:270px}
 .phone video{display:block;width:100%;aspect-ratio:540/1200;border-radius:35px;background:#17191d;object-fit:cover}
 .chess{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:center}
-.chess video{aspect-ratio:218/484}
+.chess video{aspect-ratio:654/1452}
 @media(max-width:760px){.chess{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}}
 .play{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
 .did{margin-top:38px;max-width:31em}
@@ -76,12 +76,79 @@ section{padding:88px 0}
 h2{font-weight:630;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.05;letter-spacing:-.042em;text-wrap:balance}
 .under{margin-top:16px;color:var(--soft);font-size:1.12rem;max-width:38em}
 
-.asks{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;margin-top:40px;align-items:stretch}
+/* the try-it phone: seven orders, each carried out its own way */
+.asks{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto 1fr;gap:26px 72px;margin-top:40px;align-items:start}
+.asks .tell{padding:0 20px;align-content:start}
+.demo{grid-column:2;grid-row:1/3;display:grid;gap:14px;justify-items:center}
+.set{padding:9px;border-radius:50px;width:320px}
+.stage{--paper:#f3f7f8;--ink:#10242c;--dim:#5b7480;--line:#d6e2e6;--card:#fff;--hit:#0a7d9c;position:relative;height:620px;border-radius:41px;overflow:hidden;background:var(--paper);color:var(--ink);font-size:.95rem;line-height:1.35;user-select:none;-webkit-user-select:none}
+.stage button{font:600 .95rem Geist,system-ui,sans-serif;border:0;border-radius:99px;padding:12px 18px;cursor:pointer;background:var(--line);color:var(--ink)}
+.stage button.yes{background:var(--hit);color:#fff}
+.stage button:focus-visible{outline-color:var(--hit)}
+.stage .nudge{animation:nudge 1.5s ease-in-out infinite}
+@keyframes nudge{50%{box-shadow:0 0 0 9px rgba(10,125,156,.2)}}
+.clock{position:absolute;top:13px;left:24px;font-size:.8rem;font-weight:600;z-index:3}
+.app{position:absolute;inset:0;padding:48px 18px 90px}
+.app h4{margin:0 0 16px;font-size:1.35rem;font-weight:640;letter-spacing:-.03em}
+.me{position:absolute;z-index:6;right:12px;bottom:18px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px)}
+.me img{width:52px;height:52px;border-radius:50%;background:#062733;box-shadow:0 8px 20px -6px rgba(0,30,45,.7);flex:none}
+.me.busy img{animation:spin 2.6s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.me span{background:#7be6ff;color:#04222d;font-weight:550;font-size:.88rem;padding:9px 14px;border-radius:18px 18px 4px 18px;transition:opacity .25s,transform .25s}
+.me span:empty{opacity:0;transform:translateX(12px)}
+.arrow{position:absolute;z-index:5;left:0;top:0;width:26px;height:26px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
+.msg{width:fit-content;max-width:82%;padding:10px 15px;border-radius:20px 20px 20px 5px;background:var(--card);margin-bottom:10px}
+.msg.mine{margin-left:auto;background:var(--hit);color:#fff;border-radius:20px 20px 5px 20px;animation:send .55s cubic-bezier(.2,1.2,.4,1)}
+@keyframes send{from{transform:translateY(240px) scale(.9);opacity:.4}}
+.field{position:absolute;left:14px;right:14px;bottom:88px;min-height:46px;padding:12px 18px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
+.field:after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-.15em;background:var(--hit);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.okay{position:absolute;z-index:4;left:14px;right:14px;top:210px;padding:20px;border-radius:26px;background:#0b3345;color:#f0fbff;box-shadow:0 26px 50px -14px rgba(0,25,38,.65);animation:rise .5s cubic-bezier(.2,1.25,.4,1)}
+@keyframes rise{from{transform:translateY(60px) scale(.94);opacity:0}}
+.okay p{margin:6px 0 16px;color:#b9d8e2}.okay div{display:flex;gap:9px}.okay button{flex:1;padding-inline:8px;background:rgba(255,255,255,.15);color:#fff}.okay button.yes{background:#54dfff;color:#04222d}
+.vol{position:relative;width:104px;height:290px;margin:26px auto 22px;border-radius:52px;background:var(--line);overflow:hidden}
+.vol i{position:absolute;inset:0;background:linear-gradient(#1cc4ea,#7be6ff);transform:translateY(calc(100% - var(--v)*1%));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.vol b{position:absolute;inset:auto 0 18px;text-align:center;font-size:1.3rem;font-weight:650;color:#10242c}
+.pair{display:flex;gap:10px;justify-content:center}.pair button{min-width:92px}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 18px;border-radius:20px;background:var(--card);margin-bottom:9px;font-weight:500}
+.stage button.row{border-radius:20px;background:var(--card);font-weight:500}
+.sw{width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .3s;flex:none}
+.sw:after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.on>.sw{background:var(--hit)}.on>.sw:after{transform:translateX(20px)}
+.halo{position:relative}.halo:before{content:"";position:absolute;inset:-5px;border-radius:25px;border:3px solid #1cc4ea;animation:halo 1.2s ease-in-out infinite}
+@keyframes halo{50%{inset:-10px;border-radius:30px;opacity:.35}}
+.app.night{--paper:#0c161b;--ink:#e9f5f9;--dim:#93adb8;--line:#33464f;--card:#1a282f;--hit:#54dfff;background:var(--paper);color:var(--ink);animation:night .8s ease-out}
+@keyframes night{from{clip-path:circle(0 at 84% 118px)}to{clip-path:circle(820px at 84% 118px)}}
+.rule2{padding:18px;border-radius:22px;background:var(--card)}.rule2 small{display:block;color:var(--dim)}.rule2 small+*{display:block;margin-bottom:12px;font-weight:600}.rule2 :last-child{margin:0}
+.disc{width:150px;height:150px;margin:24px auto 20px;border-radius:50%;background:radial-gradient(circle,#f3f7f8 0 9px,#54dfff 10px 32px,#0b3345 33px);display:grid;place-items:center;opacity:.35;transition:opacity .4s}
+.bars{display:flex;gap:6px;height:44px;justify-content:center;align-items:flex-end;margin-bottom:20px}.bars i{width:9px;height:100%;border-radius:5px;background:var(--hit);transform:scaleY(.12);transform-origin:bottom}
+.plays .disc{opacity:1;animation:spin 3s linear infinite}.plays .bars i{animation:beat .7s ease-in-out infinite alternate}.bars i:nth-child(2n){animation-duration:.5s!important}.bars i:nth-child(3n){animation-duration:.9s!important}
+@keyframes beat{to{transform:scaleY(1)}}
+.mid{display:block;margin:auto}
+.shop{position:relative;padding:18px 20px;border-radius:24px;background:var(--card);margin-bottom:12px;overflow:hidden;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .4s}
+.shop b{display:block;font-size:2rem;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.shop small{color:var(--dim)}
+.shop:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(28,196,234,.28) 50%,transparent 70%);transform:translateX(-100%)}
+.shop.look:after{animation:look 1s linear infinite}@keyframes look{to{transform:translateX(100%)}}
+.shop.best{transform:scale(1.05);box-shadow:0 0 0 3px var(--hit)}.shop.worse{opacity:.5}
+.say{padding-top:70px;font-size:1.75rem;line-height:1.32;font-weight:620;letter-spacing:-.03em}
+.say span{display:inline-block;margin-right:.26em;transition:transform .9s cubic-bezier(.5,0,.9,.5),opacity .8s}
+.say .bye{transform:translateY(330px) rotate(var(--r));opacity:0}.say .keep{color:var(--hit)}
+.opens{position:absolute;z-index:4;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#c4302b;color:#fff;font-size:1.7rem;font-weight:650;animation:opens .6s cubic-bezier(.3,1,.4,1)}
+.opens:before{content:"";border:solid transparent;border-width:32px 0 32px 54px;border-left-color:#fff;margin-left:12px}
+@keyframes opens{from{clip-path:inset(42% 34% round 30px)}to{clip-path:inset(0 0 round 0)}}
+.board{position:relative;width:284px;height:284px;margin:54px -1px 20px;border-radius:14px;overflow:hidden;background:conic-gradient(#8aa6ad 25%,#e8efe4 0 50%,#8aa6ad 0 75%,#e8efe4 0) 0 0/25% 25%}
+.board b{position:absolute;width:12.5%;height:12.5%;display:grid;place-items:center;font:400 29px/1 "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols2",sans-serif;transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .2s}
+.board .w{color:#fff;-webkit-text-stroke:1.1px #10242c}.board .b{color:#143d3a}
+.board .mate{background:#e5484d;border-radius:4px;animation:shake .4s 2}@keyframes shake{25%{margin-left:-4px}75%{margin-left:4px}}
+.turn{text-align:center;font-size:1.25rem;font-weight:620;min-height:1.4em}
+.again{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
+.drip{position:fixed;z-index:0;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;border:1.5px solid rgba(160,238,255,.75);animation:drip .9s ease-out forwards}
+@keyframes drip{to{transform:scale(11);opacity:0}}
 .list{position:relative;padding:9px;border-radius:34px}
 .list button{position:relative;display:block;width:100%;border:0;background:none;color:var(--soft);font:500 1.07rem/1.35 Geist,system-ui,sans-serif;text-align:left;padding:16px 20px;border-radius:26px;cursor:pointer;transition:color .25s}
 .list button:hover,.list button[aria-selected=true]{color:var(--text)}
 .drop{position:absolute;left:9px;right:9px;top:0;height:56px;border-radius:26px;background:linear-gradient(160deg,rgba(84,223,255,.5),rgba(84,223,255,.2));box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -10px 18px -10px rgba(255,255,255,.4),0 10px 22px -12px rgba(0,20,30,.8);transition:transform .5s cubic-bezier(.3,1.35,.45,1),height .3s}
-.tell{padding:20px 12px;display:grid;align-content:center}
+.tell{display:grid}
 .tell h3{font-weight:620;font-size:1.65rem;line-height:1.15;letter-spacing:-.03em}
 .tell p{margin-top:12px;color:var(--soft);font-size:1.1rem;max-width:32em}
 .tell [hidden]{display:none}
@@ -108,22 +175,32 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
 
 /* the bubble: the app's own, a drop you can carry over the page */
 #bubble{position:fixed;z-index:30;left:0;top:0;width:104px;height:104px;border:0;padding:0;border-radius:50%;cursor:grab;touch-action:none;
+  transition:opacity .3s,visibility .3s;
   background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.42),rgba(255,255,255,.04) 42%,rgba(84,223,255,.1));
   box-shadow:inset 0 0 16px rgba(190,244,255,.5),inset -5px -7px 14px -5px rgba(255,210,184,.42),0 18px 34px -12px rgba(0,16,26,.7)}
 #bubble.lens{-webkit-backdrop-filter:url(#bend);backdrop-filter:url(#bend)}
 #bubble:active{cursor:grabbing}
+#bubble.away{opacity:0;visibility:hidden}
 #bubble img{position:absolute;inset:27px;width:50px;height:50px;pointer-events:none}
-#bubble.home{transition:transform .55s cubic-bezier(.3,1.3,.45,1)}
+#bubble.home{transition:transform .55s cubic-bezier(.3,1.3,.45,1),opacity .3s,visibility .3s}
 
 @media(max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr);gap:46px;min-height:0;padding-bottom:30px}
   .hero>div:first-child{display:contents}
   .top{order:0}.show{order:1;justify-self:center}.did{order:2;margin-top:0}
-  .asks,.rule,.files,.how{grid-template-columns:minmax(0,1fr)}
+  .rule,.files,.how{grid-template-columns:minmax(0,1fr)}
   .rule .frame{justify-self:center;order:1}
   .files>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.14)}
   .files>div{padding:28px 26px}
   section{padding:60px 0}
+}
+@media(max-width:900px){
+  .asks{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:24px}
+  .demo{grid-column:1;grid-row:2}
+  .list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;border-radius:0;padding:9px 20px;scroll-snap-type:x proximity}
+  .list::before,.drop{display:none}
+  .list button{flex:none;width:auto;max-width:78vw;padding:12px 18px;scroll-snap-align:center;background:rgba(255,255,255,.08)}
+  .list button[aria-selected=true]{background:rgba(84,223,255,.36)}
 }
 @media(max-width:560px){
   .bar nav a:not(.get){display:none}
@@ -131,7 +208,7 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   #bubble{width:64px;height:64px}
   #bubble img{inset:15px;width:34px;height:34px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.say .bye{display:none}}
 @media(prefers-reduced-transparency:reduce){.glass{background:#164557;-webkit-backdrop-filter:none;backdrop-filter:none}}
 </style>
 </head>
@@ -142,8 +219,9 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
 <header class="bar glass">
   <a class="name" href="#inicio"><img src="web/core.svg" alt="">Vexa</a>
   <nav aria-label="Principal">
-    <a href="#pide">Qué hace</a>
+    <a href="#pide">Pruébalo</a>
     <a href="#control">Tú decides</a>
+    <a href="#novedades">Novedades</a>
     <a href="https://github.com/Jackson33bo/vexa">GitHub</a>
     <a class="get" href="#descargar">Descargar</a>
   </nav>
@@ -183,14 +261,14 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   <div>
     <h2>Gana una partida de ajedrez</h2>
     <p class="under">Vexa juega con blancas en Chess.com contra Grook, un bot de nivel 300. Mira el tablero, elige la jugada y arrastra la pieza, hasta el jaque mate.</p>
-    <p class="note">Grabado en un móvil de verdad con Claude Code y Opus, a velocidad real. Se han cortado los preparativos del principio, de unos dos minutos y medio, y lo que viene después del mate. Con otros modelos puede ir más lento o jugar peor.</p>
+    <p class="note">Grabado en un móvil de verdad con Claude Code y Opus, a velocidad real y con la imagen ampliada. Se han cortado los preparativos del principio, de unos dos minutos y medio, y lo que viene después del mate. Con otros modelos puede ir más lento o jugar peor.</p>
   </div>
   <div class="phone glass"><video src="docs/video/vexa-chess.mp4" poster="web/chess.jpg" controls muted playsinline preload="none" aria-label="Vexa gana una partida de ajedrez en Chess.com"></video></div>
 </div></section>
 
 <section id="pide"><div class="wide">
   <h2>Pídelo como se lo dirías a alguien</h2>
-  <p class="under">Elige una frase para ver qué hace Vexa con ella.</p>
+  <p class="under">Elige una frase y mira cómo la hace. El móvil de esta sección es un dibujo que puedes tocar.</p>
   <div class="asks">
     <div class="list glass" role="tablist" aria-label="Ejemplos" aria-orientation="vertical">
       <span class="drop" aria-hidden="true"></span>
@@ -199,13 +277,21 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
       <button role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">«Enséñame a activar el tema oscuro»</button>
       <button role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">«Cuando conecte los auriculares, pon esta canción»</button>
       <button role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">«Compara este precio en eBay y Amazon»</button>
+      <button role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1">«Vexa, a ver, quiero que me abras YouTube, por favor»</button>
+      <button role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1">«Juega al ajedrez»</button>
+    </div>
+    <div class="demo">
+      <div class="set glass"><div class="stage" id="stage" role="group" aria-label="Demostración de Vexa"></div></div>
+      <button class="again glass" id="again" type="button">Verlo otra vez</button>
     </div>
     <div class="tell">
-      <div role="tabpanel" id="p0" aria-labelledby="t0"><h3>Escribe el mensaje y espera tu permiso</h3><p>Abre la conversación y prepara la respuesta. Antes de enviarla te enseña una tarjeta para aprobarla, rechazarla o cambiarla.</p></div>
-      <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><h3>Lo hace al momento, sin IA</h3><p>Volumen, música, linterna, temporizadores o abrir una app: el propio móvil resuelve las órdenes sencillas y no gastas nada de tu plan.</p></div>
-      <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><h3>Te señala dónde tocar</h3><p>Marca cada paso en la pantalla y espera a que lo toques tú. Sirve para aprender, o para enseñar a otra persona.</p></div>
-      <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><h3>Lo recuerda y lo hace cada vez</h3><p>Crea una automatización que salta por la hora, el cargador, la batería, los auriculares, el wifi o al abrir una app.</p></div>
-      <div role="tabpanel" id="p4" aria-labelledby="t4" hidden><h3>Reparte el trabajo entre varias IA</h3><p>Un equipo de agentes busca a la vez, cada uno por su lado, y uno de ellos te junta las respuestas.</p></div>
+      <div role="tabpanel" id="p0" aria-labelledby="t0"><h3>Escribe el mensaje y espera tu permiso</h3><p>Antes de enviar algo te enseña una tarjeta. Decide tú: pulsa Enviar o No enviar en el móvil.</p></div>
+      <div role="tabpanel" id="p1" aria-labelledby="t1" hidden><h3>Lo hace al momento, sin IA</h3><p>Volumen, música, linterna o temporizadores: el propio móvil resuelve las órdenes sencillas y no gastas nada de tu plan.</p></div>
+      <div role="tabpanel" id="p2" aria-labelledby="t2" hidden><h3>Te señala dónde tocar</h3><p>Marca cada paso y espera a que lo toques tú. Pruébalo: pulsa donde te indica.</p></div>
+      <div role="tabpanel" id="p3" aria-labelledby="t3" hidden><h3>Lo recuerda y lo hace cada vez</h3><p>También puede saltar por la hora, el cargador, la batería, el wifi o al abrir una app. Conecta los auriculares y mira.</p></div>
+      <div role="tabpanel" id="p4" aria-labelledby="t4" hidden><h3>Reparte el trabajo entre varias IA</h3><p>Cada agente busca por su lado, a la vez, y uno de ellos te junta las respuestas.</p></div>
+      <div role="tabpanel" id="p5" aria-labelledby="t5" hidden><h3>Se queda con lo importante</h3><p>Habla como hablas siempre. Vexa quita las palabras que sobran y abre la app sin gastar IA.</p></div>
+      <div role="tabpanel" id="p6" aria-labelledby="t6" hidden><h3>Mueve las piezas como tú, arrastrando</h3><p>Mira el tablero, piensa y juega. Más arriba tienes una partida de verdad en vídeo.</p></div>
     </div>
   </div>
 </div></section>
@@ -231,7 +317,7 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   </div>
   <div class="how">
     <div><h3>Cómo se instala</h3><ol><li>Abre el APK. Si Android lo pide, permite instalar desde tu navegador.</li><li>Sigue la guía del primer inicio: elige una IA y activa el permiso de accesibilidad, con el que Vexa lee y toca la pantalla.</li><li>Pídele algo sencillo, como poner una alarma.</li></ol></div>
-    <div><h3>Antes de instalar</h3><ul><li>¿Tienes Vexa 2.13.17 o anterior? La nueva se instala al lado: haz una copia en la vieja, recupérala en la nueva y después desinstala la vieja. <a href="https://github.com/Jackson33bo/vexa/releases/latest">Ver los pasos</a>.</li><li>¿Tienes también Buddy? Pueden estar juntas. Activa la accesibilidad solo en una, para que no manejen la pantalla a la vez.</li></ul></div>
+    <div id="novedades"><h3>Novedades de la 2.13.18</h3><ul><li>Entiende mejor las órdenes sencillas, aunque digas palabras de más.</li><li>Busca sus propias actualizaciones y te avisa cuando hay una.</li><li>Puede estar en el mismo móvil que Buddy.</li><li>Recuperar una copia abre directamente su carpeta.</li></ul><p class="note"><a href="https://github.com/Jackson33bo/vexa/releases/latest">Ver todos los cambios</a></p></div>
   </div>
 </div></section>
 </main>
@@ -272,10 +358,84 @@ steps.forEach(b => b.onclick = () => { film.currentTime = +b.dataset.t; film.pla
 let stopped = false; play.addEventListener('click', () => stopped = film.paused);
 if (!calm) new IntersectionObserver(([e]) => { if (!e.isIntersecting) film.pause(); else if (!stopped) film.play().catch(label); }, {threshold: .3}).observe(film);
 
+// The try-it phone. Choosing another order ends the one being shown: its next wait never comes back.
+const stage = $('#stage'); let turn = 0, seen = false;
+const show = async n => {
+  const mine = ++turn, live = () => mine === turn;
+  const wait = ms => new Promise(r => setTimeout(() => live() && r(), calm ? 0 : ms));
+  const tap = b => new Promise(r => b.onclick = () => live() && r(b));
+  stage.innerHTML = '<span class="clock">18:30</span><div class="app"></div><div class="me"><span role="status"></span><img src="web/core.svg" alt=""></div>';
+  const app = stage.querySelector('.app'), me = stage.querySelector('.me');
+  const say = (t, busy) => { me.firstChild.textContent = t; me.classList.toggle('busy', !!busy); };
+  const put = h => { app.innerHTML = h; }, $$ = q => stage.querySelector(q);
+  const type = async (el, t) => { for (const c of t) { el.textContent += c; await wait(42); } };
+  await [
+    async () => {
+      put('<h4>Sam</h4><p class="msg">¿Por dónde vas?</p><p class="msg">La peli empieza a las siete</p><div class="field"></div>');
+      say('Leyendo el chat', 1); await wait(1100); say('Escribiendo', 1); await type($$('.field'), 'Llego un poco tarde, id entrando'); await wait(400);
+      say('Te toca a ti'); app.insertAdjacentHTML('beforeend', '<div class="okay"><b>¿Envío este mensaje a Sam?</b><p>Llego un poco tarde, id entrando</p><div><button class="no" type="button">No enviar</button><button class="yes nudge" type="button">Enviar</button></div></div>');
+      const b = await Promise.race([tap($$('.okay .no')), tap($$('.okay .yes'))]), yes = b.className !== 'no';
+      $$('.okay').remove(); $$('.field').textContent = '';
+      if (yes) $$('.field').insertAdjacentHTML('beforebegin', '<p class="msg mine">Llego un poco tarde, id entrando</p>');
+      say(yes ? 'Enviado' : 'Vale, no lo envío');
+    },
+    async () => {
+      let v = 30; put('<h4>Volumen</h4><div class="vol"><i></i><b></b></div><div class="pair"><button type="button">Bajar</button><button type="button">Subir</button></div>');
+      const set = d => { v = Math.max(0, Math.min(100, v + d)); $$('.vol').style.setProperty('--v', v); $$('.vol b').textContent = v + ' %'; };
+      set(0); await wait(900); say('Subiendo el volumen'); set(20); await wait(650); set(20); await wait(700); say('Hecho, sin usar IA');
+      const [a, b] = stage.querySelectorAll('.pair button'); a.onclick = () => { set(-15); say('Bajado'); }; b.onclick = () => { set(15); say('Subido'); };
+    },
+    async () => {
+      put('<h4>Pantalla</h4><button type="button" class="row">Tema oscuro<span class="sw"></span></button><div class="row">Brillo<span>70 %</span></div><div class="row">Tamaño del texto<span>Normal</span></div><div class="row">Apagado automático<span>1 min</span></div>');
+      const r = $$('button.row'); await wait(900); r.classList.add('halo'); say('Toca aquí arriba');
+      for (let on = false; ; ) { await tap(r); on = !on; r.classList.remove('halo'); r.classList.toggle('on', on); app.classList.toggle('night', on); stage.querySelector('.clock').style.color = on ? '#e9f5f9' : ''; say(on ? 'Eso es. Ya sabes hacerlo' : 'Y así se quita'); }
+    },
+    async () => {
+      put('<h4>Automatización</h4><div class="rule2"><small>Cuando</small><span>conecte los auriculares</span><small>Vexa hará esto</small><span>poner tu canción</span></div><div class="disc"></div><div class="bars">' + '<i></i>'.repeat(9) + '</div><button type="button" class="yes mid nudge">Conectar auriculares</button>');
+      say('Me acuerdo'); const b = $$('.mid');
+      for (let on = false; ; ) { await tap(b); on = !on; b.classList.remove('nudge'); b.textContent = on ? 'Desconectar auriculares' : 'Conectar auriculares'; app.classList.toggle('plays', on); say(on ? 'Suena tu canción' : 'En pausa'); }
+    },
+    async () => {
+      put('<h4>Auriculares</h4><div class="shop look"><small>Agente 1, en eBay</small><b>…</b></div><div class="shop look"><small>Agente 2, en Amazon</small><b>…</b></div><p style="color:var(--dim)">Precios inventados para el ejemplo.</p>');
+      say('Dos agentes buscando', 1); const [a, b] = stage.querySelectorAll('.shop'), end = [34.9, 41.5];
+      for (let k = 0; k < 26; k++) { [a, b].forEach((x, i) => { if (k < (i ? 25 : 17)) x.lastChild.textContent = (28 + Math.random() * 30).toFixed(2).replace('.', ',') + ' €'; else { x.lastChild.textContent = end[i].toFixed(2).replace('.', ',') + ' €'; x.classList.remove('look'); } }); await wait(95); }
+      await wait(350); a.classList.add('best'); b.classList.add('worse'); say('En eBay ahorras 6,60 €');
+    },
+    async () => {
+      const w = 'Vexa, a ver, quiero que me abras YouTube, por favor'.split(' ');
+      put('<div class="say">' + w.map((x, i) => `<span style="--r:${(i * 37 % 70) - 35}deg">${x}</span>`).join('') + '</div>');
+      say('Te escucho'); await wait(1300); const all = [...stage.querySelectorAll('.say span')];
+      for (const x of all) if (!/abras|YouTube/.test(x.textContent)) { x.classList.add('bye'); await wait(110); }
+      await wait(650); all.forEach(x => { if (!x.classList.contains('bye')) x.classList.add('keep'); }); all.find(x => x.textContent === 'abras').textContent = 'abre'; all.find(x => /YouT/.test(x.textContent)).textContent = 'YouTube';
+      say('Abre YouTube'); await wait(1000); app.insertAdjacentHTML('beforeend', '<div class="opens">YouTube</div>'); say('Abierta, sin usar IA');
+    },
+    async () => {
+      const men = {}, back = '♜♞♝♛♚♝♞♜', sq = p => ['abcdefgh'.indexOf(p[0]), 8 - p[1]];
+      const go = (m, p) => { const [x, y] = sq(p); m.style.transform = `translate(${x * 100}%,${y * 100}%)`; };
+      put('<div class="board"></div><p class="turn"></p>'); const board = $$('.board');
+      [['b', 8, back], ['b', 7, '♟'.repeat(8)], ['w', 2, '♟'.repeat(8)], ['w', 1, back]].forEach(([c, r, t]) => [...t].forEach((g, i) => { const m = document.createElement('b'), p = 'abcdefgh'[i] + r; m.className = c; m.textContent = g + '\uFE0E'; go(m, p); board.append(m); men[p] = m; }));
+      board.insertAdjacentHTML('beforeend', '<svg class="arrow" viewBox="0 0 24 24"><path d="M4 2l15 12-7 .8L8.5 21z" fill="#000" stroke="#fff" stroke-width="1.6"/></svg>');
+      const arrow = $$('.arrow'), point = p => { const [x, y] = sq(p); arrow.style.transform = `translate(${x * 35.5 + 14}px,${y * 35.5 + 14}px)`; };
+      arrow.style.transition = 'transform .55s cubic-bezier(.4,0,.2,1)'; point('d4');
+      for (const [f, t] of ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6', 'h5f7'].map(m => [m.slice(0, 2), m.slice(2)])) {
+        const m = men[f], mine = m.className === 'w'; say(mine ? 'Pensando' : 'Juega el rival', mine); await wait(mine ? 650 : 500);
+        if (mine) { point(f); await wait(600); say('Arrastrando'); point(t); }
+        m.style.zIndex = 2; go(m, t); await wait(560); if (men[t]) men[t].style.opacity = 0; m.style.zIndex = ''; men[t] = m; delete men[f];
+      }
+      men.e8.classList.add('mate'); $$('.turn').textContent = 'Jaque mate'; say('He ganado');
+    }
+  ][n]();
+};
+$('#again').onclick = () => show(tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'));
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { seen = true; o.disconnect(); $('#again').click(); } }, {threshold: .35}).observe(stage);
+
+// A touch on the water leaves a ring
+if (!calm) addEventListener('pointerdown', e => { if (e.target.closest('a,button,video,.glass')) return; const d = document.createElement('i'); d.className = 'drip'; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; d.onanimationend = () => d.remove(); document.body.append(d); });
+
 // The examples: a drop of glass glides to the chosen one
 const tabs = [...document.querySelectorAll('[role=tab]')], drop = $('.drop');
 const put = () => { const t = tabs.find(t => t.getAttribute('aria-selected') === 'true'); drop.style.height = t.offsetHeight + 'px'; drop.style.transform = `translateY(${t.offsetTop}px)`; };
-const pick = t => { tabs.forEach(o => { const y = o === t; o.setAttribute('aria-selected', y); o.tabIndex = y ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !y; }); put(); };
+const pick = t => { tabs.forEach(o => { const y = o === t; o.setAttribute('aria-selected', y); o.tabIndex = y ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !y; }); put(); if (innerWidth <= 900) t.parentNode.scrollTo({left: t.offsetLeft - 40, behavior: calm ? 'auto' : 'smooth'}); if (seen) show(tabs.indexOf(t)); };
 tabs.forEach((t, i) => { t.onclick = () => pick(t); t.onkeydown = e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });
 addEventListener('resize', put); document.fonts.ready.then(put); put();
 
@@ -295,6 +455,7 @@ const lens = () => {
   $('#bend feDisplacementMap').setAttribute('scale', s * .5); bub.classList.add('lens');
 };
 home(); at(); lens();
+new IntersectionObserver(([e]) => bub.classList.toggle('away', e.isIntersecting), {threshold: .35}).observe(stage); // it would cover the phone's own
 let grab = null, moved = false;
 bub.onpointerdown = e => { bub.setPointerCapture(e.pointerId); bub.classList.remove('home'); grab = [e.clientX - bx, e.clientY - by, e.clientX, e.clientY]; moved = false; };
 bub.onpointermove = e => { if (!grab) return; if (Math.hypot(e.clientX - grab[2], e.clientY - grab[3]) > 6) moved = true;

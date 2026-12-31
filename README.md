@@ -26,9 +26,9 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 </p>
 
 <p align="center">
-  <a href="docs/video/vexa-chess.mp4"><img src="docs/video/vexa-chess.gif" alt="Vexa plays White on Chess.com, drags its pieces and wins by checkmate" width="218"></a><br>
+  <a href="docs/video/vexa-chess.mp4"><img src="docs/video/vexa-chess.gif" alt="Vexa plays White on Chess.com, drags its pieces and wins by checkmate" width="260"></a><br>
   <sub>Vexa beats Grook, a 300-rated Chess.com bot, by checkmate, with Claude Code and Opus.<br>
-  Filmed on a real phone. The animation is 12× speed; <a href="docs/video/vexa-chess.mp4">the video</a> is real speed. The first two and a half minutes, getting to the game, and what follows the mate are cut.</sub>
+  Filmed on a real phone. The animation is 12× speed; <a href="docs/video/vexa-chess.mp4">the video</a> is real speed. The first two and a half minutes, getting to the game, and what follows the mate are cut, and the picture is enlarged with an upscaler.</sub>
 </p>
 
 <table>
