@@ -13,17 +13,33 @@ up; for _ in 1 2 3 4 5; do adb root && break; sleep 3; done; sleep 3; up
 adb shell wm size 720x1600; adb shell wm density 320
 adb install -r -g "$1" || { echo "RESULT FAIL APK installs"; exit 1; }
 adb logcat -G 8M
-adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
-adb shell settings put secure accessibility_enabled 1
-sleep 8; adb shell input keyevent KEYCODE_HOME
+service() { # Buddy's accessibility service on, and really running (just after the boot it can take a while)
+  local n
+  for n in $(seq 40); do
+    adb shell dumpsys accessibility | grep -E "Bound services:|Service\[label" | grep -qi buddy && return 0
+    if ((n % 10 == 1)); then
+      adb shell settings put secure enabled_accessibility_services none
+      adb shell settings put secure enabled_accessibility_services "$PKG/$PKG.BuddyService"
+      adb shell settings put secure accessibility_enabled 1
+    fi
+    sleep 3
+  done
+  return 1
+}
+service
+check $? "Buddy's accessibility service runs"
+sleep 5; adb shell input keyevent KEYCODE_HOME
 python3 "$(dirname "$0")/stand_in_model.py" 8099 > stand-in.txt 2>&1 &
 trap 'kill %1' EXIT
 for try in 1 2 3; do # (the emulator's network is flaky in its first minutes)
   adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --ez install true >/dev/null
-  await "BuddyEye.*install over" 600
+  # (it says how it goes every 5 s: with not a word in 40 s it hasn't begun)
+  await "BuddyEye.*opencode: " 40 && await "BuddyEye.*install over" 600
   logs | grep -q "install over, signed in true" && break
-  logs | grep "BuddyEye" | tail -3; sleep 15
+  logs | grep "BuddyEye" | tail -3 | cut -c1-400 | sed "s/^/RESULT info install try $try: /"
+  adb shell dumpsys activity activities | grep -m1 -E "ResumedActivity" | sed "s/^/RESULT info in front: /"
+  adb shell input keyevent KEYCODE_BACK; sleep 15 # (the next try opens it anew)
 done
 logs | grep -q "install over, signed in true"
 check $? "Buddy installs its Linux and OpenCode"

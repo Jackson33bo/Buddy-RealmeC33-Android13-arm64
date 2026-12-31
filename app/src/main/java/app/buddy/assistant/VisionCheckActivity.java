@@ -35,6 +35,7 @@ public class VisionCheckActivity extends Activity {
         BuddyService svc = BuddyService.get();
         if (svc == null) {
             out.setText(R.string.vision_local_need_service);
+            Log.i("BuddyEye", "the accessibility service isn't on");
             return;
         }
         out.setText(R.string.vision_test_running);
