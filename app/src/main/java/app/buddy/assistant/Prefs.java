@@ -694,6 +694,24 @@ final class Prefs {
         sp(c).edit().putInt("least_thinking_" + ref, level).apply();
     }
 
+    /** The agent in Linux starts while the user talks (see Ready). */
+    static boolean earlyAgent(Context c) {
+        return sp(c).getBoolean("early_agent", true);
+    }
+
+    static void setEarlyAgent(Context c, boolean on) {
+        sp(c).edit().putBoolean("early_agent", on).apply();
+    }
+
+    /** OpenCode gets the short prompt and few tools for an order that is only for the phone (see Lite.auto). */
+    static boolean liteOrders(Context c) {
+        return sp(c).getBoolean("lite_orders", true);
+    }
+
+    static void setLiteOrders(Context c, boolean on) {
+        sp(c).edit().putBoolean("lite_orders", on).apply();
+    }
+
     /** What the model did once is done again without it (see Learned). */
     static boolean learnWays(Context c) {
         return sp(c).getBoolean("learn_ways", true);

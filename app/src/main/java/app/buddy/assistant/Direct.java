@@ -252,12 +252,77 @@ final class Direct {
     private static final java.util.regex.Pattern OPENED = java.util.regex.Pattern.compile("\\[Buddy already opened .{1,80}? \\(([\\w.]+)\\) for this message");
 
     /** The app the run begins in; "!" and its package when Buddy opened it for this very message. */
-    private static String front(String message) {
+    static String front(String message) {
         java.util.regex.Matcher m = OPENED.matcher(message);
         String opened = null;
         while (m.find()) opened = m.group(1);
         BuddyService svc = BuddyService.get();
         return opened != null ? "!" + opened : svc == null ? "" : svc.foregroundPkg();
+    }
+
+    private static final String BEGUN = "\n\n[From Buddy: it began this by itself, by the steps that worked last time, and they no longer fit. "
+            + "What was done, and what was left. Go on from the screen as it is:]\n";
+
+    /**
+     * An order for an agent in Linux that Buddy has a learned way for: done here, without starting the agent. more: on the
+     * main thread, what its message needs added when the way didn't fit; the agent then goes on from there. done: it was.
+     */
+    static void byItself(Context c, Sessions.Session ses, Object[] way, java.util.function.Consumer<String> more, Runnable done, IntConsumer gone) {
+        final Context app = c.getApplicationContext();
+        final Run run = new Run(ses.id);
+        Run before = RUNS.put(ses.id, run);
+        if (before != null) before.stopped = true;
+        new Thread(() -> {
+            McpServer.CALLER_CHAT.set(run.chat);
+            McpServer.CALLER_KEY.set(run.chat);
+            McpServer.CALLER_GONE.set(() -> run.stopped);
+            String left;
+            try {
+                left = byWay(app, run, phone(run, null, null, false), way);
+            } catch (Exception e) {
+                android.util.Log.w("BuddyLearned", e);
+                left = "";
+            } finally {
+                McpServer.CALLER_CHAT.remove();
+                McpServer.CALLER_KEY.remove();
+                McpServer.CALLER_GONE.remove();
+            }
+            final String rest = left;
+            final long ms = SystemClock.elapsedRealtime() - run.began;
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                if (run.stopped) { // (Stop has said it, and the chat has ended)
+                    gone.accept(0);
+                    return;
+                }
+                RUNS.remove(run.chat, run);
+                if (rest != null) { // (Stop finds the agent's own run from here on)
+                    more.accept(rest.isEmpty() ? "" : BEGUN + rest);
+                    return;
+                }
+                if (!run.end()) return;
+                android.util.Log.i("BuddyPerf", "by a learned way, without the agent, " + ms + " ms");
+                done.run();
+                try {
+                    run.event(new JSONObject().put("type", "buddy_step").put("note", true).put("text", app.getString(R.string.direct_by_way, seconds(ms))));
+                    run.event(new JSONObject().put("type", "result").put("subtype", "success").put("result", ""));
+                    run.event(new JSONObject().put("type", "buddy_done"));
+                } catch (org.json.JSONException ignored) {
+                }
+                gone.accept(0);
+            });
+        }, "way-" + ses.id).start();
+    }
+
+    /** Does this answer of a tool say that something came between the agent and its task? */
+    static boolean between(String chat, JSONObject r) {
+        DirectCore.Result out = new DirectCore.Result();
+        read(r, out);
+        return between(chat, out);
+    }
+
+    private static boolean between(String chat, DirectCore.Result out) {
+        return out.text.contains(Untrusted.updateMark(chat)) || out.text.startsWith("PAUSED") || out.text.startsWith("BLOCKED")
+                || out.text.startsWith("SCREEN CHANGED") || out.text.contains("DENIED") && out.failed;
     }
 
     /** way: what was learned for this order (see Learned.find), tried before the model is asked; or null. */
@@ -288,19 +353,13 @@ final class Direct {
                 if (way != null) {
                     String left = byWay(app, run, phone, way);
                     byWay = left == null;
-                    if (!byWay) more = "\n\n[From Buddy: it began this by itself, by the steps that worked last time, and they no longer fit. What was "
-                            + "done, and what was left. Go on from the screen as it is:]\n" + left;
+                    if (!byWay) more = BEGUN + left;
                 }
                 if (!byWay && !run.stopped) {
                     core.run(system(app, chat), content(app, message + more + screen(said, run, !more.isEmpty()), files));
                     if (!run.stopped && !run.disturbed) {
-                        String from = run.from;
-                        if (from != null && from.startsWith("!")) { // (it was open before the first step)
-                            List<JSONObject> steps = Routines.lastRun(chat);
-                            if (steps.isEmpty() || !"open_app".equals(steps.get(0).optString("action"))) Routines.first(chat, new JSONObject()
-                                    .put("action", "open_app").put("app", from.substring(1)));
-                        }
-                        learned = Learned.learn(app, ses, run.said, run.used, from, run.answer);
+                        Learned.opened(chat, run.from); // (it was open before the first step)
+                        learned = Learned.learn(app, ses, run.said, run.used, run.from, run.answer);
                     }
                 }
             } catch (Exception e) {
@@ -458,8 +517,7 @@ final class Direct {
                 read(r, out);
                 out.news = out.text.contains(Untrusted.updateMark(run.chat));
                 run.used.add(name);
-                run.disturbed |= out.news || out.text.startsWith("PAUSED") || out.text.startsWith("BLOCKED") || out.text.startsWith("SCREEN CHANGED")
-                        || out.text.contains("DENIED") && out.failed;
+                run.disturbed |= between(run.chat, out);
                 return out;
             }
 

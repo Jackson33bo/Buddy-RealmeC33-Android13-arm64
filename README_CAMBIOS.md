@@ -258,3 +258,16 @@ Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 12
   una por cada cuatro pasos. No se usa con un modelo del propio móvil.
 - **Codex con el plan gratis de ChatGPT** (`codex_default` en `linux/buddy-run`): en «Predeterminado» usa Luna, porque el modelo que Codex
   elige por su cuenta puede no estar en ese plan (se quedaba sin contestar). Un modelo elegido a mano se respeta; los planes de pago, igual.
+
+## Los agentes de Linux (OpenCode, Codex…), más rápidos
+
+Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tres vienen encendidos.
+
+- **Caminos aprendidos con cualquier agente** (`Direct.byItself`, `Learned.Track`): también aprende de lo que hacen los agentes de Linux y lo
+  repite sin arrancarlos; si no encaja, el agente sigue desde ahí.
+- **Arranque adelantado** (`Ready.java`, `buddy-run ready`): OpenCode y Codex se abren al empezar a hablar y esperan el mensaje. OpenCode deja
+  además su servidor caliente: en un PC, de 0,94 a 0,06 s hasta preguntar al modelo. No gasta peticiones antes; con menos de 700 MB libres, tras
+  60 s o si el mensaje no llega, se cierra. No vale para el primer mensaje de un chat nuevo.
+- **Modo ligero automático** (`Lite.auto`, `Lite.order`): una orden solo del móvil va a OpenCode con instrucciones cortas y pocas herramientas. No
+  se usa con herramientas de Linux, equipos ni servidores MCP propios, ni si el usuario eligió el modo a mano.
+- Prueba nueva: `tests/agents.sh` instala el Linux de Buddy y el OpenCode real en un Android simulado.

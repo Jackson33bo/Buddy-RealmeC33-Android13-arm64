@@ -48,6 +48,7 @@ final class EarlyVoice {
         app = c.getApplicationContext();
         this.chat = chat;
         Direct.warm(app, chat); // (the connection is made while the user talks)
+        Ready.prepare(app, chat); // (or the agent in Linux started)
         opened = null;
         on = Prefs.voiceEarly(app);
         if (!on) return;

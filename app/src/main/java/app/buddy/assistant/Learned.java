@@ -20,7 +20,7 @@ import org.json.JSONObject;
 final class Learned {
     /** What a run may have used to be repeated without the model: the steps Buddy notes, and what only looks. */
     private static final Set<String> KNOWN = new HashSet<>(Arrays.asList("tap", "long_press", "type_text", "scroll", "press", "open_app", "open_url",
-            "do_steps", "wait", "wait_for", "find", "read_screen", "screenshot", "notify", "lessons"));
+            "do_steps", "wait", "wait_for", "find", "read_screen", "screenshot", "notify", "lessons", "more_tools"));
     /** Chat → the words of the way last learned or used in it: what a "no" that follows is about. */
     private static final Map<String, String> LAST = new ConcurrentHashMap<>();
 
@@ -110,8 +110,46 @@ final class Learned {
         if (whole) LAST.put(chat, id);
     }
 
+    /** What a run of an agent in Linux did, as its chat hears of it (the direct engine keeps its own: Direct.Run). */
+    static final class Track {
+        final String said, from;
+        final Set<String> used = java.util.Collections.synchronizedSet(new HashSet<>());
+        /** Where it was when it said its last words. */
+        volatile String end = "";
+        /** Something came between: the user said more or took over, or a step was refused. */
+        volatile boolean disturbed;
+
+        Track(String said, String from) {
+            this.said = said;
+            this.from = from;
+        }
+    }
+
+    /** An agent in Linux is done, and said this last. True: learned. */
+    static boolean learn(Context c, Sessions.Session ses, Track t, String answer) {
+        if (t.disturbed) return false;
+        opened(ses.id, t.from);
+        return learn(c, ses, t.said, t.used, t.from, answer, t.end);
+    }
+
+    /** The app Buddy opened itself for the message ("!" and its package) is the run's first step. */
+    static void opened(String chat, String from) {
+        if (from == null || !from.startsWith("!")) return;
+        List<JSONObject> steps = Routines.lastRun(chat);
+        try {
+            if (steps.isEmpty() || !"open_app".equals(steps.get(0).optString("action")))
+                Routines.first(chat, new JSONObject().put("action", "open_app").put("app", from.substring(1)));
+        } catch (JSONException ignored) {
+        }
+    }
+
     /** A run is over and went well: may it be done without the model next time? True: learned. */
     static boolean learn(Context c, Sessions.Session ses, String said, Set<String> tools, String from, String answer) {
+        BuddyService svc = BuddyService.get();
+        return svc != null && learn(c, ses, said, tools, from, answer, svc.foregroundPkg());
+    }
+
+    private static boolean learn(Context c, Sessions.Session ses, String said, Set<String> tools, String from, String answer, String end) {
         BuddyService svc = BuddyService.get();
         if (svc == null || said.isEmpty() || !here(c, ses) || !KNOWN.containsAll(tools) || !Paths.wentWell(answer)) return false;
         try {
@@ -126,7 +164,7 @@ final class Learned {
                 } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
                 }
             }
-            JSONObject p = Paths.learn(said, steps, c.getPackageName().equals(from) ? null : from, svc.foregroundPkg(), app);
+            JSONObject p = Paths.learn(said, steps, c.getPackageName().equals(from) ? null : from, end, app);
             if (p == null) return false;
             synchronized (Learned.class) {
                 List<JSONObject> all = all(c);

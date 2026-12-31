@@ -62,7 +62,10 @@ final class Ahead {
         over = true;
         main.removeCallbacks(pause);
         if (!sent) {
-            if (chat != null) Direct.drop(chat.id);
+            if (chat != null) {
+                Direct.drop(chat.id);
+                Ready.drop(chat.id);
+            }
             return;
         }
         sentSpokeAt = spokeAt;
@@ -81,6 +84,8 @@ final class Ahead {
     /** The message went (or was refused): what was prepared for it and not used goes. */
     static void sent(Sessions.Session s) {
         taken();
-        if (s != null) Direct.drop(s.id);
+        if (s == null) return;
+        Direct.drop(s.id);
+        Ready.drop(s.id);
     }
 }

@@ -32,7 +32,7 @@ class Service(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b'{"error": {"message": "reasoning_effort: none is not supported"}}')
             return
-        said = str(body["messages"][1]["content"])
+        said = str(next(m["content"] for m in body["messages"] if m["role"] == "user"))
         if "cu\u00e1nto" in said.lower(): # words, after a think: the answer prepared while the user talks
             print("asked: " + said[-60:].replace("\n", " | "), flush=True)
             time.sleep(0.8)

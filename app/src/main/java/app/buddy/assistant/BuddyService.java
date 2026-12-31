@@ -916,7 +916,15 @@ public class BuddyService extends AccessibilityService implements McpServer.Hand
 
     @Override
     public JSONObject callTool(String name, JSONObject args) throws Exception {
-        return tools.call(name, args);
+        JSONObject r = tools.call(name, args);
+        String chat = McpServer.CALLER_CHAT.get();
+        Sessions.Session ses = chat == null ? null : ChatHub.get(this).sessions.find(chat);
+        Learned.Track t = ses == null ? null : ses.track;
+        if (t != null) {
+            t.used.add(name);
+            t.disturbed |= Direct.between(chat, r);
+        }
+        return r;
     }
 
     /** For VoiceControl: see Tools.quick, Tools.ready and Tools.acted. */

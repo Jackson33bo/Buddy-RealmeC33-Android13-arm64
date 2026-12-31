@@ -573,19 +573,6 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             dc.addView(switchRow(this, getString(R.string.direct_fast), getString(R.string.direct_fast_info),
                     Prefs.fastModel(this), fast -> Prefs.setFastModel(this, fast)), full());
             dc.addView(divider(), lineParams());
-            dc.addView(switchRow(this, getString(R.string.direct_ways), getString(R.string.direct_ways_info), Prefs.learnWays(this), ways -> {
-                Prefs.setLearnWays(this, ways);
-                render();
-            }), full());
-            int known = Prefs.learnWays(this) ? Learned.all(this).size() : 0;
-            if (known > 0) {
-                dc.addView(divider(), lineParams());
-                dc.addView(valueRow(getString(R.string.direct_ways_forget), String.valueOf(known), v -> {
-                    Learned.forgetAll(this);
-                    render();
-                }), full());
-            }
-            dc.addView(divider(), lineParams());
             dc.addView(switchRow(this, getString(R.string.direct_think_ahead), getString(R.string.direct_think_ahead_info),
                     Prefs.thinkAhead(this), ahead -> Prefs.setThinkAhead(this, ahead)), full());
             TextView risk = text(this, getString(R.string.direct_think_ahead_risk), 13, ERR);
@@ -593,6 +580,29 @@ public class SetupActivity extends Screen implements Account.Listener, RemoteSes
             dc.addView(risk, full());
         }
         addCard(dc);
+
+        // ---- what makes every agent quicker, those in Linux too
+        list.addView(sectionLabel(this, getString(R.string.quick_section)));
+        LinearLayout qc = card();
+        qc.addView(switchRow(this, getString(R.string.direct_ways), getString(R.string.direct_ways_info), Prefs.learnWays(this), ways -> {
+            Prefs.setLearnWays(this, ways);
+            render();
+        }), full());
+        int known = Prefs.learnWays(this) ? Learned.all(this).size() : 0;
+        if (known > 0) {
+            qc.addView(divider(), lineParams());
+            qc.addView(valueRow(getString(R.string.direct_ways_forget), String.valueOf(known), v -> {
+                Learned.forgetAll(this);
+                render();
+            }), full());
+        }
+        qc.addView(divider(), lineParams());
+        qc.addView(switchRow(this, getString(R.string.quick_early), getString(R.string.quick_early_info),
+                Prefs.earlyAgent(this), early -> Prefs.setEarlyAgent(this, early)), full());
+        qc.addView(divider(), lineParams());
+        qc.addView(switchRow(this, getString(R.string.quick_lite), getString(R.string.quick_lite_info),
+                Prefs.liteOrders(this), lite -> Prefs.setLiteOrders(this, lite)), full());
+        addCard(qc);
 
         // ---- connected
         list.addView(sectionLabel(this, getString(R.string.agents_connected)));

@@ -66,7 +66,22 @@ public class VisionCheckActivity extends Activity {
             finish();
             return;
         }
+        if (getIntent().getBooleanExtra("install", false)) { // Buddy's Linux with OpenCode, as its button in Settings does
+            Account.OPENCODE.install(this);
+            android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+            h.postDelayed(new Runnable() {
+                @Override public void run() {
+                    Account a = Account.OPENCODE;
+                    Log.i("BuddyEye", "opencode: " + a.step + " " + a.errorDetail);
+                    if (a.step == Account.Step.INSTALLING || a.step == Account.Step.CHECKING) h.postDelayed(this, 5000);
+                    else Log.i("BuddyEye", "install over, signed in " + SetupState.signedIn(VisionCheckActivity.this, "opencode"));
+                }
+            }, 5000);
+            return;
+        }
+        final boolean linux = getIntent().getBooleanExtra("linux", false), directOn = Prefs.direct(this); // the agent in Linux, on the same service
         if (say != null) {
+            if (linux) Prefs.setDirect(this, false);
             ChatHub hub = ChatHub.get(this);
             String direct = getIntent().getStringExtra("direct");
             Providers.P service = direct == null ? null : new Providers.P("citest");
@@ -96,7 +111,12 @@ public class VisionCheckActivity extends Activity {
                 }
             }
             String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
-            if (talk != null && getIntent().getBooleanExtra("control", false)) { // orders done as they are said
+            if (talk != null && linux) { // its agent starts with the first word, and gets the message when the user has said it
+                chat.wantsOwn = false;
+                Ready.prepare(this, chat);
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Log.i("BuddyEye", "talk: " + hub.send(chat, say)),
+                        getIntent().getIntExtra("gap", 20_000));
+            } else if (talk != null && getIntent().getBooleanExtra("control", false)) { // orders done as they are said
                 VoiceControl[] vc = {null};
                 vc[0] = new VoiceControl(svc, chat, new VoiceControl.Host() {
                     @Override public void status(String text) { Log.i("BuddyEye", "voice control: " + text); }
@@ -135,8 +155,9 @@ public class VisionCheckActivity extends Activity {
                     Prefs.setThinkAhead(this, thought);
                     Prefs.setLearnWays(this, waysOn);
                 }
+                if (linux) Prefs.setDirect(this, directOn);
                 Log.i("BuddyEye", "check done");
-            }, service == null ? 5000 : talk != null && !getIntent().getBooleanExtra("control", false) ? 8000 : getIntent().getIntExtra("for", 25_000));
+            }, service == null ? 5000 : talk != null && !linux && !getIntent().getBooleanExtra("control", false) ? 8000 : getIntent().getIntExtra("for", 25_000));
             return;
         }
         String open = getIntent().getStringExtra("open");

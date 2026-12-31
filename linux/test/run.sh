@@ -273,6 +273,34 @@ oc_check opencode-full-ids "$(cat "$H/.buddy/sessions/runfull/opencode-session")
 oc_run runlite lite >/dev/null
 oc_check opencode-lite-failed-once "$(OC_FAIL=1 oc_run runlite lite | wc -l | tr -d ' ')" 1
 oc_check opencode-full-failed-retried "$(OC_FAIL=1 oc_run runfull | jq -r .resumed | paste -sd, -)" "ses_new3,ses_new$(( $(cat "$H/oc-calls") ))"
+# A run that waits for its message (while the user talks): it gets it on stdin and is then as any other; with none it goes
+# without a word, and the chat's conversation stays. The stand-in takes its message from stdin when it has none.
+cat > "$OC/bin/opencode" <<EOF
+#!$H/bin/bash
+msg="" sid=ses_ready
+while [ \$# -gt 0 ]; do case \$1 in --) shift; msg=\$1 ;; -s) sid=\$2; shift ;; --help) exit 0 ;; esac; shift; done
+echo started >> "$H/oc-log"
+[ -n "\$msg" ] || msg=\$(cat)
+[ -n "\$msg" ] || exit 1
+if [ "\$sid" = ses_gone ]; then echo "Error: session not found" >&2; exit 1; fi
+jq -cn --arg s "\$sid" --arg m "\$msg" '{type:"text", sessionID:\$s, part:{text:\$m}}, {type:"step_finish", sessionID:\$s, part:{reason:"stop"}}'
+EOF
+for t in mkfifo; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
+ready() { # ready <chat> <message> [lite]: the events' types and words
+  : > "$H/events-ready"; : > "$H/oc-log"
+  { sleep 1; cp "$H/oc-log" "$H/oc-before"; printf '%s' "$2"; } \
+    | HOME=$H BUDDY_TEST_EVENTS="$H/events-ready" bash ../buddy-run test ready "$1" opencode 0 - "" "" "" "" "${3:-}" >/dev/null 2>&1
+  jq -r 'if .type == "assistant" then .message.content[0].text else .type end' "$H/events-ready" | paste -sd'|' -
+}
+R=$H/.buddy/sessions/runready
+oc_check ready-said "$(ready runready 'hola "tú"')" 'hola "tú"|result|buddy_done'
+oc_check ready-started-before "$(cat "$H/oc-before")" started
+oc_check ready-same-chat "$(cat "$R/opencode-session")" ses_ready
+oc_check ready-not-wanted "$(ready runready '' lite)$(cat "$R/opencode-session")" ses_ready
+echo ses_gone > "$R/opencode-session"
+oc_check ready-conversation-gone "$(ready runready adiós)" 'adiós|result|buddy_done'
+oc_check ready-lite "$(ready runready ligero lite) $(ls "$R" | grep -c '^ready-')" 'ligero|result|buddy_done 0'
+rm -rf "$R" "$H/oc-before" "$H/events-ready"
 rm -rf "$H/.local/bin/opencode" "$H/.local/lib" "$H/oc-log" "$H/oc-calls" "$H/.buddy/sessions/runlite" "$H/.buddy/sessions/runfull"
 
 # OpenCode's database for backups, without its sign-ins (linux/opencode-db.js)

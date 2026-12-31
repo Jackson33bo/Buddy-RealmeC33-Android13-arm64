@@ -80,8 +80,29 @@ final class Lite {
         if (Direct.on(ses)) return true; // (the direct engine: the same short tool list, and the chat before in words)
         if (ses == null || !"opencode".equals(ses.backend)) return false;
         if (ses.lite != null) return ses.lite;
+        if (ses.liteRun && !ses.dev && ses.team == null) return true; // (an order for the phone: see auto)
         Providers.P p = Providers.of(Models.effective(ses));
         return p != null && OnPhone.ID.equals(p.id);
+    }
+
+    /**
+     * Can an order for the phone in this chat run in lite mode by itself (the rest of the chat doesn't)? OpenCode,
+     * without Linux tools, a team, or MCP servers of the user's own, which lite leaves out.
+     */
+    static boolean auto(Context c, Sessions.Session ses) {
+        if (ses == null || !"opencode".equals(ses.backend) || ses.lite != null || ses.dev || ses.team != null || !ses.parent.isEmpty()
+                || ses.persist || !Prefs.liteOrders(c) || Direct.on(ses)) return false;
+        for (McpServers.S s : McpServers.all()) if (s.on) return false;
+        return true;
+    }
+
+    private static final java.util.regex.Pattern MORE_THAN_TAPS = java.util.regex.Pattern.compile("(?iu)\\?|\\b(internet|web|p[aá]ginas?|"
+            + "c[oó]digo|program[aá]\\p{L}*|archivos?|carpetas?|pdf|investig\\p{L}*|resum\\p{L}*|expl[ií]c\\p{L}*|anali[sz]\\p{L}*|compar[ae]\\b|traduc\\p{L}*|"
+            + "cada|todos los d[ií]as|cuando|github|website|online|code|files?|folders?|research|summar\\p{L}*|explain|translat\\p{L}*|every|whenever)\\b");
+
+    /** Is this only an order for the phone ("abre Ajustes y activa el wifi")? */
+    static boolean order(String said) {
+        return DirectCore.acts(said) && said.length() < 300 && !MORE_THAN_TAPS.matcher(said).find();
     }
 
     /** The calling chat, when it's in lite mode; else null. */
@@ -91,6 +112,7 @@ final class Lite {
         if (w != null && WARM_ID.equals(chat)) return w; // (the warm-up's chat, not in Buddy's list: see WarmUp)
         ChatHub hub = chat == null ? null : ChatHub.get(c);
         Sessions.Session ses = hub == null ? null : hub.sessions.find(chat);
+        if (ses != null && !ses.running && Ready.lite(chat)) return ses; // (its agent waits for the message)
         return on(ses) ? ses : null;
     }
 

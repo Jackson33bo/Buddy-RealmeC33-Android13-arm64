@@ -80,10 +80,22 @@ final class Helper {
      */
     static void runFor(Context c, String chat, final java.util.function.IntConsumer gone, String... args) {
         final Context app = c.getApplicationContext();
+        if (chat != null && "ask".equals(args[0]) && Ready.take(chat, gone, args)) return; // (it runs already)
         if (chat != null && !Lite.WARM_ID.equals(chat) && onPhone(args)) WarmUp.giveWay(app); // (the user's chat takes the engine)
         if (!Linux.installed(app)) {
             throw new IllegalStateException(app.getString(R.string.helper_linux_missing)); // shown to the user
         }
+        launch(app, chat, gone, null, args);
+    }
+
+    /** The chat's agent is started and waits for its message (see Ready). args: as for "ask". */
+    static void startReady(Context app, String chat, String[] args, Ready r) {
+        String[] a = args.clone();
+        a[0] = "ready";
+        launch(app, chat, r::ended, r, a);
+    }
+
+    private static void launch(Context app, String chat, final java.util.function.IntConsumer gone, final Ready ready, String... args) {
         final String[] cmd = new String[args.length + 3];
         cmd[0] = "/bin/bash";
         cmd[1] = "/root/bin/buddy-run";
@@ -97,7 +109,7 @@ final class Helper {
                 sync(app);
                 writePermissions(app);
                 p = Linux.builder(app, cmd).start();
-                p.getOutputStream().close();
+                if (ready == null || !ready.started(p)) p.getOutputStream().close();
                 // the helper reports through the local server; its own output is only kept for debugging
                 File log = new File(app.getCacheDir(), "helper.log");
                 byte[] buf = new byte[8192];

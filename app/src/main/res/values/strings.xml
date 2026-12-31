@@ -4037,6 +4037,11 @@
     <string name="direct_info">Chats on a service with your own key work straight from Buddy: Linux isn\'t started, so they answer much sooner. Same approvals and permissions. Chats with Linux tools on, teams and agents with a subscription still use Linux.</string>
     <string name="direct_fast">Lightning mode</string>
     <string name="direct_fast_info">The model doesn’t stop to think before each simple tap, and gets shorter instructions. If a step goes wrong, it thinks again as usual; if the service gets stuck, Buddy asks a second time, which can use up an extra request. It may make more mistakes in difficult tasks.</string>
+    <string name="quick_section">Faster with any agent</string>
+    <string name="quick_early">Early start</string>
+    <string name="quick_early_info">OpenCode and Codex start in Linux while you’re still talking, so they’re ready when you finish. If there isn’t enough free memory, they start as usual.</string>
+    <string name="quick_lite">Automatic lite mode</string>
+    <string name="quick_lite_info">When you only ask for something on the phone, OpenCode gets short instructions and few tools. For anything else it works as usual.</string>
     <string name="direct_ways">Learned ways</string>
     <string name="direct_ways_info">What Buddy has done well once, it does again without asking the model. If the screen isn’t the same, the model carries on. Nothing that sends, buys or deletes is learned. If it did something wrong, say “no, wrong” and it forgets it.</string>
     <string name="direct_ways_forget">Forget what was learned</string>

@@ -191,6 +191,12 @@ final class Sessions {
         boolean background;
         /** Lite mode (see Lite): null = automatic (on for a model on this phone), else the user's pick. */
         Boolean lite;
+        /** Its last message was an order for the phone, which runs in lite mode by itself (see Lite.auto). Not saved. */
+        volatile boolean liteRun;
+        /** This run has said or done something. Not saved. */
+        boolean answered;
+        /** What the agent in Linux does now, when it may be learned from (see Learned.Track); null: not this run. */
+        volatile Learned.Track track;
         /** The tool groups its agent loaded with more_tools in lite mode (kept: a resumed run's history names them). */
         final java.util.Set<String> liteGroups = java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<>());
         /** Chat options → Tools: this chat's own on or off for a tool; the rest follow Settings (see ToolSwitch). */
