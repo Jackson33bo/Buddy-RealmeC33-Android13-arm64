@@ -884,8 +884,8 @@ final class ChatHub {
         String forAgent = prompt != null ? prompt : text.isEmpty() && hasFiles ? "Have a look at what I attached." : text;
         if (ses.persist && !rule) {
             if (!sendingOwn && !resuming) { // (a new task)
-                ses.persistTries = 0;
-                ses.persistSteps = 0;
+                ses.persistTries = ses.persistIdle = 0;
+                ses.persistDoubted = false;
             }
             ses.persistRefused = false;
             if (!sendingOwn) forAgent += Insist.RULES;
@@ -2071,17 +2071,37 @@ final class ChatHub {
         changed();
     }
 
-    /** Insistent mode: a run that ended saying it can't is sent back to try another way (see Insist). */
-    private void insistSoon(Sessions.Session ses) {
-        if (!ses.persist || ses.outcome != null || ses.team != null || !ses.parent.isEmpty()
-                || Triggers.ruleRun(ses.id)
-                || !Insist.again(ses.lastReply, ses.persistTries, ses.persistSteps, ses.persistRefused)) return;
+    /** Takes Insist's mark off what the agent said, and notes it: the user never sees it. */
+    private static String insistMark(Sessions.Session ses, String said) {
+        String mark = Insist.mark(said);
+        if (mark.isEmpty()) return said;
+        ses.persistMark = mark;
+        return Insist.strip(said);
+    }
+
+    /** Insistent mode: a run that ended before the task was done is followed by another (see Insist). True: it will be. */
+    private boolean insistSoon(Sessions.Session ses) {
+        if (!ses.persist || "stopped".equals(ses.outcome) || ses.archived || ses.team != null || !ses.parent.isEmpty()
+                || Triggers.ruleRun(ses.id) || !sessions.all.contains(ses)) return false;
+        final boolean failed = ses.outcome != null;
+        if (ses.persistRefused || !failed && !Insist.again(ses.lastReply, ses.persistMark, false, ses.persistDoubted)) return false;
+        if (Insist.DONE.equals(ses.persistMark)) ses.persistDoubted = true;
+        ses.persistIdle = failed || ses.runSteps == 0 ? ses.persistIdle + 1 : 0;
+        final long wait = Insist.wait(ses.persistIdle);
         final int run = ses.runId;
-        main.postDelayed(() -> {
-            if (ses.running || ses.runId != run || !ses.persist || !sessions.all.contains(ses)) return;
-            int tried = ++ses.persistTries;
-            carryOn(ses, app.getString(R.string.persist_again, tried, Insist.TRIES), Insist.next(tried));
-        }, 1500);
+        final Runnable go = () -> {
+            if (ses.running || ses.runId != run || !ses.persist || ses.archived || !sessions.all.contains(ses)) return;
+            carryOn(ses, app.getString(R.string.persist_again, ++ses.persistTries), Insist.next(failed));
+        };
+        if (wait < 30_000) {
+            main.postDelayed(go, wait);
+            return true;
+        }
+        add(ses, Bubble.Kind.NOTE, app.getString(R.string.persist_waits, (int) (wait / 60_000)));
+        // (an alarm: the phone may sleep meanwhile)
+        app.getSystemService(android.app.AlarmManager.class).setExact(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                SystemClock.elapsedRealtime() + wait, "vexa:insist", go::run, main);
+        return true;
     }
 
     void setPersist(Sessions.Session ses, boolean on) {
@@ -2451,6 +2471,7 @@ final class ChatHub {
                             ses.quietSaid = true;
                             t = t.replace(QUIET, "").trim();
                         }
+                        t = insistMark(ses, t);
                         if (!t.isEmpty()) {
                             ses.cmd = null; // it speaks again: the command it ran before is behind it
                             if (ses.autoRun) ses.runLog.add("Said: " + t);
@@ -2516,7 +2537,7 @@ final class ChatHub {
                     sessions.save(ses);
                 }
                 boolean error = ev.optBoolean("is_error") || !"success".equals(ev.optString("subtype", "success"));
-                String r = ev.optString("result", "").trim();
+                String r = insistMark(ses, ev.optString("result", "").trim());
                 if (error && ses.outcome == null) ses.outcome = "failed";
                 if (error) {
                     String shown = r.isEmpty() ? app.getString(R.string.hub_agent_stopped, ses.brainName()) : r;
@@ -2923,7 +2944,7 @@ final class ChatHub {
         ses.otherToolAt = 0;
         ses.outcome = null;
         ses.gotText = ses.answered = false;
-        ses.lastReply = "";
+        ses.lastReply = ses.persistMark = "";
         ses.lastEventAt = SystemClock.elapsedRealtime();
         ses.runId++;
         ses.autoRun = ses.autoHold = false; // (set by Auto's own sends, after this)
@@ -2954,7 +2975,7 @@ final class ChatHub {
         Prefs.setBusy(app, ses.id, false);
         SpeechPause.runEnded();
         if (!handed) MemoryLog.runEnded(app, ses); // (before StepLog forgets the steps)
-        if (!handed) insistSoon(ses);
+        final boolean goesOn = !handed && insistSoon(ses);
         StepLog.runEnded(app, ses);
         Team.releaseApps(ses.id);
         if (!ses.parent.isEmpty() && ses.member.isEmpty()) { // a sub-agent has one run: its screen closes at once
@@ -2971,7 +2992,7 @@ final class ChatHub {
                 }
             }, BACKGROUND_RELEASE_MS);
         }
-        if (ses.schedule == null && !handed) ses.allowed.clear(); // a scheduled chat keeps them for its next scheduled run
+        if (ses.schedule == null && !handed && !goesOn) ses.allowed.clear(); // a scheduled chat keeps them for its next scheduled run
         // a team's leader ended its turn while members' answers to it came in: it carries on (see Team.carryOn)
         if (ses.team != null && ses.parent.isEmpty()) Team.carryOnSoon(this, ses);
         if (!handed) CodexLive.agentDone(ses, ses.outcome, !ses.lastReply.isEmpty());
@@ -2989,7 +3010,7 @@ final class ChatHub {
         ses.carryQuietSaid = teamGoesOn && quiet; // (a quiet run that said "no news": its end isn't told later either)
         // (and whenever its chat isn't in front of the user, unless they stopped it themselves)
         boolean unseen = !viewing.contains(ses) && !"stopped".equals(ses.outcome);
-        if ((ses.awake || ses.scheduledRun || away || unseen) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed) KeepAwake.notifyEnded(app, ses);
+        if ((ses.awake || ses.scheduledRun || away || unseen) && !quiet && ses.parent.isEmpty() && !teamGoesOn && !handed && !goesOn) KeepAwake.notifyEnded(app, ses);
         ses.scheduledRun = false;
         ses.quietRun = false;
         ses.quietSaid = false;

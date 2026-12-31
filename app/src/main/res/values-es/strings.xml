@@ -3600,8 +3600,9 @@
     <string name="memory_complaint">Dijiste que estaba mal: %1$s</string>
     <string name="memory_worked_tag">funcionó</string>
     <string name="persist_title">Modo insistente</string>
-    <string name="persist_info">Prueba otras maneras antes de decir que no puede. Gasta más cuota.</string>
-    <string name="persist_again">Probando otra manera (%1$d de %2$d)</string>
+    <string name="persist_info">Trabaja hasta terminar la tarea, tarde lo que tarde, y no se rinde por su cuenta. Para pararlo, pulsa Detener o apaga esto. Gasta mucha más cuota.</string>
+    <string name="persist_again">Aún no ha terminado: sigue (%1$d)</string>
+    <string name="persist_waits">No ha avanzado. Sigue en %1$d min. Para pararlo, apaga el Modo insistente.</string>
     <string name="done_channel_name">Tareas terminadas</string>
     <string name="tts_missing">Este dispositivo no tiene una voz que funcione. Instala un motor de texto a voz y elígelo en los ajustes de Android.</string>
     <string name="account_title">Cuenta de Vexa</string>

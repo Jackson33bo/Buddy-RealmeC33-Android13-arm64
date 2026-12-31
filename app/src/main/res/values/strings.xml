@@ -3957,8 +3957,9 @@
     <string name="memory_complaint">You said it was wrong: %1$s</string>
     <string name="memory_worked_tag">worked</string>
     <string name="persist_title">Insistent mode</string>
-    <string name="persist_info">Tries other ways before saying it can\'t. Uses more of your quota.</string>
-    <string name="persist_again">Trying another way (%1$d of %2$d)</string>
+    <string name="persist_info">Works until the task is done, however long it takes, and never gives up by itself. Stop it with Stop or by turning this off. Uses a lot more of your quota.</string>
+    <string name="persist_again">Not done yet: going on (%1$d)</string>
+    <string name="persist_waits">It made no headway. Going on in %1$d min. To end it, turn off Insistent mode.</string>
     <string name="done_channel_name">Finished tasks</string>
     <string name="tts_missing">This device has no working voice. Install a text-to-speech engine and pick it in Android settings.</string>
     <string name="account_title">Vexa\'s account</string>

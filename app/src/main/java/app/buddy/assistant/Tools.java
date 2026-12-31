@@ -4753,7 +4753,7 @@ final class Tools {
         return out;
     }
 
-    /** Insistent mode (see Insist): the user's no is noted, a failure says to try another way, and steps are counted. */
+    /** Insistent mode (see Insist): the user's no is noted, and a failure says to try another way. */
     private void insist(String name, String chat, org.json.JSONArray parts) throws org.json.JSONException {
         Sessions.Session s = chat == null || parts == null ? null : ChatHub.get(svc).sessions.find(chat);
         if (s == null || !s.persist) return;
@@ -4763,9 +4763,7 @@ final class Tools {
             s.persistRefused = true;
             return;
         }
-        if (STEPPED.contains(name) && ++s.persistSteps >= Insist.STEPS) {
-            parts.put(new JSONObject().put("type", "text").put("text", Insist.ENOUGH));
-        } else if (Memory.isFailed(said)) {
+        if (Memory.isFailed(said)) {
             parts.put(new JSONObject().put("type", "text").put("text", Insist.FAILED));
         }
     }

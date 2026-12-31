@@ -158,10 +158,14 @@ final class Sessions {
         boolean interrupted;
         /** Incognito: deleted, with what the agent kept of it, when Buddy starts again (see ChatHub). */
         boolean incognito;
-        /** Insistent mode (see Insist), and for the task in hand: times sent back, phone steps, the user's no. */
+        /**
+         * Insistent mode (see Insist), and for the task in hand: turns it was sent back for, how many of the last ones
+         * did nothing, whether a "done" was doubted already, how the last answer ended, the user's no.
+         */
         boolean persist;
-        int persistTries;
-        volatile int persistSteps;
+        int persistTries, persistIdle;
+        boolean persistDoubted;
+        String persistMark = "";
         volatile boolean persistRefused;
         /** This run may end quietly (a scheduled task's "only tell me when there's news"); quietSaid: it did. Runtime. */
         boolean quietRun, quietSaid;

@@ -1,0 +1,36 @@
+name: Antigravity on x86_64
+
+# Installs Antigravity in the x86_64 APK's Linux on an emulator, as Vexa does on BlissOS (tests/agy_x86.sh).
+on:
+  push:
+    branches-ignore: [main]
+    paths: [tests/agy_x86.sh, .github/workflows/agy-x86.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  agy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vexa-BlissOS-x86_64-APK
+          path: apk
+          run-id: '52991115786'
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          disk-size: 6G
+          script: bash tests/agy_x86.sh apk/vexa-blissos-x86_64.apk
