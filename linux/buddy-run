@@ -20,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=53
+HELPER_VERSION=54
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -902,7 +902,7 @@ run_codex() {
     local go=(-)
     if [ -s "$S/codex-thread" ]; then go=(resume -- "$(cat "$S/codex-thread")" -); prompt=""
     else prompt="$SYSTEM"$'\n\n---\n\nUser message from the Buddy bubble:\n'; fi
-    { printf '%s' "$prompt"; cat "$RF"; } 2>/dev/null \
+    { printf '%s' "$prompt"; cat <&7; } 2>/dev/null \
       | BUDDY_TOKEN=$TOKEN codex exec "${cfg[@]}" "${sandbox[@]}" --json --skip-git-repo-check "${go[@]}" 2>"$S/last-error.log"
   elif [ -s "$S/codex-thread" ]; then
     BUDDY_TOKEN=$TOKEN codex exec "${cfg[@]}" "${sandbox[@]}" --json --skip-git-repo-check \
@@ -1122,7 +1122,7 @@ tool, it's not missing, call it again in your next step." > "$S/system.md"
       kill_tree "$sp"; sp=""
     fi
   fi
-  OPENCODE_SERVER_PASSWORD=${pw:-} OPENCODE_CONFIG_CONTENT=$cfg opencode "${args[@]}" <"$RF" 2>"$S/last-error.log"
+  OPENCODE_SERVER_PASSWORD=${pw:-} OPENCODE_CONFIG_CONTENT=$cfg opencode "${args[@]}" <&7 2>"$S/last-error.log"
   st=$?
   [ -n "$sp" ] && kill_tree "$sp"
   return "$st"
@@ -2231,10 +2231,12 @@ if [ "$READY" = 1 ]; then
   case "$BACKEND" in opencode|codex) have "$BACKEND" || exit 0 ;; *) exit 0 ;; esac
   rm -f "$S"/ready-*
   RF=$S/ready-$$
-  mkfifo -m 600 "$RF" || exit 3 # (why: in helper.log)
-  exec 8<>"$RF" # (held open here: the agent opens its end at once, and reads until this one closes)
-  whole_run </dev/null >/dev/null 8>&- &
-  RUN=$!
+  # (a coprocess for its pipe: Android lets no app make a named one, "Function not implemented". The agent reads fd 7
+  # until this side, fd 8, closes)
+  coproc WAITING { { whole_run </dev/null >/dev/null; } 7<&0; }
+  RUN=$WAITING_PID
+  w=${WAITING[1]} r=${WAITING[0]}
+  exec 8>&"$w" {w}>&- {r}<&-
   MSG=$(cat)
   if [ -z "$MSG" ]; then
     kill_tree "$RUN"
@@ -2246,8 +2248,10 @@ if [ "$READY" = 1 ]; then
   printf '%s' "$MSG" > "$RF.msg"
   if kill -0 "$RUN" 2>/dev/null; then
     echo "$RUN" > "$S/pid"
-    printf '%s' "$MSG" >&8
+    trap '' PIPE # (should it end right now)
+    printf '%s' "$MSG" >&8 2>/dev/null
     exec 8>&-
+    trap - PIPE
   else # (it ended while it waited)
     exec 8>&-
     READY=0

@@ -285,7 +285,8 @@ echo started >> "$H/oc-log"
 if [ "\$sid" = ses_gone ]; then echo "Error: session not found" >&2; exit 1; fi
 jq -cn --arg s "\$sid" --arg m "\$msg" '{type:"text", sessionID:\$s, part:{text:\$m}}, {type:"step_finish", sessionID:\$s, part:{reason:"stop"}}'
 EOF
-for t in mkfifo; do p=$(command -v "$t") && ln -sf "$p" "$H/bin/$t"; done
+# (as on Android, where no app can make a named pipe)
+rm -f "$H/bin/mkfifo"; printf '#!%s/bin/bash\necho "mkfifo: Function not implemented" >&2; exit 1\n' "$H" > "$H/bin/mkfifo"; chmod +x "$H/bin/mkfifo"
 ready() { # ready <chat> <message> [lite]: the events' types and words
   : > "$H/events-ready"; : > "$H/oc-log"
   { sleep 1; cp "$H/oc-log" "$H/oc-before"; printf '%s' "$2"; } \
