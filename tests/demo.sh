@@ -5,13 +5,15 @@
 set -uo pipefail
 APK=$1 OUT=$2 PKG=app.buddy.assistant
 mkdir -p "$OUT"
+# (an emulator that stops answering must not hold the whole job: no call takes longer than this)
+adb() { timeout -k 5 "${LONG:-60}" adb "$@"; }
 up() { for _ in $(seq 60); do [[ $(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]] && return 0; sleep 2; done; return 1; }
 up; for _ in 1 2 3 4 5; do adb root && break; sleep 3; done; sleep 3; up
 adb shell wm size 720x1600; adb shell wm density 300
 adb shell "setprop persist.sys.locale es-ES; setprop sys.boot_completed 0; stop; start"; sleep 15; up; sleep 15 # the phone in Spanish
 adb shell getprop persist.sys.locale
 adb shell settings put system screen_off_timeout 1800000
-adb install -r -g "$APK" || exit 1
+LONG=300 adb install -r -g "$APK" || exit 1
 adb logcat -G 8M
 adb shell cmd locale set-app-locales $PKG --locales es
 adb shell "mkdir -p /data/data/$PKG/shared_prefs; cat > /data/data/$PKG/shared_prefs/buddy.xml" <<X
@@ -61,9 +63,9 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
   adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
   adb shell am start -W -n $PKG/.ShareActivity -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "'$say'" >/dev/null
   sleep 3; tap 'OpenCode'; sleep 8
-  rm -f stop; (for i in 1 2 3; do [[ -f stop ]] || adb shell screenrecord --bit-rate 5000000 --time-limit 175 /sdcard/$name-$i.mp4; done) & rec=$!
+  rm -f stop; (for i in 1 2 3; do [[ -f stop ]] || LONG=185 adb shell screenrecord --bit-rate 5000000 --time-limit 175 /sdcard/$name-$i.mp4; done) & rec=$!
   sleep 3; adb shell input tap 634 1531 # Send
-  sleep 5; chat=$(newest); echo "DEMO $name chat $chat"
+  sleep 5; chat=$(newest); echo "DEMO $name chat $chat ($(date +%T))"
   while ((SECONDS < end)); do
     adb exec-out screencap > screen.raw
     at=$(python3 tests/approve_card.py < screen.raw)
@@ -78,7 +80,7 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
   done
   adb shell am start -W -n $PKG/.ChatActivity --es id "$(basename "$chat" .json)" | grep -iE "error|status"; sleep 3; adb shell input swipe 360 1000 360 900 300; sleep 5; adb shell input swipe 360 900 360 1000 300; sleep 1 # what it answered
   touch stop; adb shell pkill -INT screenrecord; wait $rec; sleep 2
-  for i in 1 2 3; do adb pull /sdcard/$name-$i.mp4 "$OUT/" >/dev/null 2>&1; done
+  for i in 1 2 3; do LONG=120 adb pull /sdcard/$name-$i.mp4 "$OUT/" >/dev/null 2>&1; done
   adb exec-out screencap -p > "$OUT/$name-end.png"
   echo "DEMO $name chat:"; adb exec-out cat "$chat" | cut -c1-6000; echo
   adb shell "tail -c 1500 \$(ls -t \$(find /data/data/$PKG/files/linux/alpine -name last-error.log) | head -1)"

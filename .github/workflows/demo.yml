@@ -10,7 +10,7 @@ on:
     inputs:
       run:
         description: The "build" run whose BlissOS APK is filmed
-        default: '52991115786'
+        default: '52996640710'
 
 permissions:
   contents: read
@@ -26,13 +26,15 @@ jobs:
         with:
           name: Vexa-BlissOS-x86_64-APK
           path: apk
-          run-id: ${{ inputs.run || '52991115786' }}
+          run-id: ${{ inputs.run || '52996640710' }}
           github-token: ${{ github.token }}
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 35
+        continue-on-error: true
         with:
           api-level: 33
           target: google_apis
@@ -48,9 +50,10 @@ jobs:
       - name: The videos in the log
         if: always()
         run: |
+          shopt -s nullglob
           sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null
           for f in demo/*.mp4 demo/*.png; do
             case $f in *.png) echo "FILE $(basename "$f")"; ffmpeg -v error -y -i "$f" -vf scale=360:-2 /tmp/s.jpg; base64 -w 1000 /tmp/s.jpg; echo ENDFILE; continue ;; esac
-            ffmpeg -v error -y -i "$f" -vf "fps=15,scale=540:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")"
+            ffmpeg -v error -y -i "$f" -vf "fps=15,scale=540:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")" || continue
             echo "FILE $(basename "$f")"; base64 -w 1000 "/tmp/$(basename "$f")"; echo "ENDFILE"
           done
