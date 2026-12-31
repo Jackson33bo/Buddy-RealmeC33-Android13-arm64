@@ -7,7 +7,9 @@ PKG=app.buddy.assistant FAILS=0
 check() { if [[ $1 == 0 ]]; then echo "RESULT ok   $2"; else echo "RESULT FAIL $2"; FAILS=$((FAILS + 1)); fi; }
 logs() { adb logcat -d -v brief; }
 await() { for _ in $(seq "$2"); do logs | grep -qE "$1" && return 0; sleep 1; done; return 1; }
-adb wait-for-device; adb root && sleep 3
+# (right after the boot adb still drops now and then, and "root" restarts it)
+up() { for _ in $(seq 60); do [[ $(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]] && return 0; sleep 2; done; return 1; }
+up; for _ in 1 2 3 4 5; do adb root && break; sleep 3; done; sleep 3; up
 adb shell wm size 720x1600; adb shell wm density 320
 adb install -r -g "$1" || { echo "RESULT FAIL APK installs"; exit 1; }
 adb logcat -G 8M
