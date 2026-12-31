@@ -59,6 +59,8 @@ if [[ ! -f $DEPS/lib/libtesseract.a ]]; then
   cp "$CACHE/build-tesseract-$ABI"/include/tesseract/version.h "$DEPS/include/tesseract/"
 fi
 
+# (configured afresh: a saved build folder remembers where the source was, and CMake refuses it once the project has moved)
+rm -rf "$CACHE/build-buddyvision-$ABI/CMakeCache.txt" "$CACHE/build-buddyvision-$ABI/CMakeFiles"
 cmake -S "$HERE" -B "$CACHE/build-buddyvision-$ABI" "${common[@]}" -DDEPS="$DEPS" \
   -DOpenCV_DIR="$CACHE/OpenCV-android-sdk/sdk/native/jni" -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH -DSELFTEST="${SELFTEST:-OFF}"
 cmake --build "$CACHE/build-buddyvision-$ABI" --parallel "$(nproc)"
