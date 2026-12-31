@@ -24,7 +24,7 @@ The short version is in the [README](../README.md). This page has the details.
 
 ## Updating
 
-**Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first. Every build is signed with the same key, kept in the repository's `BUDDY_KEYSTORE` secret. **Only the first time**, over an APK from before 31 December 2026, Android says no, as those had another key: make a backup (Settings → Backup and about), uninstall, install Vexa and restore it.
+**Vexa:** download the APK from the latest successful [build](https://github.com/Jackson33bo/vexa/actions/workflows/build.yml) (its artifacts, signed in to GitHub), unzip it and install it over the current one: chats, settings and sign-ins stay. Don't uninstall first. Every build is signed with the same key, kept in the repository's `BUDDY_KEYSTORE` secret. **Only the first time**, over an APK from before 31 December 2026, Android says no, as those had another key: make a backup (Settings → Backup and about), uninstall, install Vexa and restore it.
 
 **The built-in update check** still looks at the original project's releases ([Buddy](https://github.com/ghorbelhamdi/buddy-android), which Vexa is based on). Those are not Vexa, and Android refuses to install one over Vexa, as it is signed with another key.
 

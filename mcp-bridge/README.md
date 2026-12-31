@@ -1,6 +1,6 @@
 # Vexa phone bridge (stdio)
 
-**This needs the free Vexa app on your Android phone: [download the APK](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml) or see [Vexa on GitHub](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64).** Vexa lets AI agents read your screen, tap and type, and asks before anything risky. No root, no adb.
+**This needs the free Vexa app on your Android phone: [download the APK](https://github.com/Jackson33bo/vexa/actions/workflows/build.yml) or see [Vexa on GitHub](https://github.com/Jackson33bo/vexa).** Vexa lets AI agents read your screen, tap and type, and asks before anything risky. No root, no adb.
 
 Vexa's phone tools (read the screen, tap, type, scroll, open apps, screenshots, notifications, the background browser…) are an MCP server inside the Vexa app on your Android phone. This bridge speaks MCP over stdio and passes every request on to Vexa, for any MCP client that starts servers as a command. It has no dependencies (Node 18+).
 

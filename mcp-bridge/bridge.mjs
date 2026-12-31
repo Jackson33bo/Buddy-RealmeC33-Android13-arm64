@@ -25,7 +25,7 @@ const BASE = new URL(process.env.BUDDY_URL || "http://127.0.0.1:8765");
 const URL_ = new URL(BASE.pathname === "/" || BASE.pathname === "" ? "/mcp" : BASE.pathname, BASE).href;
 const LOCAL = ["127.0.0.1", "localhost", "[::1]"].includes(BASE.hostname);
 const ENV_TOKEN = (process.env.BUDDY_TOKEN || "").replace(/^Bearer\s+/i, "");
-const GET_BUDDY = "Vexa is a free Android app, https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64";
+const GET_BUDDY = "Vexa is a free Android app, https://github.com/Jackson33bo/vexa";
 const TIMEOUT_MS = 10 * 60_000; // an approval card can wait for the user
 const PAIR_TIMEOUT_MS = 6 * 60_000; // Vexa's pairing card waits 5 minutes
 const TOOLS = JSON.parse(readFileSync(new URL("./tools.json", import.meta.url), "utf8"));

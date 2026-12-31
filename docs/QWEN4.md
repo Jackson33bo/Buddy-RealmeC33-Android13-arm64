@@ -9,7 +9,7 @@ Vexa can run **Qwen4 35B-A3B** on the phone itself. Nothing you type or show it 
 | **Phone** | Tested on a Snapdragon 8 Gen 3 with 16 GB of memory only. Others can try it: Vexa says so before the download |
 | **Storage** | 31 GB, and half a GB to spare |
 | **Memory** | About 6 GB while it runs |
-| **Vexa** | 2.9.0 or newer from [GitHub](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/actions/workflows/build.yml). F-Droid's version comes without Qwen4 |
+| **Vexa** | 2.9.0 or newer from [GitHub](https://github.com/Jackson33bo/vexa/actions/workflows/build.yml). F-Droid's version comes without Qwen4 |
 | **OpenCode** | Installed in Vexa: it's the agent that works with on-phone models. Its free install is in Settings → Agents and models |
 
 ## Set it up

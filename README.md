@@ -15,7 +15,7 @@ Type or say what you want, like "reply to Sam that I'm running late" or "add a S
 
 It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/en/docs/claude-code) with your Claude plan, Codex with your ChatGPT plan, Google's [Antigravity CLI](https://antigravity.google) with your Google account, xAI's [Grok Build](https://x.ai/build) with your Google or X account, [GitHub Copilot CLI](https://github.com/github/copilot-cli) with your GitHub Copilot plan (Copilot Free works too), [Pi](https://pi.dev) with the plan or API key you connect to it, or [OpenCode](https://opencode.ai) with its free models and no account at all. No PC, no adb, no root, and no API key needed (you can add keys for other services, such as DeepSeek or OpenRouter, and use them with Claude Code, Codex or OpenCode).
 
-<p align="center"><b>Download:</b> <a href="https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/releases/latest/download/vexa-android-arm64.apk"><b>phones (ARM64)</b></a> · <a href="https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/releases/latest/download/vexa-blissos-x86_64.apk"><b>BlissOS (x86_64)</b></a> · <a href="https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/releases">all releases</a> · Android 11+, 64-bit</p>
+<p align="center"><b>Download:</b> <a href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk"><b>phones (ARM64)</b></a> · <a href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk"><b>BlissOS (x86_64)</b></a> · <a href="https://github.com/Jackson33bo/vexa/releases">all releases</a> · Android 11+, 64-bit</p>
 
 > Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. Inside, Vexa keeps Buddy's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Buddy signed with the same key and keeps its data.
 
@@ -94,7 +94,7 @@ Vexa is a normal Android app with an accessibility service, the kind of permissi
 
 You need a 64-bit Android 11+ phone, plus a Claude, ChatGPT or Google account for those agents (Grok: a Google or X account; Copilot: a GitHub account; Pi: any plan or API key it supports). OpenCode's free models need no account.
 
-1. **Install Vexa:** download the APK from the [latest release](https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64/releases/latest) and open it: `vexa-android-arm64.apk` for a phone, `vexa-blissos-x86_64.apk` for BlissOS on a PC.
+1. **Install Vexa:** download the APK from the [latest release](https://github.com/Jackson33bo/vexa/releases/latest) and open it: `vexa-android-arm64.apk` for a phone, `vexa-blissos-x86_64.apk` for BlissOS on a PC.
 2. **Follow the setup guide** that opens on first launch: pick your agent, turn on the accessibility service, install and sign in, and try a first task.
 
 **Install blocked or "Restricted setting"?** See [Setup in detail](docs/GUIDE.md#setup-in-detail).
@@ -154,7 +154,7 @@ Bug reports, ideas, translation fixes and code are welcome: see [CONTRIBUTING.md
 ## For developers
 
 ```
-git clone --recurse-submodules https://github.com/Jackson33bo/Buddy-RealmeC33-Android13-arm64.git
+git clone --recurse-submodules https://github.com/Jackson33bo/vexa.git
 ./gradlew assembleRelease     # Android Studio / Gradle
 ./build.sh                    # on the phone in Termux, no Gradle → build/vexa-release.apk
 ```
