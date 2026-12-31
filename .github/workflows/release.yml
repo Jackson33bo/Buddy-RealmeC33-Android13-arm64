@@ -1,0 +1,51 @@
+name: Publish a release
+# Publishes the two APKs of a finished build as they are: nothing is built or signed again.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, as in BuildInfo.java (2.13.17)
+        required: true
+      run:
+        description: Number of the build run whose APKs are published
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      RUN: ${{ inputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vexa-RealmeC33-Android13-arm64-APK
+          path: arm
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vexa-BlissOS-x86_64-APK
+          path: x86
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - name: Check the APKs and publish them
+        run: |
+          set -euo pipefail
+          mkdir out
+          cp arm/vexa-release.apk out/vexa-android-arm64.apk
+          cp x86/vexa-blissos-x86_64.apk out/
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cert=$(grep -oE '[0-9a-f]{64}' build.sh | head -1); [ -n "$cert" ]
+          for f in out/*.apk; do
+            "$tools/apksigner" verify --print-certs "$f" | tee /dev/stderr | grep "$cert" >/dev/null
+            "$tools/aapt2" dump badging "$f" | grep '^package:' | tee /dev/stderr | grep -F "versionName='$VERSION'" >/dev/null
+          done
+          (cd out && sha256sum *.apk | tee SHA256SUMS.txt)
+          sha=$(gh api "repos/$GH_REPO/actions/runs/$RUN" --jq .head_sha)
+          gh release create "v$VERSION" out/* --target "$sha" --title "Vexa $VERSION" --notes-file ".github/releases/$VERSION.md"
