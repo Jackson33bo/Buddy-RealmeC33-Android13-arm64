@@ -1,0 +1,55 @@
+name: Vexa demo video
+
+# Films the released x86_64 APK doing real orders on an emulator (tests/demo.sh). The videos are the run's artifact and,
+# made small, go into the log as base64.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [tests/demo.sh, .github/workflows/demo.yml]
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The "build" run whose BlissOS APK is filmed
+        default: '52981309867'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Vexa-BlissOS-x86_64-APK
+          path: apk
+          run-id: ${{ inputs.run || '52981309867' }}
+          github-token: ${{ github.token }}
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 33
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 8G
+          script: bash tests/demo.sh apk/vexa-blissos-x86_64.apk demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vexa-demo
+          path: demo
+      - name: The videos in the log
+        if: always()
+        run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null
+          for f in demo/*.mp4; do
+            ffmpeg -v error -y -i "$f" -vf "fps=15,scale=480:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")"
+            echo "FILE $(basename "$f")"; base64 -w 1000 "/tmp/$(basename "$f")"; echo "ENDFILE"
+          done
