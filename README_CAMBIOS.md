@@ -256,3 +256,5 @@ Si alguna app se lee "a medio cargar", sube `QUIET_MS` en `Tools.java` (ahora 12
 - **Petición de respaldo** (`DirectCore.second`, con el Modo Rayo): si el servicio no da señales en mucho más de lo que suele tardar ese
   modelo (4 s sin datos; luego, entre 1,5 y 8 s según su ritmo), se le pregunta otra vez y vale la primera respuesta que llegue. Como mucho
   una por cada cuatro pasos. No se usa con un modelo del propio móvil.
+- **Codex con el plan gratis de ChatGPT** (`codex_default` en `linux/buddy-run`): en «Predeterminado» usa Luna, porque el modelo que Codex
+  elige por su cuenta puede no estar en ese plan (se quedaba sin contestar). Un modelo elegido a mano se respeta; los planes de pago, igual.

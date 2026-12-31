@@ -20,7 +20,7 @@
 #   buddy-run <token> transcript <claude|codex> <file>   last messages of a session (buddy_transcript)
 #   buddy-run <token> adopt <session> <claude|codex> <agent-session-id>  continue that session as a Buddy chat
 # Every event sent to the bubble carries "buddy_session" so the app can route it.
-HELPER_VERSION=50
+HELPER_VERSION=51
 set -u
 export PATH=$HOME/.local/bin:$HOME/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 # The claude launcher sets BUN_OPTIONS with a path relative to its folder; never inherit a stale one.
@@ -107,6 +107,24 @@ muse_signed() {
 keep_login() {
   [ -f "$1" ] && [ ! -L "$1" ] || return 0
   if [ "$1" -nt "$2" ] || [ ! -e "$2" ]; then mv -f "$1" "$2"; else rm -f "$1"; fi
+}
+
+# The ChatGPT plan Codex is signed in with ("free", "plus"…), as its saved login says; nothing with an API key.
+codex_plan() {
+  jq -r '(.tokens.id_token // "") | split(".")[1] // "" | gsub("-"; "+") | gsub("_"; "/")
+    | . + ("===="[0:((4 - length % 4) % 4)]) | @base64d | fromjson
+    | .["https://api.openai.com/auth"].chatgpt_plan_type // empty' "$HOME/.codex/auth.json" 2>/dev/null
+}
+
+# The model for a chat on Default with a free (or Go) ChatGPT account, or nothing: Codex's own choice. Codex's own default
+# there can be one those plans don't have (seen: an error, or no answer at all, while its small model, Luna, answered).
+codex_default() {
+  case "$(codex_plan)" in free|free_workspace|go) ;; *) return 0 ;; esac
+  grep -qsE '^[[:space:]]*model[[:space:]]*=' "$HOME/.codex/config.toml" && return 0 # (the user's own)
+  local m
+  m=$(jq -r '[.models[] | select(.visibility == "list")] | sort_by(.priority // 99) | map(.slug)
+    | (map(select(test("luna"))) + .)[0] // empty' "$HOME/.codex/models_cache.json" 2>/dev/null)
+  echo "${m:-gpt-6-luna}"
 }
 
 # Kill a process and everything it started (claude/codex run a few levels below buddy-run).
@@ -239,6 +257,10 @@ case "$CMD" in
     lm=$(jq -c '.l' "$D/claude-models" 2>/dev/null)
     ld=$(jq -r '.d' "$D/claude-models" 2>/dev/null)
     cm=$(jq -c '[.models[] | select(.visibility == "list") | [.slug, .display_name, ([.supported_reasoning_levels[]?.effort] | join(","))]]' "$HOME/.codex/models_cache.json" 2>/dev/null)
+    # (no list yet, which Codex only gets once it answers: with a free account, the model that does)
+    if [ -z "$cm" ] || [ "$cm" = "[]" ]; then
+      cm=$(m=$(codex_default); [ -n "$m" ] && jq -cn --arg m "$m" '[[$m, $m, ""]]')
+    fi
     # OpenCode's model list (a second or two; a background refresh got killed when the helper exited, so the list
     # never updated and new free models didn't show). On failure the last good list is kept.
     have opencode && timeout 30 opencode models $(oc2 && echo --standalone) >"$D/opencode-models.new" 2>/dev/null \
@@ -848,7 +870,9 @@ run_codex() {
     win=$(svc_window)
     [ -n "$win" ] && cfg+=(-c "model_context_window=$win")
   fi
-  [ -n "${MODEL:-}" ] && cfg+=(-m "${SVCM:-$MODEL}")
+  local model=${MODEL:-}
+  [ -n "$model" ] || [ -n "$SVC" ] || model=$(codex_default)
+  [ -n "$model" ] && cfg+=(-m "${SVCM:-$model}")
   [ -n "${EFFORT:-}" ] && cfg+=(-c "model_reasoning_effort=\"$EFFORT\"")
   local img=() f
   for f in "${IMGS[@]}"; do img+=("--image=$f"); done

@@ -308,6 +308,33 @@ muse_model() { # muse_model <case> <models Muse lists, one a line> <the chat's m
 muse_model muse-default $'muse-spark-1.3\nmuse-spark-1.3-contributor\n' '' muse-spark-1.3
 muse_model muse-default-gone $'muse-spark-2.0\nmuse-spark-2.0-contributor\n' '' -
 muse_model muse-picked $'muse-spark-1.3\nmuse-wonder-1.0\n' muse-wonder-1.0 muse-wonder-1.0
+# Codex on Default: Luna with a free ChatGPT account, whose plan doesn't have Codex's own default; else Codex's choice
+cat > "$H/.local/bin/codex" <<EOF
+#!$H/bin/bash
+model=-
+while [ \$# -gt 0 ]; do [ "\$1" = -m ] && model=\$2; shift; done
+jq -cn --arg m "\$model" '{type:"item.completed", item:{type:"agent_message", text:\$m}}, {type:"turn.completed"}'
+EOF
+chmod +x "$H/.local/bin/codex"
+codex_model() { # codex_model <case> <plan> <models Codex lists, in order> <the chat's model> <what the stand-in must get>
+  local ev="$H/events-$1" got
+  : > "$ev"
+  rm -rf "$H/.buddy/sessions/runcodex" "$H/.codex"; mkdir -p "$H/.codex"
+  jq -cn --arg p "$2" '{"https://api.openai.com/auth":{chatgpt_plan_type:$p}, name:"ñ?~x"} | tojson | @base64
+    | gsub("\\+"; "-") | gsub("/"; "_") | gsub("="; "") | {tokens:{id_token:("e30." + . + ".sig")}}' > "$H/.codex/auth.json"
+  [ -n "$3" ] && jq -cn --arg m "$3" '{models:[$m | split(" ") | to_entries[] | {slug:.value, visibility:"list", priority:.key}]}' > "$H/.codex/models_cache.json"
+  HOME=$H BUDDY_TEST_EVENTS=$ev bash ../buddy-run test ask runcodex codex 0 hi "$4" >/dev/null 2>&1
+  got=$(jq -r 'select(.type == "assistant") | .message.content[0].text' "$ev" 2>/dev/null)
+  n=$((n + 1))
+  if [ "$got" = "$5" ]; then echo "ok   run $1"
+  else echo "FAIL run $1: got '$got', expected '$5'"; failed=$((failed + 1)); fi
+}
+codex_model codex-free-first free '' '' gpt-6-luna
+codex_model codex-free-listed free 'gpt-9-sol gpt-9-luna gpt-6-luna' '' gpt-9-luna
+codex_model codex-free-no-luna go 'gpt-9-terra gpt-9-sol' '' gpt-9-terra
+codex_model codex-free-picked free 'gpt-9-sol gpt-9-luna' gpt-9-sol gpt-9-sol
+codex_model codex-plus plus 'gpt-9-sol gpt-9-luna' '' -
+rm -rf "$H/.codex"
 n=$((n + 1))
 if command -v javac >/dev/null && command -v java >/dev/null; then bash ../../tools/limits-test.sh || failed=$((failed + 1))
 else echo "skip limits-test (no JDK)"; fi
