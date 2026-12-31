@@ -287,6 +287,17 @@ Ajustes → Agentes y modelos → «Más rápido con cualquier agente»; los tre
   esperar además a que la pantalla calle. Al final basta con que se lea igual dos veces seguidas, aunque algo siga parpadeando. Si el botón no está
   y nada se mueve, baja a buscarlo enseguida en vez de esperar 1,5 s.
 
+## Corregirlo mientras trabaja
+
+`Correct.java`, `Correction.java`; Ajustes → Voz → «Corregirlo mientras trabaja» (encendido). Tras pedirle una tarea hablando, sigue escuchando.
+
+- A la primera palabra («no…», «espera», una orden o su nombre) se queda quieto; un plan a medias se para entre dos pasos.
+- Lo que sigue lo hace Buddy mismo si es una orden sencilla («métete en Ana», «vuelve», «escribe…»), y el agente se entera antes de su siguiente paso;
+  el que tenía pensado ya no se hace. Con un modelo directo, lo que estaba pensando se descarta y se le pregunta de nuevo al momento.
+- «Para» termina la tarea. «Aquí» es donde esté el puntero de Buddy.
+- Solo con el reconocimiento de voz del móvil (los otros mandan el audio a un servicio); no escucha mientras suena música, se lee una respuesta o
+  hay una tarjeta esperando, con el móvil bloqueado, ni más de 10 minutos.
+
 ## Codex termina las tareas del móvil
 
 Codex 0.180 esconde al modelo las herramientas MCP («deferred»): Luna no veía ninguna de las 44 del móvil, abría la app o la web y se paraba.

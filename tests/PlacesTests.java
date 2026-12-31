@@ -18,6 +18,14 @@ public final class PlacesTests {
         System.out.println((ok ? "ok   " : "FAIL ") + what);
     }
 
+    /** What is said while it works, and what comes of it. */
+    private static void fix(String said, String want) {
+        LiveOrder o = Correction.order(said, "Buddy", Arrays.asList("WhatsApp", "Ajustes"));
+        String got = !Correction.begins(said, "Buddy") ? "nothing" : Correction.stops(said, "Buddy") ? "stop" : Correction.waits(said, "Buddy") ? "wait"
+                : o == null ? "agent" : o.toString();
+        check(got.equals(want), "\"" + said + "\": " + want + (got.equals(want) ? "" : " -> " + got));
+    }
+
     public static void main(String[] a) {
         String bt = "android.settings.BLUETOOTH_SETTINGS", wifi = "android.settings.WIFI_SETTINGS";
         is("Abre los ajustes de Bluetooth", "page", bt, "bluetooth");
@@ -50,6 +58,22 @@ public final class PlacesTests {
         check(!p.go(false) && p.go(true) && !p.known("Login"), "the other way, and other words");
         check(Plan.says("While using the app, Allow", "allow") && !Plan.says("Allowed apps", "Allow") && Plan.says("Allowed: Allow", "Allow")
                 && Plan.says("¿Quieres esto?", "¿quieres esto?") && !Plan.says("x", " "), "whole words");
+        fix("no, no te metas ahí, métete en Ana", "TAP ana");
+        fix("No no, ahí no, abre WhatsApp", "OPEN WhatsApp");
+        fix("espera, baja", "SCROLL down");
+        fix("no abras eso, vuelve", "LOCAL atras");
+        fix("no, entra aquí", "TAP aqui");
+        fix("Buddy, escribe hola mamá", "TYPE hola mamá");
+        fix("no, el otro", "agent");
+        fix("no, busca vuelos baratos a Roma", "agent");
+        fix("no entres ahí", "agent");
+        fix("no te metas en Luis", "agent");
+        fix("no, si no hay sitio abre WhatsApp", "agent");
+        fix("mejor el de abajo", "agent");
+        fix("don't open WhatsApp", "agent");
+        for (String s : new String[]{"para", "no, para ya", "Buddy, para", "no no stop", "déjalo", "cancela eso"}) fix(s, "stop");
+        for (String s : new String[]{"espera", "no", "no, no", "espera un momento"}) fix(s, "wait");
+        for (String s : new String[]{"y entonces me dijo que no", "la noche es joven", "vale", "gracias", "", "hoy no entra nadie", "noviembre"}) fix(s, "nothing");
         System.out.println("place failures: " + failures);
         if (failures > 0) System.exit(1);
     }

@@ -343,7 +343,7 @@ final class VoiceControl {
     }
 
     /** On its own thread. What was done, in the user's words; "" when it was stopped; null: not something Buddy can do itself. */
-    private String carryOut(LiveOrder o, boolean typing) throws Exception {
+    String carryOut(LiveOrder o, boolean typing) throws Exception {
         switch (o.kind) {
             case OPEN: return did(call("open_app", new JSONObject().put("app", o.arg)), "Opened", R.string.local_opened, o.arg);
             case TAP: return svc.tapHeard(LiveOrder.names(o.arg));

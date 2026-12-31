@@ -113,6 +113,20 @@ public class VisionCheckActivity extends Activity {
                     learned.edit().putString("all", learned.getString("all", "[]").replace("\"text\":\"" + spoil + "\"", "\"text\":\"Not there\"")).commit();
                 }
             }
+            String fix = getIntent().getStringExtra("fix"); // said while it works: how long after (ms), then the words as they come
+            if (fix != null) {
+                String[] parts = fix.split("\\|");
+                android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+                Correct[] c = {null};
+                for (int i = 1; i < parts.length; i++) {
+                    String so = String.join(" ", java.util.Arrays.copyOfRange(parts, 1, i + 1));
+                    h.postDelayed(() -> {
+                        if (c[0] == null) c[0] = new Correct(svc, chat, s -> Log.i("BuddyEye", "correct: " + s));
+                        Log.i("BuddyCorrect", "heard: " + so);
+                        c[0].feed(so, false);
+                    }, Long.parseLong(parts[0]) + i * 350L);
+                }
+            }
             String talk = getIntent().getStringExtra("talk"); // the words of a voice as they come, a pause after each |
             if (talk != null && linux) { // its agent starts with the first word, and gets the message when the user has said it
                 chat.wantsOwn = false;

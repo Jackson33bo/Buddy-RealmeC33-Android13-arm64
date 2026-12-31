@@ -54,6 +54,11 @@ final class DirectCore {
         default void levelFound(int level) {
         }
 
+        /** What the user said since the model was last asked, as it is told; null: nothing. */
+        default String added() {
+            return null;
+        }
+
         /** The service answered with this status (429: at its limit…). */
         void answered(int code, Map<String, List<String>> headers);
     }
@@ -159,6 +164,15 @@ final class DirectCore {
         return new HashSet<>(java.util.Arrays.asList(s));
     }
 
+    /** The user has just said something that changes the task: the answer under way isn't waited for (any thread but the main one). */
+    void recall() {
+        recalled = true;
+        HttpURLConnection c = open;
+        if (c != null) c.disconnect();
+    }
+
+    private volatile boolean recalled;
+
     /** Ends the request under way (any thread but the main one). */
     void cancel() {
         HttpURLConnection c = open;
@@ -175,8 +189,23 @@ final class DirectCore {
         while (!phone.stopped()) {
             if (++turns > MAX_TURNS) throw new Exception("Stopped after " + MAX_TURNS + " steps without finishing.");
             this.tools = tools;
+            String added = turns > 1 ? phone.added() : null; // (before anything more is thought out)
+            if (added != null) {
+                recalled = false;
+                drop();
+                messages.put(new JSONObject().put("role", "user").put("content", added));
+            }
             Turn t = next(tools);
             if (phone.stopped() || !phone.ready("")) return;
+            if (recalled) {
+                recalled = false;
+                boolean acted = false;
+                for (Call c : t.calls) acted |= c.ran;
+                if (!acted) { // (thought out before the user spoke)
+                    drop();
+                    continue;
+                }
+            }
             if (t.calls.isEmpty()) {
                 String said = t.text.toString().trim();
                 if (!said.isEmpty()) {
@@ -733,7 +762,7 @@ final class DirectCore {
                 reading = true;
                 if (quick) quickSteps++;
                 if (fast && level != levelKnown) phone.levelFound(levelKnown = level);
-                read(con, t, start, () -> phone.stopped() || t.rival != null && t.rival.won());
+                read(con, t, start, () -> phone.stopped() || recalled || t.rival != null && t.rival.won());
                 if (!phone.stopped()) t.first();
                 if (quick && t.begins > 0) noted(pace(), t.begins);
                 whole = true;
@@ -743,6 +772,7 @@ final class DirectCore {
                 if (first != null && first.won()) return take(first);
                 boolean acted = false;
                 for (Call c : t.calls) acted |= c.ran;
+                if (recalled && !acted) return t;
                 if (acted) { // cut off after it had begun to act: what was done counts, the half-written rest doesn't
                     for (int i = t.calls.size() - 1; i >= 0; i--) if (!t.calls.get(i).ran && !complete(t.calls.get(i).args)) t.calls.remove(i);
                 } else if (!again && !(e instanceof java.net.SocketTimeoutException && reading)) { // (a kept connection that had gone stale)

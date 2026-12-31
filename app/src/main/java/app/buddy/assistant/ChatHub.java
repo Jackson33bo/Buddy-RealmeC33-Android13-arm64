@@ -2647,6 +2647,31 @@ final class ChatHub {
      * agent with its next phone action (see takeNotes), or sent as the next message if the task ends first.
      */
     String addNote(Sessions.Session ses, String text) {
+        return addNote(ses, text, "");
+    }
+
+    /**
+     * What the user said to put the working agent right (see Correct): before its next step, whatever that was. done:
+     * what Buddy has done of it already, or null.
+     */
+    void correct(Sessions.Session ses, String text, String done) {
+        ses.corrected = true;
+        addNote(ses, text, "\n[The user said this to correct you, so it goes before what you were about to do. "
+                + (done == null ? "If you are somewhere they don't want you to be, leave it first."
+                : "Buddy has already done it, at once: " + Untrusted.line(done) + " Don't do that again.")
+                + " Go on with the task this way, from the screen as it is now.]");
+        if (!ses.running) ses.corrected = false;
+        else Direct.recall(ses.id);
+    }
+
+    /** Whether the chat's agent has a correction to hear before it does anything more (any thread). */
+    boolean corrected(String chat) {
+        Sessions.Session s = chat == null ? null : sessions.find(chat);
+        return s != null && s.running && s.corrected;
+    }
+
+    /** more: for the agent only, not shown. */
+    private String addNote(Sessions.Session ses, String text, String more) {
         text = text == null ? "" : text.trim();
         if (text.isEmpty()) return null;
         if (!ses.running) return send(ses, text, null);
@@ -2655,7 +2680,7 @@ final class ChatHub {
         BuddyService svc = BuddyService.get();
         if (svc != null && svc.pausedForBrowser()) svc.resume();
         synchronized (ses.notes) {
-            ses.notes.add(text);
+            ses.notes.add(text + more);
         }
         Learned.Track track = ses.track;
         if (track != null) track.disturbed = true;
@@ -2808,6 +2833,7 @@ final class ChatHub {
                 if (s.notes.isEmpty()) continue;
                 joined = android.text.TextUtils.join("\n", s.notes);
                 s.notes.clear();
+                s.corrected = false;
             }
             main.post(() -> {
                 add(s, Bubble.Kind.STEP, app.getString(R.string.hub_note_passed));

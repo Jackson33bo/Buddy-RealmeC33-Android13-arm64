@@ -65,6 +65,11 @@ final class LiveOrder {
             TURNS = Pattern.compile("(?:gira|rota|turn|rotate)(?:lo|la| it)?(?: (?:a|hacia|to) (?:la |the )?| )?(derecha|izquierda|right|left)?(?: ?(\\d{1,3}) (?:grados|degrees))?" + MUCH),
             BACKS = Pattern.compile("vuelve|sal|sal de aqui|vete atras");
 
+    /** Does an order begin with this word (as norm gives it)? */
+    static boolean verb(String w) {
+        return VERBS.contains(w) || OPENS.contains(w) || ENTERS.contains(w);
+    }
+
     /** Without case, accents or punctuation, one space between words. */
     static String norm(CharSequence s) {
         return QuickOpen.unaccented(String.valueOf(s)).toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}@]+", " ").trim();

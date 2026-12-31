@@ -1701,7 +1701,7 @@ final class Bubble implements ChatHub.Listener {
         if (hub.runningCount() > 0) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.menu_add_instruction), false, this::dictateNote));
         if (Voice.isSpeaking()) acts.add(new RadialMenu.Action(R.drawable.ms_volume_off, svc.getString(R.string.menu_stop_voice), false, Voice::stopSpeaking));
         // listens with the chat closed, like Tap the bubble to talk (opening the chat first lost the mic)
-        if (hub.runningCount() == 0 && !CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.bubble_talk), false, () -> talk(false)));
+        if ((hub.runningCount() == 0 || sessions.current.running && Prefs.correctLive(svc)) && !CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_mic, svc.getString(R.string.bubble_talk), false, () -> talk(false)));
         // the spoken conversation (CodexLive) next to Talk's one request; ended from here too
         if (CodexLive.on()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.menu_end_live), true, () -> CodexLive.end(null)));
         else if (hub.runningCount() == 0 && liveReady()) acts.add(new RadialMenu.Action(R.drawable.ms_graphic_eq, svc.getString(R.string.live_option), false, this::goLive));
@@ -1991,11 +1991,30 @@ final class Bubble implements ChatHub.Listener {
             ses = hub.create(Prefs.backend(svc));
             hub.select(ses);
         }
+        if (ses.running && Prefs.correctLive(svc) && ses.parent.isEmpty()) { // (it goes before what the agent was about to do)
+            Correct.said(svc, ses, text, this::correcting);
+            return;
+        }
         sentAt = SystemClock.uptimeMillis();
         String e = hub.send(ses, text);
+        if (e == null && ses.running) Correct.start(svc, ses, this::correcting);
         if (e != null) toast(e);
         else if (assist && ses.running) watchAssistReply(ses);
     }
+
+    /** What is heard, or done, of a correction while the chat works: a moment beside the bubble. */
+    private void correcting(String s) {
+        if (talkListening) return;
+        noteListening = true;
+        applyEnabled();
+        noteStatus(s);
+        root.removeCallbacks(corrected);
+        root.postDelayed(corrected, 2500);
+    }
+
+    private final Runnable corrected = () -> {
+        if (!talkListening && noteListening) noteDone();
+    };
 
     /** Words heard hands-free when the listening was cut off (the chat left, the length limit): a draft, after the box's. */
     private void keepInBox(String text) {

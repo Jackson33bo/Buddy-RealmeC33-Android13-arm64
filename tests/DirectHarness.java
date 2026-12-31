@@ -88,6 +88,15 @@ public final class DirectHarness {
 
         public void answered(int code, Map<String, List<String>> h) {
         }
+
+        /** What the user says while it works. */
+        volatile String added;
+
+        public String added() {
+            String a = added;
+            added = null;
+            return a;
+        }
     }
 
     private static void sse(HttpExchange x, OutputStream o, String... deltas) throws Exception {
@@ -320,6 +329,45 @@ public final class DirectHarness {
         core.run("sys", "hola");
         // (how soon the connection lets go is the platform's: Android's closes at once, the JDK's when more comes)
         check(s.did.size() == 1 && s.said.isEmpty(), "nothing more is done or said after Stop");
+
+        // corrected while it thinks: what it was about to do isn't done, and it is asked again with what was said
+        asked.clear();
+        script.clear();
+        script.add((x, o, a) -> {
+            sse(x, o, "{\"reasoning_content\":\"hm\"}");
+            Thread.sleep(1200);
+            sse(x, o, call(0, "a", "tap", "{\"element\":1}"));
+        });
+        script.add(stream("{\"content\":\"Vale, en Ana\"}"));
+        Fake u = new Fake();
+        DirectCore told = new DirectCore(base, "k", "m", "", u);
+        new Thread(() -> {
+            try {
+                Thread.sleep(400);
+            } catch (InterruptedException ignored) {
+            }
+            u.added = "no, en Ana";
+            told.recall();
+        }).start();
+        told.run("sys", "entra en Luis");
+        check(u.did.isEmpty() && u.said.equals(List.of("Vale, en Ana")) && last(0).getString("content").equals("no, en Ana"), "a correction while it thinks goes first");
+        // while a step is being done: the step's answer brings it
+        asked.clear();
+        script.clear();
+        script.add(stream(call(0, "a", "tap", "{\"element\":1}")));
+        script.add(stream("{\"content\":\"Hecho\"}"));
+        Fake w = new Fake();
+        w.slow = 500;
+        DirectCore mid = new DirectCore(base, "k", "m", "", w);
+        new Thread(() -> {
+            try {
+                Thread.sleep(300);
+            } catch (InterruptedException ignored) {
+            }
+            mid.recall();
+        }).start();
+        mid.run("sys", "entra en Luis");
+        check(w.did.size() == 1 && w.said.equals(List.of("Hecho")), "a correction during a step doesn't lose the step");
 
         // prepared ahead: asked at once, nothing done or said until its message is sent; dropped, nothing ever is
         for (boolean wanted : new boolean[]{true, false}) {

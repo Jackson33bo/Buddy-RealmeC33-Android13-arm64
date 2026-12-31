@@ -838,6 +838,10 @@
     <string name="setup_voice_control">Do each order as I say it</string>
     <string name="setup_voice_control_info">When you talk to the bubble, Buddy keeps listening and does each thing at once, with no model: \"open WhatsApp… go into Ana… type I\'m on my way… scroll down… back\". A place or a colour will do too: \"tap the second one\", \"the one at the top right\", \"the red button\"; and what an app only draws, as games do, it reads on the screen. For anything else, or what it can\'t find on the screen, it asks the model. Say \"that\'s all\", tap the bubble or stay quiet for 8 seconds to end. Approvals and App permissions apply the same.</string>
     <string name="voice_control_listening">Tell me what to do, one thing after another</string>
+    <string name="setup_correct_live">Correct it while it works</string>
+    <string name="setup_correct_live_info">After a task you speak, Buddy goes on listening while it does it. Say \"no, not there, go into Ana\" and it holds still at the first word and does what you say; \"stop\" ends the task. It only takes what begins with \"no\", \"wait\", an order (\"open…\", \"type…\") or its name. The microphone stays on during the task, which uses battery, and someone else\'s \"no\" nearby can hold it up. Only with the phone\'s own speech recognition; not while music or a video plays.</string>
+    <string name="correct_listening">I\'m listening: say “no…” to correct me, or “stop”</string>
+    <string name="correct_stopped">Stopped.</string>
     <string name="voice_control_refused">Not done: Buddy or you said no to that step.</string>
     <string name="local_tapped_here">where the pointer is</string>
     <string name="local_tapped">Tapped %1$s.</string>

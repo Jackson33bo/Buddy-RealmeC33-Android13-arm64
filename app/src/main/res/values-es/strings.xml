@@ -727,6 +727,10 @@
     <string name="setup_voice_control">Hacer cada orden según la digo</string>
     <string name="setup_voice_control_info">Al hablarle a la burbuja, Buddy sigue escuchando y hace cada cosa al momento, sin modelo: \"abre WhatsApp… entra en Ana… escribe ya voy… baja… atrás\". También vale por el sitio o el color: \"pulsa el segundo\", \"el de arriba a la derecha\", \"el botón rojo\"; y lo que una app solo dibuja, como los juegos, lo lee en la pantalla. Para lo demás, o lo que no encuentra en la pantalla, le pregunta al modelo. Di \"ya está\", toca la burbuja o calla 8 segundos para terminar. Los permisos y las aprobaciones funcionan igual.</string>
     <string name="voice_control_listening">Ve diciéndome qué hago</string>
+    <string name="setup_correct_live">Corregirlo mientras trabaja</string>
+    <string name="setup_correct_live_info">Después de pedirle algo hablando, Buddy sigue escuchando mientras lo hace. Di \"no, ahí no, métete en Ana\": se queda quieto a la primera palabra y hace lo que le dices; con \"para\" termina la tarea. Solo hace caso a lo que empieza por \"no\", \"espera\", una orden (\"abre…\", \"escribe…\") o su nombre. El micrófono queda abierto durante la tarea: gasta batería, y un \"no\" de otra persona cerca puede frenarlo. Solo con el reconocimiento de voz del móvil; no mientras suena música o un vídeo.</string>
+    <string name="correct_listening">Te escucho: di «no…» para corregirme, o «para»</string>
+    <string name="correct_stopped">Parado.</string>
     <string name="voice_control_refused">No se ha hecho: ese paso está bloqueado o se rechazó.</string>
     <string name="local_tapped_here">donde está el puntero</string>
     <string name="local_tapped">He tocado %1$s.</string>

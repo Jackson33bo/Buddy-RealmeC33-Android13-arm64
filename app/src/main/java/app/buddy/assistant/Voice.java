@@ -158,6 +158,7 @@ final class Voice {
         if (!(queue && queues(c) && ClaudeDictation.onlyWriting())) stopListening();
         interrupted = false;
         stopSpeaking();
+        forWhom = given;
         final Listener e = endpoint(c, given), l = holdingScreen(e); // (e: what endpoint() watches, for unwatchOnError)
         screenHold(); // On while it listens, off when it's done (see KeepAwake)
         SpeechPause.listen(c); // before the microphone starts, so it hears the user and not the video (#56)
@@ -175,8 +176,15 @@ final class Voice {
         current = l;
         // Buddy's own recording for the mic by hand; hands-free listening (cards, talk, notes) as before, on the
         // recognizer's own microphone
-        startPhone(c, l, lang, held && ownAudio(c));
+        startPhone(c, l, lang, (held || given instanceof Correct.Ears) && ownAudio(c)); // (and while it works: no sound at each start)
         return null;
+    }
+
+    /** Who asked to listen last. */
+    private static Listener forWhom;
+
+    static boolean listeningFor(Listener who) {
+        return forWhom == who && listening();
     }
 
     /** Which recognizer run is the current one (an abandoned one's callbacks are dropped). */
@@ -190,7 +198,7 @@ final class Voice {
         final Object run = new Object();
         // the mic by hand: the words heard stand when the recognizer ends with no result (fed Buddy's audio, its final
         // result comes empty). Hands-free (a card's answer, talk, a note), a rejected guess answers nothing, as before
-        final boolean keepHeard = held;
+        final boolean keepHeard = held || own;
         phoneRun = run;
         // Recording starts now, in Buddy; the recognizer gets it all once it's up (no first words lost)
         if (own) {

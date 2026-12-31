@@ -280,6 +280,24 @@ if [[ -n ${TEST_EYE:-} ]]; then
   done
   for k in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $k 0; done
   grep "plan said" "$OUT/stand-in.txt" | cut -c1-900 | sed "s/^/RESULT info /"
+  # corrected by voice while it works: during a plan (Buddy does it itself), while the model thinks, and "para"
+  for way in plan lenta para; do
+    case $way in
+      plan) said="una tarea corregible"; fix="6000|no|ahi no|vuelve";;
+      lenta) said="una tarea corregible lenta"; fix="2500|no|eso no|mejor el wifi";;
+      para) said="una tarea corregible lenta"; fix="2500|no|para";;
+    esac
+    adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
+    adb shell am start -n $PKG/.VisionCheckActivity --es direct http://10.0.2.2:8099/v1 --ei for 15000 --es fix "'$fix'" --es say "'$said'" >/dev/null
+    await "BuddyEye.*check done" 40
+    case $way in
+      plan) logs | grep -q "BuddyCorrect.*LOCAL atras done"; check $? "what the user says while it works is done at once"
+        logs | grep -q "chat BUDDY: Listo, corregido"; check $? "and its agent goes on from there";;
+      lenta) logs | grep -q "chat BUDDY: Listo, corregido" && ! logs | grep -q "direct step open_app"; check $? "a correction goes before the step it was thinking out";;
+      para) logs | grep -q "BuddyCorrect.*stopped by voice" && ! logs | grep -q "chat BUDDY"; check $? "it stops by voice";;
+    esac
+    logs | grep -E "BuddyCorrect|BuddyEye.*(chat |correct)|BuddyPerf.*direct" | cut -c1-300 | sed "s/^/RESULT info correct $way: /"
+  done
   # a page of Settings, without the model
   adb shell am force-stop com.android.settings; adb shell input keyevent KEYCODE_HOME; sleep 2; adb logcat -c
   adb shell am start -n $PKG/.VisionCheckActivity --es say "'abre los ajustes de bluetooth'" >/dev/null

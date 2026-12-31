@@ -58,6 +58,21 @@ class Service(BaseHTTPRequestHandler):
             else:
                 print("search said: " + results[-1]["content"][:200].replace("\n", " | "), flush=True)
                 delta = {"content": "Listo, buscado"}
+        elif "corregible" in said: # corrected by voice while it works, or while it thinks
+            told = any("said this to correct you" in str(m["content"]) for m in body["messages"])
+            print("corregible: %d results, corrected: %s" % (len(results), told), flush=True)
+            if told:
+                time.sleep(0.3)
+                delta = {"content": "Listo, corregido"}
+            elif "lenta" in said:
+                time.sleep(9)
+                delta = call("phone_open_app", {"app": "Settings"}) if not results else {"content": "Hecho lo de antes"}
+            elif results:
+                delta = {"content": "No me he enterado"}
+            else:
+                time.sleep(1)
+                delta = call("phone_do_steps", {"steps": [{"action": "open_app", "app": "Settings"}, {"action": "tap", "text": "Connected devices"},
+                    {"action": "wait", "ms": 4000}, {"action": "tap", "text": "Connection preferences"}, {"action": "wait", "ms": 1000}]})
         elif "plan corto" in said or "plan largo" in said: # the whole task in one answer, after the same think
             print("plan: %d" % len(results), flush=True)
             time.sleep(1.5)

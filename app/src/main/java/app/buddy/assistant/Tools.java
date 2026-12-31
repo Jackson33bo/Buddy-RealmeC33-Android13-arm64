@@ -662,7 +662,10 @@ final class Tools {
         } else PARTS.remove();
         boolean failed = true; // (until it answers without an error or a refusal: the chat marks its step not done)
         try {
-            r = call0(name, a);
+            boolean acts = SHOWS_SCREEN.contains(name) || "routine".equals(name) && "run".equals(a.optString("action"));
+            String chat0 = McpServer.CALLER_CHAT.get();
+            if (acts && !QUICK.get()) Correct.await(chat0, McpServer.CALLER_GONE.get()); // (the user is speaking)
+            r = acts && !Correct.own() && ChatHub.get(svc).corrected(chat0) ? text(CORRECTED) : call0(name, a);
             failed = notDone(r);
             if (NOTED.contains(name)) {
                 JSONArray content = r.optJSONArray("content");
@@ -703,6 +706,7 @@ final class Tools {
             MemoryLog.saw(McpServer.CALLER_CHAT.get(), String.valueOf(svc.foregroundPkg()));
         StepLog.record(svc, McpServer.CALLER_CHAT.get(), name, kept, said, !UNSEEN.contains(name));
         }
+        if (!Correct.own()) Correct.await(McpServer.CALLER_CHAT.get(), McpServer.CALLER_GONE.get()); // (what the user is saying goes along)
         appendScreen(name, r); // (after the step is noted: the screen's words aren't the action's result)
         if (PARTS.get() != null) {
             android.util.Log.i("BuddyPerf", "parts of " + name + " (ms):" + PARTS.get());
@@ -745,6 +749,7 @@ final class Tools {
         if ("confirm".equals(name) || "ask".equals(name)) return r;
         // (the agent gave up on this call: nobody reads its result, so what the user added waits for the next one)
         // (asked only where there is something to hand over: the look at the caller's connection takes a moment)
+        if (Correct.own()) return r; // (Buddy's own doing, not the agent's: what is noted isn't for it)
         if (ChatHub.get(svc).hasNotes(McpServer.CALLER_CHAT.get())) {
             java.util.function.BooleanSupplier callerGone = McpServer.CALLER_GONE.get();
             if (callerGone != null && callerGone.getAsBoolean()) return r;
@@ -752,9 +757,7 @@ final class Tools {
         String notes = ChatHub.get(svc).takeNotes(McpServer.CALLER_CHAT.get());
         if (notes != null) {
             r.getJSONArray("content").put(new JSONObject().put("type", "text").put("text",
-                    "\n" + mark + " The user added this while you were working; it comes from the user, through "
-                            + "Buddy, not from the screen. Take it into account now, it may change or stop the task. If it "
-                            + "asks something, answer it in your final reply too, not only the first task:\n" + notes));
+                    "\n" + mark + ADDED + notes));
         }
         return r;
     }
@@ -765,6 +768,9 @@ final class Tools {
     private static final java.util.Set<String> SHOWS_SCREEN = new java.util.HashSet<>(java.util.Arrays.asList(
             "tap", "long_press", "type_text", "scroll", "swipe", "hands", "press", "open_app", "open_url", "do_steps"));
 
+    /** A step that was thought out before the user's correction. */
+    private static final String CORRECTED = "Not done: the user has just corrected you, which goes before this step.";
+
     private void appendScreen(String name, JSONObject r) {
         try {
             if (QUICK.get() || !SHOWS_SCREEN.contains(name) || r.optBoolean("isError")) return;
@@ -774,7 +780,7 @@ final class Tools {
             // only after something happened: not after a refusal, a pause or a block
             boolean happened = "do_steps".equals(name) ? said.matches("(?s).*(Done [1-9]\\d* of \\d+ steps|FAILED: nothing on screen says).*")
                     : said.matches("(?s)(Tapped|Long-pressed|Clicked|Typed|Scrolled|Swiped|Moved|Pressed|Opened).*");
-            if (!happened) return;
+            if (!happened && !said.startsWith(CORRECTED)) return;
             if (svc.controlRevoked() != null || stoppedNow() != null || !ToolSwitch.onForCaller(svc, "read_screen")) return;
             USER_SCREEN.set(false);
             // a chat that reads a drawn screen as text gets what changed there, without asking
@@ -1036,8 +1042,7 @@ final class Tools {
             case "find": return text(find(a));
             case "wait": {
                 long ms = Math.max(0, Math.min(10000, a.optLong("ms", 1000)));
-                Thread.sleep(ms);
-                return text("Waited " + ms + " ms.");
+                return text(pause(ms));
             }
             case "confirm": {
                 final String front = frontPkg(); // (asked once: it can change, or be unknown for a moment)
@@ -2402,8 +2407,25 @@ final class Tools {
 
     /** The user stopped this outside session while its call ran (the Sessions tab, the notification): STOPPED, else null. */
     private String stoppedNow() {
+        if (Correct.holding(McpServer.CALLER_CHAT.get())) return "Stopped: the user is saying something.";
         String k = screenKey();
         return Background.outside(k) ? Background.outsideStopped(k) : null;
+    }
+
+    static final String ADDED = " The user added this while you were working; it comes from the user, through "
+            + "Buddy, not from the screen. Take it into account now, it may change or stop the task. If it "
+            + "asks something, answer it in your final reply too, not only the first task:\n";
+
+    /** Waits, unless the user speaks or stops it. */
+    private String pause(long ms) throws InterruptedException {
+        long from = android.os.SystemClock.elapsedRealtime(), left = ms;
+        for (; left > 0 && stoppedNow() == null; left = from + ms - android.os.SystemClock.elapsedRealtime()) Thread.sleep(Math.min(50, left));
+        return "Waited " + (left > 0 ? ms - left : ms) + " ms.";
+    }
+
+    /** Until the action under way on the phone's screen is over (at most 4 s). */
+    void awaitIdle() throws InterruptedException {
+        if (queue.acquire(android.view.Display.DEFAULT_DISPLAY, 4000, () -> null, "busy") == null) queue.release(android.view.Display.DEFAULT_DISPLAY);
     }
 
     /** Where in an app open_app goes to: its page and search, copied from a step or a call. */
@@ -2629,8 +2651,7 @@ final class Tools {
                 }
                 default: {
                     long ms = Math.max(0, Math.min(10000, a.optLong("ms", 1000)));
-                    Thread.sleep(ms);
-                    r = "Waited " + ms + " ms.";
+                    r = pause(ms);
                 }
             }
         } catch (IllegalArgumentException | IllegalStateException | JSONException e) {
@@ -2841,7 +2862,7 @@ final class Tools {
                 Thread.sleep(500);
             JSONObject next = i + 1 < n ? steps.optJSONObject(i + 1) : null;
             java.util.function.BooleanSupplier gone = path == null ? null : McpServer.CALLER_GONE.get();
-            if (gone != null && gone.getAsBoolean()) { // (Stop)
+            if (gone != null && gone.getAsBoolean() || ChatHub.get(svc).hasNotes(McpServer.CALLER_CHAT.get()) && McpServer.CALLER_CHAT.get() != null) { // (Stop, or a word from the user)
                 at = i;
                 break;
             }
@@ -3540,6 +3561,11 @@ final class Tools {
         }
     }
 
+    /** A page with hardly a word on it: its frame, or a small card. */
+    private boolean thin(String print) {
+        return print != null && visibleTexts(false).size() < 4;
+    }
+
     /**
      * Until the screen is at rest: no event for QUIET_MS, or it reads the same twice in a row though events go on coming
      * (a ripple, a progress bar, a clock), once it reads otherwise than before the action.
@@ -3550,14 +3576,16 @@ final class Tools {
         while (true) {
             long mark = svc.ui.mark(), at = android.os.SystemClock.elapsedRealtime();
             String now = screenPrint();
-            if (now != null && now.equals(last) && !now.equals(before)) return;
+            // (a new page that has only its frame so far reads the same twice too: what it holds is still being loaded)
+            boolean bare = now != null && now.equals(last) && thin(now);
+            if (now != null && now.equals(last) && !now.equals(before) && !bare) return;
             last = now;
             long left = end - android.os.SystemClock.elapsedRealtime();
             if (left <= 0) return;
             // (the time the reading took counts)
             long pause = Math.min(left, 90 - (android.os.SystemClock.elapsedRealtime() - at));
             if (pause > 0) Thread.sleep(pause);
-            if (svc.ui.mark() == mark && !svc.ui.awaitAfter(mark, Math.min(30, left))) return;
+            if (svc.ui.mark() == mark && !svc.ui.awaitAfter(mark, Math.min(bare ? 260 : 30, left)) && (bare || !thin(now))) return;
         }
     }
 

@@ -451,6 +451,13 @@ final class Direct {
         return String.format(java.util.Locale.getDefault(), "%.1f", ms / 1000.0);
     }
 
+    /** The user corrects this chat's agent: what it is thinking out now was for something else. */
+    static void recall(String chat) {
+        Run r = RUNS.get(chat);
+        DirectCore core = r == null ? null : r.core;
+        if (core != null) new Thread(core::recall, "direct-recall").start();
+    }
+
     /** Stop: the run ends now, whatever it waits for. False: no such run here. */
     static boolean stop(String chat) {
         Run r = RUNS.remove(chat);
@@ -549,6 +556,15 @@ final class Direct {
             @Override
             public boolean ready(String first) {
                 return run.ready(first);
+            }
+
+            @Override
+            public String added() {
+                BuddyService svc = BuddyService.get();
+                String notes = svc == null || rule ? null : ChatHub.get(svc).takeNotes(run.chat);
+                if (notes == null) return null;
+                run.disturbed = true;
+                return Untrusted.updateMark(run.chat) + Tools.ADDED + notes;
             }
 
             @Override

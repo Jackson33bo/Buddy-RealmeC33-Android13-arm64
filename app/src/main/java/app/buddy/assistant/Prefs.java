@@ -735,6 +735,15 @@ final class Prefs {
         return sp(c).getBoolean("voice_control", true);
     }
 
+    /** During a task that was spoken, Buddy goes on listening for corrections (see Correct). */
+    static boolean correctLive(Context c) {
+        return sp(c).getBoolean("correct_live", true);
+    }
+
+    static void setCorrectLive(Context c, boolean on) {
+        sp(c).edit().putBoolean("correct_live", on).apply();
+    }
+
     static void setVoiceControl(Context c, boolean on) {
         sp(c).edit().putBoolean("voice_control", on).apply();
     }
