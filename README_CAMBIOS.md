@@ -5,6 +5,7 @@
 - **Antigravity se instala otra vez:** el instalador de Google ya no admite el Linux de Vexa (Alpine). Ahora lo instala y actualiza Vexa (`linux/buddy-agy`), en móvil y en BlissOS, y usa su nuevo inicio de sesión.
 - Si Google pide verificar la cuenta al entrar en Antigravity, Vexa lo explica y abre la página, en vez de mostrar un enlace cortado.
 - **Modo insistente sin tope:** sigue hasta terminar la tarea. Antes paraba a los 40 pasos o a los 5 intentos. Si falla la conexión o no avanza, espera y vuelve (hasta 30 minutos entre intentos). Para cuando termina, cuando necesita algo tuyo, si rechazas una tarjeta, con Detener o al apagarlo.
+- **Vídeo:** [Vexa pone una alarma](docs/video/vexa-alarm.mp4) con el modelo gratis de OpenCode, en un Android 13 simulado.
 - Vexa no puede ampliar ese límite: lo pone OpenCode y no dice cuánto da.
 - Sin probar en un C33.
 

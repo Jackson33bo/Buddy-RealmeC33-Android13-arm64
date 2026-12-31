@@ -19,6 +19,12 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
 
 > Vexa is a modified version of [Buddy](https://github.com/ghorbelhamdi/buddy-android) by Hamdi Ghorbel (Apache-2.0), tuned for the realme C33. The original project's releases and F-Droid page are Buddy, not Vexa. Inside, Vexa keeps Buddy's identifiers (`app.buddy.assistant`, `Downloads/Buddy`, `~/.buddy`), so it updates an installed Buddy signed with the same key and keeps its data.
 
+<p align="center">
+  <a href="docs/video/vexa-alarm.mp4"><img src="docs/video/vexa-alarm.gif" alt="Vexa opens the Clock, picks 7:30, adds the label Gimnasio and says it is done" width="260"></a><br>
+  <sub>"Open the Clock and set an alarm for 7:30 with the label Gimnasio", in Spanish, with OpenCode's free default model.<br>
+  Filmed on an Android 13 emulator, not a phone. The animation is 4× speed; <a href="docs/video/vexa-alarm.mp4">the video</a> is real speed, with only the wait after it finished cut.</sub>
+</p>
+
 <table>
   <tr>
     <td width="33%" align="center"><img src="docs/screens/vexa/en-guide.jpg" alt="The first-run guide: Meet Vexa"><br><sub>A short guide sets it up</sub></td>
