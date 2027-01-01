@@ -11,6 +11,9 @@
 .vexa-write button:hover { background: alpha(#bdefff, 0.14); }
 .vexa-write .vexa-send { background: #54dfff; color: #04222c; }
 .vexa-try { border-radius: 99px; padding: 9px 18px; background: alpha(#bdefff, 0.1); font-weight: 500; }
+.vexa-agent { background: alpha(#bdefff, 0.09); border-radius: 18px; padding: 14px 16px; }
+.vexa-agent checkbutton label { font-weight: 700; font-size: 1.1em; }
+.vexa-go { border-radius: 99px; padding: 12px 42px; background: #54dfff; color: #04222c; font-weight: 700; }
 
 window.vexa-bubble { background: transparent; box-shadow: none; }
 .vexa-said { background: #07202a; color: #eafaff; border-radius: 18px; padding: 9px 14px; border: 1px solid alpha(#54dfff, 0.5); }

@@ -77,6 +77,9 @@ class Agents(unittest.TestCase):
             self.assertEqual("", cmd[cmd.index("--tools") + 1])
             self.assertEqual(["--", "--hola"], cmd[-2:])
             _, env = runner._command(runner.Job(), "opencode", "hola", Path(d), "P", {}, "")
+            # (the free models don't answer without OpenCode's own tools: they are there, and turned down)
+            self.assertEqual({"*": "ask", "buddy_*": "allow"}, json.loads(env["OPENCODE_CONFIG_CONTENT"])["permission"])
+            _, env = runner._command(runner.Job(model="anthropic/x"), "opencode", "hola", Path(d), "P", {}, "")
             self.assertEqual({"*": "deny", "buddy_*": "allow"}, json.loads(env["OPENCODE_CONFIG_CONTENT"])["permission"])
 
     def test_what_they_say(self):

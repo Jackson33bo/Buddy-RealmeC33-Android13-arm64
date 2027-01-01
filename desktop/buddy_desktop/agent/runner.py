@@ -23,6 +23,7 @@ PACKAGE_ROOT = Path(__file__).resolve().parents[2]
 
 PROMPT = """You are Vexa, a personal assistant on the user's Linux computer. You see and use it through the buddy tools.
 
+- Use only the buddy tools; any other is turned down.
 - When the order starts in an app you can name, don't look first: send the whole way you can foresee in one do_steps, in its
   plan (one short step a line, by the words on the screen, in its language). What may not come up starts with ?, "if Words: "
   or "unless Words: ". When it stops, send what is left, corrected for the screen it gives back.
@@ -92,8 +93,10 @@ def opencode_config(workdir: Path, prompt: str, environment: dict[str, str], api
          "instructions": [str(path)],
          "mcp": {"buddy": {"type": "local", "command": [server["command"], *server["args"]], "environment": server["env"],
                            "enabled": True, "timeout": 600000}},
-         "permission": {"*": "deny", "buddy_*": "allow"},
-         "share": "disabled", "snapshot": False, "autoupdate": False}
+         # its own tools never run: nobody is there to allow them, so they are turned down. They are not taken away ("deny")
+         # with OpenCode's free models, which don't answer a run without them
+         "permission": {"*": "ask" if not api and (not model or model.startswith("opencode/")) else "deny", "buddy_*": "allow"},
+         "experimental": {"continue_loop_on_deny": True}, "share": "disabled", "snapshot": False, "autoupdate": False}
     if api:
         c["provider"] = {"vexa": {"npm": "@ai-sdk/openai-compatible", "name": "Vexa", "options": {
             "baseURL": api.get("base_url", ""), "apiKey": api.get("api_key") or "-"}, "models": {model: {"name": model}}}}
@@ -111,7 +114,7 @@ def _command(job: Job, exe: str, order: str, workdir: Path, prompt: str, environ
         cmd += ["--resume", session] if session else []
         env["MCP_TOOL_TIMEOUT"] = "600000"
         return cmd + ["--", order], env
-    model = ("vexa/" + job.model) if job.engine == "api" else job.model
+    model = ("vexa/" + job.model) if job.engine == "api" else job.model or install.QUICK
     env["OPENCODE_CONFIG_CONTENT"] = json.dumps(opencode_config(workdir, prompt, environment,
                                                                 job.api if job.engine == "api" else {}, job.model))
     # (on its first use it installs something for its plugins, which Vexa does not use, and freezes for a minute meanwhile)
@@ -144,11 +147,9 @@ def _hear(engine: str, event: dict) -> tuple[str, str, str]:
 def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, session: str = "") -> tuple[bool, str, str]:
     """One turn of the agent: whether it went well, its last words (or the error) and its conversation."""
     try:
-        exe = install.find("claude") if job.engine == "claude" else install.opencode(job.heard)
+        exe = install.install("claude" if job.engine == "claude" else "opencode", job.heard)
     except RuntimeError as e:
         return False, str(e), ""
-    if not exe:
-        return False, "Falta Claude Code: instálalo con  npm i -g @anthropic-ai/claude-code", ""
     if job.stopped.is_set():
         raise Stopped
     cmd, env = _command(job, exe, order, workdir, prompt, environment, session)
@@ -158,13 +159,19 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
         job.running.append(p)
         late = threading.Timer(job.timeout, _end, [p])
         late.start()
-        said, error = "", ""
+        # (OpenCode tries again and again without a word when its service does not take the order)
+        mute = threading.Timer(120, _end, [p])
+        mute.start()
+        said, error, heard = "", "", False
         try:
             for line in p.stdout:
                 try:
                     got = _hear(job.engine, json.loads(line))
                 except (ValueError, AttributeError, KeyError, TypeError):
                     continue
+                if not heard:
+                    heard = True
+                    mute.cancel()
                 session = got[0] or session
                 if got[1].strip():
                     said = got[1].strip()
@@ -173,10 +180,17 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
             p.wait()
         finally:
             timed = not late.is_alive()
+            silent = not mute.is_alive() and not heard
             late.cancel()
+            mute.cancel()
             job.running.remove(p)
         if job.stopped.is_set():
             raise Stopped
+        if silent and p.returncode:
+            errors.seek(0)
+            why = errors.read().strip()[-400:]
+            return False, why and _explain(why, job.engine) or (
+                f"{ENGINES[job.engine]} no contesta. Puede ser su límite gratis o internet: prueba más tarde, o con otro modelo en Ajustes."), ""
         if timed:
             return False, "Vexa ha tardado demasiado y se ha parado.", session
         if error or p.returncode:

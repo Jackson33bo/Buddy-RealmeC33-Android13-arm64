@@ -18,6 +18,23 @@ def said():
                 for r, t in c.execute("SELECT role, content FROM messages ORDER BY created_at")]
 
 
+def press(name, seconds=5):
+    end = time.time() + seconds
+    while True:
+        try:
+            e = screen.find(screen.read_elements(), name)
+            if not e.off:
+                return screen.click(e.x + e.w // 2, e.y + e.h // 2)
+        except screen.ScreenError:
+            pass
+        if time.time() > end:
+            sys.exit(f"{name} is not there")
+        time.sleep(0.5)
+
+
+time.sleep(2)  # the first screen, as a new user
+press("Descargar OpenCode")
+press("Empezar", 90)
 time.sleep(1)
 subprocess.run(["xdotool", "type", "--delay", "45", "--", os.environ["ORDER"]])
 time.sleep(1)

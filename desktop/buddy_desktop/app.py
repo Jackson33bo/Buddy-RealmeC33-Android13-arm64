@@ -25,6 +25,7 @@ from .core.config import APP_ID, Config
 from .core.history import HistoryStore
 from .core.words import doing, tr
 from .core import tasks
+from .setup import Setup
 from .voice.offline import Ear, install as install_voice
 from .voice.stt import record_and_transcribe
 from .voice.tts import speak
@@ -70,6 +71,8 @@ class VexaWindow(Adw.ApplicationWindow):
         self._build()
         last = self.history.list_conversations(limit=1)
         self.open_chat(last[0]["id"]) if last else self.new_chat()
+        if not self.config.get("agent", "ready", default=False):
+            self.set_up()
         self.connect("close-request", lambda *_: self.set_visible(False) or True)  # the bubble stays
         self.connect("map", lambda *_: GLib.timeout_add(80, self._beside))
         GLib.timeout_add_seconds(10, self._tasks)
@@ -82,7 +85,7 @@ class VexaWindow(Adw.ApplicationWindow):
 
     # ---------- what it looks like ----------
     def _build(self) -> None:
-        view = Adw.ToolbarView()
+        view = self.chats = Adw.ToolbarView()
         self.set_content(view)
         header = Adw.HeaderBar()
         self.title = Adw.WindowTitle(title="Vexa")
@@ -141,6 +144,21 @@ class VexaWindow(Adw.ApplicationWindow):
         self.status = Gtk.Label(hexpand=True, xalign=1, ellipsize=Pango.EllipsizeMode.END)
         self.status.add_css_class("dim-label")
         below.append(self.status)
+
+    def set_up(self) -> None:
+        """Who does the orders: the first time, and from Settings."""
+        view = Adw.ToolbarView()
+        header = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Vexa"))
+        if self.config.get("agent", "ready", default=False):
+            header.pack_start(_button("go-previous-symbolic", tr("Volver", "Back"), lambda: self.set_content(self.chats)))
+        view.add_top_bar(header)
+
+        def done() -> None:
+            self.engine.set_selected(self.engines.index(self.config.get("agent", "engine")))
+            self.set_content(self.chats)
+            self.entry.grab_focus()
+        view.set_content(Setup(self.config, done))
+        self.set_content(view)
 
     def _keep(self, name: str, value) -> None:
         self.config.set(value, "agent", name)
@@ -222,6 +240,9 @@ class VexaWindow(Adw.ApplicationWindow):
             self.order(text)
 
     def order(self, text: str) -> None:
+        if not self.config.get("agent", "ready", default=False):
+            self.entry.get_buffer().set_text(text)  # (it waits there until there is someone to do it)
+            return
         if self.job:  # said while it works: it hears it with its next step
             self._write("user", text, self.chat)
             self.late.append(text)
@@ -438,11 +459,11 @@ class VexaWindow(Adw.ApplicationWindow):
             g.add(row)
 
         g = group(tr("Quién hace las órdenes", "Who carries out the orders"),
-                  tr("OpenCode tiene un modelo gratis. Claude Code usa tu cuenta: entra una vez con «claude» en la terminal.",
-                     "OpenCode has a free model. Claude Code uses your account: sign in once with \"claude\" in a terminal."))
-        for e in ("opencode", "claude"):
-            line(g, tr(f"Modelo de {ENGINES[e]} (vacío: el suyo)", f"{ENGINES[e]}'s model (empty: its own)"),
-                 str(config.get("agent", "models", default={}).get(e, "")), lambda v, e=e: config.set(v, "agent", "models", e))
+                  tr("OpenCode es gratis. Claude Code usa tu cuenta.", "OpenCode is free. Claude Code uses your account."))
+        who = Adw.ActionRow(title=tr("Agente y modelo", "Agent and model"), activatable=True)
+        who.add_suffix(Gtk.Image.new_from_icon_name("go-next-symbolic"))
+        who.connect("activated", lambda *_: (dialog.close(), self.set_up()))
+        g.add(who)
         g = group(tr("API propia", "Your own API"), tr("Cualquier servicio compatible con OpenAI, o un Ollama en tu ordenador.",
                                                       "Any service compatible with OpenAI, or an Ollama on your computer."))
         p = dict(config.active_chat_provider() or {"id": "provider-1", "enabled": True, "role": "chat"})

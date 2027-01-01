@@ -19,8 +19,8 @@ Entra en una sesión **Xorg/X11**. En Wayland Vexa solo puede hablar contigo, no
 ## Qué hace
 
 - **Burbuja**: siempre a la vista. Dice qué está haciendo y tiene un botón para pararla. Al pulsarla se abre el chat.
-- **Quién hace las órdenes**: OpenCode (con un modelo gratis; Vexa lo instala la primera vez), Claude Code (con tu cuenta) o tu
-  propia API, también un Ollama de tu ordenador. Se elige debajo del chat.
+- **Quién hace las órdenes**: la primera vez eliges OpenCode (gratis y sin cuenta) o Claude Code (con tu cuenta) y el modelo, y
+  Vexa lo descarga. Se cambia en Ajustes. También vale tu propia API o un Ollama de tu ordenador: se elige debajo del chat.
 - **Planes cortos**: manda varios pasos de una vez y recibe la pantalla al acabar, así tarda y gasta menos.
 - **Sin IA**: subir el volumen, abrir una aplicación, pausar la música, ver el escritorio o hacer una captura, al momento.
 - **Permisos**: pregunta antes de enviar, publicar, comprar, borrar o instalar, y antes de escribir en una terminal. No escribe
