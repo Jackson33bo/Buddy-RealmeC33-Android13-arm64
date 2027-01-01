@@ -239,6 +239,8 @@ class Tools:
         if others:
             lines.append("Other windows: " + " | ".join(others[:8]))
         lines += [e.line() for e in every]
+        if screen.out_of_sight:
+            lines.append("Further up or down (scroll to them): " + " | ".join(screen.out_of_sight[:12]))
         if not every and title:
             lines.append("(This app shows no elements to accessibility: use screenshot and click by x,y.)")
         return "\n".join(lines)

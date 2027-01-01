@@ -143,7 +143,8 @@ def find(elements: list[Element], words: str, editable: bool = False) -> Element
     near = sorted((t for t in near if t[0] >= 0.82), key=lambda t: -t[0])
     if near and (len(near) == 1 or near[0][0] - near[1][0] > 0.05):
         return near[0][1]
-    raise ScreenError(f"{words!r} isn't on the screen")
+    further = next((n for n in out_of_sight if want in plain(n)), "")
+    raise ScreenError(f"{words!r} isn't on the screen" + (f", but {further!r} is further up or down: scroll to it" if further else ""))
 
 
 def wait_new_window(before: int, seconds: float = 8) -> int:
@@ -222,6 +223,10 @@ class _Places:
         return r.x + off[0], r.y + off[1], r.width, r.height, (off, box)
 
 
+out_of_sight: list[str] = []  # the usable things of the last reading that are further up or down
+scrolls: list[tuple[int, int, int, int]] = []  # where its lists and pages are
+
+
 def read_elements() -> list[Element]:
     """The visible, named or usable things of the window in front. Where the app tells nothing, or a menu without its
     words, they are read from the picture (with tesseract, when it is installed)."""
@@ -234,6 +239,8 @@ def read_elements() -> list[Element]:
     Atspi.init()
     _app, title, pid = active_window()
     found: list[Element] = []
+    out_of_sight.clear()
+    scrolls.clear()
     budget = [3000]
     S = Atspi.StateType
 
@@ -255,6 +262,12 @@ def read_elements() -> list[Element]:
             showing = states.contains(S.SHOWING)
             if showing and node.get_component_iface() is not None:
                 x, y, w, h, here = places.of(node, here)
+                if w > 0 and h > 0 and (depth == 0 or role in ("scroll pane", "viewport")):  # what is inside shows only within it
+                    a = here[1] or (x, y, w, h)
+                    left, top = max(a[0], x), max(a[1], y)
+                    here = (here[0], (left, top, max(0, min(a[0] + a[2], x + w) - left), max(0, min(a[1] + a[3], y + h) - top)))
+                    if depth:
+                        scrolls.append(here[1])
                 box = here[1]
                 inside = not box or box[0] <= x + w // 2 < box[0] + box[2] and box[1] <= y + h // 2 < box[1] + box[3]
                 # (the words of a button are its own: its label is not told again)
@@ -262,6 +275,8 @@ def read_elements() -> list[Element]:
                     found.append(Element(len(found) + 1, role, name[:160], x, y, w, h, editable, password,
                                          states.contains(S.FOCUSED), usable, states.contains(S.SINGLE_LINE),
                                          not states.contains(S.SENSITIVE)))
+                elif name and usable and w > 0 and h > 0 and not inside and name not in out_of_sight:
+                    out_of_sight.append(name[:60])
             for i in range(min(node.get_child_count(), 200)):
                 walk(node.get_child_at_index(i), places, here, depth + 1, name or above)
         except Exception:  # an app that closes or misbehaves mid-read
@@ -375,6 +390,12 @@ def scroll(direction: str, amount: int = 5) -> None:
     button = {"up": 4, "down": 5, "left": 6, "right": 7}.get(direction)
     if not button:
         raise ScreenError("direction is up, down, left or right")
+    if scrolls:  # the pointer has to be over what scrolls: where it is, or the biggest
+        at = dict(p.split("=") for p in run(["xdotool", "getmouselocation", "--shell"]).split() if "=" in p)
+        px, py = int(at.get("X", 0)), int(at.get("Y", 0))
+        if not any(x <= px < x + w and y <= py < y + h for x, y, w, h in scrolls):
+            x, y, w, h = max(scrolls, key=lambda b: b[2] * b[3])
+            run(["xdotool", "mousemove", "--sync", str(x + w // 2), str(y + h // 2)])
     run(["xdotool", "click", "--repeat", str(max(1, min(amount, 20))), "--delay", "30", str(button)])
 
 

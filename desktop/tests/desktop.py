@@ -50,10 +50,11 @@ def shown(title, seconds=15):
     return False
 
 
-def press(words):
-    """On Vexa's card."""
+def press(words, window="Vexa pregunta"):
+    """On Vexa's card, or the window in front."""
     time.sleep(0.5)
-    subprocess.run(["wmctrl", "-a", "Vexa pregunta"])
+    if window:
+        subprocess.run(["wmctrl", "-a", window])
     time.sleep(0.3)
     e = screen.find(screen.read_elements(), words)
     screen.click(e.x + e.w // 2, e.y + e.h // 2)
@@ -98,6 +99,19 @@ shown("Vexa pregunta")
 screen.click(1164, 140)  # the red button next to the bubble
 check(reply(n, 15) == "Parado.", "the bubble's button stops it")
 check(screen.active_window()[1] != "Vexa pregunta", "and its card goes")
+subprocess.run([sys.executable, "-m", "buddy_desktop"], capture_output=True, timeout=20)
+time.sleep(1)
+press("Ajustes", "")
+time.sleep(1)
+for _ in range(6):  # down to what was out of sight
+    names = [e.name for e in screen.read_elements()]
+    if any("al encender" in n for n in names):
+        break
+    screen.scroll("down", 5)
+    time.sleep(0.6)
+press("Abrir Vexa al encender", "")
+time.sleep(0.5)
+check(_ > 0 and (Path.home() / ".config/autostart/vexa.desktop").exists(), "a setting further down the list")
 if failures:
     print(said()[-9:])
 print(f"failures={failures}")
