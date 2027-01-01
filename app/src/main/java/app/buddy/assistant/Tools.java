@@ -74,7 +74,8 @@ final class Tools {
         JSONArray t = new JSONArray();
         t.put(tool("read_screen",
                 "Read what is on the phone screen as a list of UI elements with ids, text, and tap coordinates. "
-                        + "Call this first. Actions (tap, type_text, open_app…) already return the screen afterwards: don't call this again "
+                        + "A row and the texts in it are one line, its words each in quotes: tap it by its id. The status and navigation bars are left out. "
+                        + "Call this when what to do depends on the screen as it is; not needed before open_app or a do_steps that starts with it. Actions (tap, type_text, open_app…) already return the screen afterwards: don't call this again "
                         + "after them unless the screen is still loading. Element ids are only valid until the next action or read. "
                         + "Elements can also show a field's error, its hint, a heading, a tooltip or a pane title; \"(covered by ...)\" means "
                         + "a tap there would land on something else. A toast that just showed is listed at the end. On a screen "
@@ -801,7 +802,7 @@ final class Tools {
             String screen = readScreen();
             part("read");
             synchronized (lock) {
-                if (lastNodes.isEmpty()) return; // a game or a drawing: nothing to list
+                if (lastNodes.isEmpty() && !skippedBar) return; // a game or a drawing: nothing to list
             }
             first.put("text", said.replaceAll(" ?Call read_screen (to see [a-z ]+|before going on)\\.", ""));
             parts.put(new JSONObject().put("type", "text").put("text",
@@ -1000,7 +1001,7 @@ final class Tools {
             case "read_screen": {
                 String read = readScreen();
                 boolean blind;
-                synchronized (lock) { blind = lastNodes.isEmpty(); }
+                synchronized (lock) { blind = lastNodes.isEmpty() && !skippedBar; }
                 boolean zoom = a.optInt("zoom_width") > 0 && a.optInt("zoom_height") > 0;
                 if ((zoom || blind || drawnScreen()) && mayScan()) {
                     Seen seen = see(a, true);
@@ -1711,11 +1712,16 @@ final class Tools {
             lastNodesDisplay = display();
             List<AccessibilityWindowInfo> windows = windows();
             boolean keyboard = false;
+            skippedBar = false;
             String app = null; // the app in front, for its tips
             for (AccessibilityWindowInfo w : windows) {
                 if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
                 if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
                     keyboard = true;
+                    continue;
+                }
+                if (isEdge(w)) { // the clock and the signal, back and home: press and device_status are there for them
+                    skippedBar = true;
                     continue;
                 }
                 AccessibilityNodeInfo root = w.getRoot();
@@ -1740,7 +1746,12 @@ final class Tools {
                         && !svc.getPackageName().contentEquals(root.getPackageName())
                         && (app == null || w.isActive())) app = root.getPackageName().toString();
                 covers = coversAbove(windows, w);
-                walk(root, sb, 0);
+                List<ScreenRows.Row> rows = new ArrayList<>();
+                walk(root, rows, 0);
+                String lines = ScreenRows.write(rows);
+                sb.append(lines);
+                if (android.util.Log.isLoggable("BuddyRows", android.util.Log.DEBUG)) // (how much shorter, no words of it)
+                    android.util.Log.d("BuddyRows", root.getPackageName() + ": " + ScreenRows.full(rows).length() + " -> " + lines.length());
                 covers = Collections.emptyList();
             }
             if (keyboard) sb.append("\n(The on-screen keyboard is open.)\n");
@@ -1752,7 +1763,18 @@ final class Tools {
         return sb.toString();
     }
 
-    private void walk(AccessibilityNodeInfo n, StringBuilder sb, int depth) {
+    /** The last read left the status or navigation bar out: an empty list doesn't mean nothing is readable there. */
+    private boolean skippedBar;
+
+    /** The status or navigation bar at its usual height: a notification popping up in it is taller, and is told. */
+    private boolean isEdge(AccessibilityWindowInfo w) {
+        if (w.isActive() || !isBar(w)) return false;
+        Rect r = new Rect();
+        w.getBoundsInScreen(r);
+        return Math.min(r.width(), r.height()) <= 60 * svc.getResources().getDisplayMetrics().density;
+    }
+
+    private void walk(AccessibilityNodeInfo n, List<ScreenRows.Row> rows, int depth) {
         if (n == null || lastNodes.size() >= MAX_NODES) return;
         if (!n.isVisibleToUser()) {
             n.recycle();
@@ -1769,17 +1791,22 @@ final class Tools {
             lastNodes.add(AccessibilityNodeInfo.obtain(n));
             Rect r = new Rect();
             n.getBoundsInScreen(r);
-            sb.append(indent(depth)).append('[').append(id).append("] ").append(shortClass(n.getClassName()));
-            if (!empty(text)) sb.append(" \"").append(clip(text)).append('"');
-            if (!empty(desc) && (empty(text) || !desc.toString().equals(text.toString())))
-                sb.append(" desc=\"").append(clip(desc)).append('"');
-            if (n.isEditable() && n.isShowingHintText()) sb.append(" (hint)");
-            else if (n.isEditable() && !empty(n.getHintText())) sb.append(" hint=\"").append(clip(n.getHintText())).append('"');
-            if (!empty(error)) sb.append(" error=\"").append(clip(error)).append('"');
-            if (!empty(n.getStateDescription())) sb.append(" state=\"").append(clip(n.getStateDescription())).append('"');
-            if (!empty(tooltip) && !tooltip.toString().equals(String.valueOf(desc))) sb.append(" tooltip=\"").append(clip(tooltip)).append('"');
-            if (!empty(pane)) sb.append(" pane=\"").append(clip(pane)).append('"');
-            sb.append(" @").append(r.centerX()).append(',').append(r.centerY());
+            ScreenRows.Row row = new ScreenRows.Row();
+            row.id = id;
+            row.depth = depth;
+            row.type = shortClass(n.getClassName());
+            if (!empty(text)) row.text = clip(text);
+            if (!empty(desc) && (empty(text) || !desc.toString().equals(text.toString()))) row.desc = clip(desc);
+            StringBuilder more = new StringBuilder();
+            if (n.isEditable() && n.isShowingHintText()) more.append(" (hint)");
+            else if (n.isEditable() && !empty(n.getHintText())) more.append(" hint=\"").append(clip(n.getHintText())).append('"');
+            if (!empty(error)) more.append(" error=\"").append(clip(error)).append('"');
+            if (!empty(n.getStateDescription())) more.append(" state=\"").append(clip(n.getStateDescription())).append('"');
+            if (!empty(tooltip) && !tooltip.toString().equals(String.valueOf(desc))) more.append(" tooltip=\"").append(clip(tooltip)).append('"');
+            if (!empty(pane)) more.append(" pane=\"").append(clip(pane)).append('"');
+            row.more = more.toString();
+            row.x = r.centerX();
+            row.y = r.centerY();
             StringBuilder f = new StringBuilder();
             if (n.isClickable()) f.append(" click");
             if (n.isLongClickable()) f.append(" longclick");
@@ -1791,18 +1818,18 @@ final class Tools {
             if (n.isFocused()) f.append(" focused");
             if (n.isSelected()) f.append(" selected");
             if (!n.isEnabled()) f.append(" disabled");
-            if (f.length() > 0) sb.append(" {").append(f.toString().trim()).append('}');
+            row.flags = f.toString().trim();
             for (Cover c : covers) {
                 if (c.area.contains(r.centerX(), r.centerY())) {
-                    sb.append(" (covered by ").append(c.name).append(')');
+                    row.covered = c.name;
                     break;
                 }
             }
-            sb.append('\n');
+            rows.add(row);
         }
         int count = n.getChildCount();
         for (int i = 0; i < count; i++) {
-            walk(n.getChild(i), sb, interesting ? depth + 1 : depth);
+            walk(n.getChild(i), rows, interesting ? depth + 1 : depth);
         }
     }
 
@@ -1878,12 +1905,6 @@ final class Tools {
             case AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER: return "Divider";
             default: return "Other";
         }
-    }
-
-    private static String indent(int d) {
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < Math.min(d, 8); i++) s.append("  ");
-        return s.toString();
     }
 
     private static boolean empty(CharSequence c) {

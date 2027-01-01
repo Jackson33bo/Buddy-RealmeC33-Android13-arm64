@@ -220,6 +220,16 @@ if [[ -n ${TEST_EYE:-} ]]; then
   logs | grep -qE "BuddyEye.*open: The screen now"
   check $? "open_app returns the screen, without another read_screen"
   logs | grep -E "BuddyEye" | head -30 | cut -c1-300
+  # how much shorter the screen is told than with a line for every element, and how it reads
+  adb shell setprop log.tag.BuddyRows DEBUG
+  for APP in Settings Clock Contacts Chrome Calendar; do
+    adb shell input keyevent KEYCODE_HOME
+    adb logcat -c
+    adb shell am start -n $PKG/$CLS.VisionCheckActivity --es open $APP >/dev/null
+    await "BuddyEye.*check done" 60
+    logs | grep "BuddyRows" | tail -1 | sed "s/.*BuddyRows *: */RESULT info screen of $APP, characters before and now: /"
+    logs | grep "BuddyEye.*open:" | cut -c1-240 | head -45
+  done
   # "open X" typed by the user opens the app at once, with or without a model to ask
   adb shell input keyevent KEYCODE_HOME
   adb shell am force-stop com.android.settings

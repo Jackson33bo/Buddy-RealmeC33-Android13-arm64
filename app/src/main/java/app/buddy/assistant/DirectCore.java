@@ -504,7 +504,7 @@ final class DirectCore {
             java.util.regex.Matcher m = LINE.matcher(l);
             if (!m.matches()) continue;
             String rest = m.group(4).toLowerCase(java.util.Locale.ROOT);
-            if (!rest.startsWith(" " + low) && !rest.contains(" desc=" + low) && !rest.contains(" hint=" + low)) continue;
+            if (!rest.contains(" " + low) && !rest.contains(" desc=" + low) && !rest.contains(" hint=" + low)) continue;
             n += l.contains(" (covered by ") || flag(l, "disabled") ? 100 : 1;
         }
         return n;
