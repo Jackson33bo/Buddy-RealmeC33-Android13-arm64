@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Films Vexa doing real orders on an emulator: the released APK, its own Linux, OpenCode with its default free model.
 # Nothing is staged: what the model does is what the video shows, and Android is asked afterwards whether it was done.
-# Usage: tests/demo.sh <x86_64 apk> <output dir>. Needs adb root.
+# Usage: tests/demo.sh <x86_64 apk> <output dir>. Needs adb root. With ORDER, it films that order alone.
 set -uo pipefail
 APK=$1 OUT=$2 PKG=app.vexa.assistant CLS=app.buddy.assistant
 mkdir -p "$OUT"
@@ -75,7 +75,7 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
     fi
     state=$(adb exec-out cat "$chat" | md5sum)
     [[ $state != "$last" ]] && { last=$state; since=$SECONDS; }
-    ((SECONDS - since > 30)) && break
+    ((SECONDS - since > ${IDLE:-30})) && break
     sleep 1
   done
   adb shell am start -W -n $PKG/$CLS.ChatActivity --es id "$(basename "$chat" .json)" | grep -iE "error|status"; sleep 3; adb shell input swipe 360 1000 360 900 300; sleep 5; adb shell input swipe 360 900 360 1000 300; sleep 1 # what it answered
@@ -87,6 +87,11 @@ film() { # film <name> <seconds at most> <the order>: until Vexa has answered, i
   adb logcat -d -v time | grep -E "Buddy" | cut -c1-260 | tail -40
 }
 adb shell cmd uimode night no
+if [[ -n ${ORDER:-} ]]; then
+  ORDER=$(tr -d "'\\\\" <<<"$ORDER" | tr '\n' ' ') # (it goes to the phone's shell between quotes)
+  IDLE=75 film pedido 480 "${ORDER:0:500}"
+  exit 0
+fi
 film alarma 420 "Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio"
 echo "DEMO proof alarm:"; adb shell settings get system next_alarm_formatted; adb shell dumpsys alarm | grep -iA3 "Next alarm clock" | head -8
 film oscuro 420 "Activa el tema oscuro en los Ajustes y luego dime que version de Android tengo"

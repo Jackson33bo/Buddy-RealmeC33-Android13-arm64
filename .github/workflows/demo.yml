@@ -1,16 +1,19 @@
-name: Vexa demo video
+name: Probar Vexa en un Android de GitHub
 
 # Films the released x86_64 APK doing real orders on an emulator (tests/demo.sh). The videos are the run's artifact and,
-# made small, go into the log as base64.
+# made small, go into the log as base64. With an order written in the form, it films that one alone.
 on:
   push:
     branches-ignore: [main]
     paths: [.github/workflows/demo.yml]
   workflow_dispatch:
     inputs:
+      order:
+        description: Qué le pides a Vexa (el vídeo es público, no pongas datos privados)
+        default: Abre el Reloj y pon una alarma a las 7:30
       run:
-        description: The "build" run whose BlissOS APK is filmed
-        default: '52996640710'
+        description: Solo para pruebas. Número del workflow cuyo APK se usa; vacío, la última versión publicada
+        required: false
 
 permissions:
   contents: read
@@ -22,11 +25,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: The latest release
+        if: ${{ !inputs.run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download -R "$GITHUB_REPOSITORY" -p vexa-blissos-x86_64.apk -D apk
       - uses: actions/download-artifact@v4
+        if: ${{ inputs.run }}
         with:
           name: Vexa-BlissOS-x86_64-APK
           path: apk
-          run-id: ${{ inputs.run || '52996640710' }}
+          run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
       - name: Enable KVM
         run: |
@@ -35,6 +44,8 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 35
         continue-on-error: true
+        env:
+          ORDER: ${{ inputs.order }}
         with:
           api-level: 33
           target: google_apis
@@ -42,6 +53,13 @@ jobs:
           ram-size: 4096M
           disk-size: 8G
           script: bash tests/demo.sh apk/vexa-blissos-x86_64.apk demo
+      - name: One video for the order
+        if: ${{ inputs.order }}
+        run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null
+          ls demo/pedido-*.mp4 | sed "s|.*|file '$PWD/&'|" > parts.txt
+          ffmpeg -v error -y -f concat -safe 0 -i parts.txt -c copy -movflags +faststart demo/vexa.mp4
+          rm demo/pedido-[0-9].mp4
       - uses: actions/upload-artifact@v4
         if: always()
         with:
