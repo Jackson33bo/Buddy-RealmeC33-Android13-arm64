@@ -1,3 +1,10 @@
+# Vexa: la IA escribe menos (aún sin publicar)
+
+- **Planes cortos.** Cada paso es una línea (`tap Alarma`) en vez de un bloque de datos. En cuatro planes de ejemplo, un 47 % menos de texto que escribir. Las aprobaciones son las mismas: Vexa convierte cada línea en el paso de siempre.
+- Las órdenes que ya salieron bien se le recuerdan a la IA también en esa forma corta.
+- **Respuestas más cortas:** una frase al terminar, sin repetir los pasos. Hasta tres si le pides información.
+- Se le pide que piense menos en los pasos sencillos. Cuánto caso hace depende del modelo.
+
 # Vexa: más rápida, 2.13.19 (01-01-2027)
 
 - **La IA recibe la pantalla más corta.** Cada botón va en una sola línea con sus textos y ya no se envían la barra de estado ni la de navegación. En un Android simulado, un 39 % menos de texto en Ajustes y un 27 % menos en el Reloj; en Contactos, Chrome y Calendario casi no cambia.

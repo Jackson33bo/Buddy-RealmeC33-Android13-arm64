@@ -3435,6 +3435,11 @@ final class ChatHub {
             case "wait_for": return BuddyApp.str(R.string.hub_tool_wait_for);
             case "do_steps": {
                 JSONArray st = in.optJSONArray("steps");
+                try {
+                    st = DirectCore.whole(n, in).optJSONArray("steps");
+                } catch (JSONException | IllegalArgumentException e) {
+                    // (one it can't read: no steps)
+                }
                 return BuddyApp.str(R.string.hub_tool_do_steps, st == null ? 0 : st.length());
             }
             case "run_on_computer": return BuddyApp.str(R.string.hub_tool_computer, in.optString("computer"),

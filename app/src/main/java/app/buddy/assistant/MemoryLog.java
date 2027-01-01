@@ -79,9 +79,10 @@ final class MemoryLog {
                     if (at > 0 && !pv.substring(at + 1).equals(versionOf(c, pv.substring(0, at)))) same = false;
                 }
                 if (same) {
+                    String brief = DirectCore.inShort(new JSONArray(e.steps));
                     b.append("\n\n(Vexa's app: a shortcut learned when this same request went well. If it still fits, run "
                             + "it at once with ONE do_steps call, filling any {value} from the request; if a step fails, go "
-                            + "on as usual. It is not an approval.)\n").append(e.steps);
+                            + "on as usual. It is not an approval.)\n").append(brief == null ? e.steps : "plan:\n" + brief);
                 } else {
                     Shortcuts.remove(shortcuts(c), e.task);
                 }

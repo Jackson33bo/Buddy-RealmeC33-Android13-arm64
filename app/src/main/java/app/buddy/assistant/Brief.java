@@ -33,8 +33,8 @@ final class Brief {
                 + "Android's Settings.");
         SAY.put("open_url", "Open a link in the browser or its app. Also tel:, mailto:, geo:, market://.");
         SAY.put("do_steps", "A whole task in one call, across apps: every step you can foresee, from opening the app on. By far the fastest. Name "
-                + "targets by \"text\" (for type: \"target\"), the exact words on the screen; each step waits for its target. For what "
-                + "may come up or not: \"if\", \"unless\", \"optional\". Stops at the first that fails.");
+                + "targets by \"text\" (for type: \"target\"), the exact words on the screen; each step waits for its target. Write it in plan; "
+                + "steps only for what a line can't say (ids, x and y, until, several lines of text). Stops at the first that fails.");
         SAY.put("find", "Scroll until this text is on the screen.");
         SAY.put("wait_for", "Wait until a text appears or goes, an app is in front, or the screen settles.");
         SAY.put("screenshot", "A picture of the screen, when its elements don't say enough (games, images). What can be tapped has a number: tap with mark.");
@@ -55,6 +55,7 @@ final class Brief {
         ARGS.put("media.volume", "0 to 100");
         ARGS.put("ask.highlight", "What the user has to do on the screen");
         ARGS.put("open_app.search", "Words to look for in it");
+        ARGS.put("do_steps.plan", ShortPlan.HOW);
         ARGS.put("do_steps.if", "Only if these words are on the screen");
         ARGS.put("do_steps.unless", "Only if they aren't");
         ARGS.put("do_steps.optional", "Skip it if its target isn't there");

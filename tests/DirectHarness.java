@@ -410,6 +410,12 @@ public final class DirectHarness {
         check(DirectCore.fits("do_steps", new JSONObject(field), chat) != null && DirectCore.fits("type_text", new JSONObject("{\"text\":\"hola\"}"), chat) != null, "types and sends ahead where there is one");
         check("no".equals(fits("tap", "{\"element\":2}")) && "no".equals(fits("confirm", "{\"text\":\"Pantalla\"}")), "nor ids of a screen that wasn't there, nor questions to the user");
 
+        String brief = new JSONObject().put("plan", "scroll down\ntap Pantalla\ntap Brillo").toString();
+        JSONObject read = DirectCore.whole("do_steps", new JSONObject(brief));
+        check(new JSONObject(steps(step("scroll", "direction", "down"), step("tap", "text", "Pantalla"), step("tap", "text", "Brillo"))).similar(read),
+                "a plan in lines is its steps");
+        check("scroll down\ntap Pantalla\ntap Brillo".equals(DirectCore.inShort(read.getJSONArray("steps"))), "and steps can be said in lines");
+        check(DirectCore.whole("type_text", new JSONObject(brief)).has("plan"), "only for do_steps");
         String right = call(0, "g", "do_steps", steps(step("tap", "text", "Pantalla"), step("tap", "text", "Brillo")));
         List<Integer> kinds = Collections.synchronizedList(new ArrayList<>());
         long t0 = System.nanoTime();
