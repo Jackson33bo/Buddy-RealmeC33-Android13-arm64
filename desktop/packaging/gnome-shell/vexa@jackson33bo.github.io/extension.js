@@ -17,7 +17,7 @@ const FACE = `<node><interface name="io.github.jackson33bo.Vexa">
   <method name="Place"><arg type="t" direction="in"/><arg type="i" direction="in"/><arg type="i" direction="in"/>
     <arg type="i" direction="in"/><arg type="i" direction="in"/></method>
   <method name="Float"><arg type="s" direction="in"/><arg type="i" direction="in"/><arg type="i" direction="in"/>
-    <arg type="b" direction="in"/></method>
+    <arg type="b" direction="in"/><arg type="b" direction="out"/></method>
   <method name="ShowDesktop"/>
   <method name="Move"><arg type="i" direction="in"/><arg type="i" direction="in"/></method>
   <method name="Click"><arg type="u" direction="in"/><arg type="u" direction="in"/></method>
@@ -115,13 +115,17 @@ export default class Vexa extends Extension {
     Float(title, x, y, above) {
         const w = this._windows().find(v => v.get_title() === title && v.get_gtk_application_id() === VEXA);
         if (!w)
-            return;
+            return false;
+        const at = w.get_frame_rect();
+        if (at.x === x && at.y === y) // (GNOME may still place a new window after this: only then it is done)
+            return true;
         if (above) {
             w.make_above();
             w.stick();
             w.hide_from_window_list?.();
         }
         w.move_frame(true, x, y);
+        return false;
     }
 
     ShowDesktop() {

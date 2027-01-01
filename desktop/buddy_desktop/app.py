@@ -82,7 +82,7 @@ class VexaWindow(Adw.ApplicationWindow):
 
     def _beside(self) -> bool:
         """Next to the bubble, not under it."""
-        place(self, max(0, screen_size()[0] - self.get_width() - 152), 64)
+        place(self, max(0, screen_size()[0] - max(self.get_width(), 440) - 152), 64)
         return False
 
     # ---------- what it looks like ----------
@@ -562,7 +562,6 @@ class VexaApp(Adw.Application):
                     "You are on Wayland without GNOME. I can talk, but to use the mouse and keyboard sign in to an \"Xorg\" or \"X11\" session."))
             elif gnome.here():
                 GLib.timeout_add_seconds(2, self._may_i)
-                GLib.timeout_add(1200, self.bubble.settle)  # (GNOME lets it once it has seen Vexa open)
         self.window.present()
 
     def _may_i(self) -> bool:

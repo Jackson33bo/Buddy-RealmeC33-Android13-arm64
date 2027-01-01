@@ -44,12 +44,16 @@ def float_it(window: Gtk.Window, x: int, y: int) -> None:
             pass
 
 
-def _gnome(window: Gtk.Window, x: int, y: int, above: bool) -> None:
-    if gnome.here():
-        try:
-            gnome.call("Float", "siib", window.get_title() or "", x, y, above)
-        except OSError:
-            pass  # (not allowed yet: the desktop decides)
+def _gnome(window: Gtk.Window, x: int, y: int, above: bool, tries: int = 15, still: int = 0) -> None:
+    """GNOME lets it once it has seen Vexa open, and may place a new window itself after that: so until it stays there."""
+    if not gnome.here() or not window.get_visible() or not gnome.allowed():
+        return  # (not allowed yet: the desktop decides)
+    try:
+        still = still + 1 if gnome.call("Float", "siib", window.get_title() or "", x, y, above) else 0
+    except OSError:
+        still = 0
+    if tries and still < 3:
+        GLib.timeout_add(300, lambda: _gnome(window, x, y, above, tries - 1, still) and False)
 
 
 def place(window: Gtk.Window, x: int, y: int) -> None:
