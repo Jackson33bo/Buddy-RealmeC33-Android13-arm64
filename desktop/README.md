@@ -23,6 +23,8 @@ Si OpenCode no se descarga, `vexa-cli instalar` dice por qué.
 
 ## Qué hace
 
+- **Burbuja animada**: respira en reposo y se duerme si no la usas; gira al trabajar, dibuja tu voz al escucharte, hace ondas al
+  hablar o pulsar, se pone ámbar si te pregunta, verde al acabar y roja si falla. Sin animaciones si las tienes quitadas en el sistema.
 - **Cristal**: las ventanas siguen el diseño de [GlassKit](https://github.com/JUNGHERZ/GlassKit) (MIT), llevado a GTK con el cian de Vexa.
 - **Burbuja**: siempre a la vista. Dice qué está haciendo y tiene un botón para pararla. Al pulsarla se abre el chat.
 - **Quién hace las órdenes**: la primera vez eliges OpenCode (gratis y sin cuenta) o Claude Code (con tu cuenta) y el modelo, y

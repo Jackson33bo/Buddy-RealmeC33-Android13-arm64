@@ -22,11 +22,12 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 from .agent.bridge import Bridge
 from .agent.memory import Memory
 from .agent.runner import ENGINES, Job, Stopped, run_order
-from .bubble import Bubble, Card, Core, place, screen_size
+from .bubble import Bubble, Card, place, screen_size
 from .core.config import APP_ID, Config
 from .core.history import HistoryStore
 from .core.words import doing, tr
 from .core import tasks
+from .core_face import Core
 from .setup import Setup
 from .voice.offline import Ear, install as install_voice
 from .voice.stt import record_and_transcribe
@@ -321,7 +322,7 @@ class VexaWindow(Adw.ApplicationWindow):
         if left and role == "assistant":  # it ended before hearing it: it is the next order
             self._start("\n".join(left))
             return False
-        self.app.bubble.say(reply, False, self.is_visible())
+        self.app.bubble.say(reply, False, self.is_visible(), "done" if role == "assistant" else "fail" if reply.startswith("Error") else "")
         if self.config.get("voice", "auto_speak_replies", default=False):
             threading.Thread(target=self._speak, args=(reply,), daemon=True).start()
         return False
@@ -357,7 +358,7 @@ class VexaWindow(Adw.ApplicationWindow):
             self.status.set_label("")
             if error:
                 self._show("system", tr("No te he podido escuchar. ", "I couldn't hear you. ") + error[:200])
-                self.app.bubble.say(tr("No te he podido escuchar", "I couldn't hear you"), False, self.is_visible())
+                self.app.bubble.say(tr("No te he podido escuchar", "I couldn't hear you"), False, self.is_visible(), "fail")
             elif text:
                 self.order(text)
             else:
@@ -368,7 +369,7 @@ class VexaWindow(Adw.ApplicationWindow):
 
     def _hearing(self, text: str) -> bool:
         self.status.set_label(text)
-        self.app.bubble.say(text, False, self.is_visible())
+        self.app.bubble.say(text, False, self.is_visible(), "work" if "%" in text else "listen")  # (% of its download)
         return False
 
     def wake(self) -> None:
@@ -403,11 +404,13 @@ class VexaWindow(Adw.ApplicationWindow):
     def _speak(self, text: str) -> None:
         self.speaking = True  # (so as not to hear itself)
         self.ear.quiet.set()
+        GLib.idle_add(self.app.bubble.core.mood, "speak")
         try:
             speak(text, self.config.data.get("voice", {}))
         except Exception as e:
             GLib.idle_add(self.status.set_label, str(e)[:80])
         self.speaking = False
+        GLib.idle_add(lambda: self.job or self.hearing or self.app.bubble.core.mood("idle"))
 
     # ---------- earlier chats ----------
     def show_chats(self) -> None:
@@ -561,7 +564,8 @@ class VexaApp(Adw.Application):
             _load_css()
             run = Path(os.environ.get("XDG_RUNTIME_DIR") or GLib.get_user_cache_dir())
             self.bridge = Bridge(run / f"vexa-{os.getpid()}.sock", self._asked)
-            self.bubble = Bubble(self, self.toggle, lambda: self.window.stop())
+            self.bubble = Bubble(self, self.toggle, lambda: self.window.stop(),
+                                 lambda: self.window.ear.level)
             self.window = VexaWindow(self)
             self.bubble.present()
             if gnome.wayland() and not gnome.here():
@@ -606,6 +610,7 @@ class VexaApp(Adw.Application):
             def show() -> bool:
                 def done(said: str | None) -> None:
                     self.cards.discard(card)
+                    self.bubble.core.mood("work" if self.window.job else "idle")
                     answer[0] = said
                     ready.set()
                 if not self.window.job or self.window.job.stopped.is_set():
@@ -614,6 +619,7 @@ class VexaApp(Adw.Application):
                 card = Card(self, str(message.get("text", "")), message.get("options") or [], done, kind == "confirm")
                 self.cards.add(card)
                 card.present()
+                self.bubble.core.mood("ask")
                 return False
             GLib.idle_add(show)
             ready.wait(200)

@@ -14,14 +14,13 @@ from gi.repository import Gdk, GLib, Gtk, Pango
 
 from .agent import gnome
 from .core.words import tr
+from .core_face import ROOM, Core
 
 try:
     gi.require_version("GdkX11", "4.0")
     from gi.repository import GdkX11
 except (ImportError, ValueError):
     GdkX11 = None
-
-CYAN = (0x54 / 255, 0xDF / 255, 1.0)
 
 
 def _x11(window: Gtk.Window):
@@ -73,80 +72,17 @@ def screen_size() -> tuple[int, int]:
     return (area.width, area.height) if area else (1280, 800)
 
 
-class Core(Gtk.DrawingArea):
-    """Vexa's face: the same rings as on the phone. They turn while it works."""
-
-    def __init__(self, size: int):
-        super().__init__(content_width=size, content_height=size)
-        self.angle, self.tick = 0.0, 0
-        self.set_draw_func(self._draw)
-
-    def work(self, on: bool) -> None:
-        if on and not self.tick:
-            self.tick = self.add_tick_callback(self._turn)
-        elif not on and self.tick:
-            self.remove_tick_callback(self.tick)
-            self.tick = 0
-
-    def _turn(self, _widget, clock) -> bool:
-        self.angle = clock.get_frame_time() / 1_000_000 * 1.9 % (2 * math.pi)
-        self.queue_draw()
-        return True
-
-    def _draw(self, _area, c, w, h, *_):
-        r = min(w, h) / 2
-        c.translate(w / 2, h / 2)
-        c.scale(r / 24, r / 24)  # the phone's drawing is 48 wide
-        c.arc(0, 0, 23.5, 0, 7)
-        c.set_source_rgba(0.02, 0.1, 0.14, 0.92)
-        c.fill()
-        glow = cairo.RadialGradient(0, 0, 0, 0, 0, 19.3)
-        for at, a in ((0, 0.7), (0.5, 0.22), (1, 0)):
-            glow.add_color_stop_rgba(at, *CYAN, a)
-        c.set_source(glow)
-        c.arc(0, 0, 19.3, 0, 7)
-        c.fill()
-        c.save()
-        c.rotate(self.angle)
-        c.set_line_width(2.4)
-        c.set_source_rgba(*CYAN, 1)
-        for start, end in ((-68, 44), (62, 136), (158, 262)):
-            c.new_sub_path()
-            c.arc(0, 0, 21.2, math.radians(start), math.radians(end))
-        c.stroke()
-        c.restore()
-        c.set_line_width(0.96)
-        c.set_source_rgba(*CYAN, 0.55)
-        for i in range(36):
-            a = math.radians(i * 10)
-            inner = 15.2 if i % 9 == 0 else 16.6
-            c.move_to(inner * math.cos(a), inner * math.sin(a))
-            c.line_to(18 * math.cos(a), 18 * math.sin(a))
-        c.stroke()
-        c.set_line_width(1.29)
-        c.set_source_rgba(*CYAN, 0.71)
-        c.new_sub_path()
-        c.arc(0, 0, 12, 0, 7)
-        c.stroke()
-        heart = cairo.RadialGradient(0, 0, 0, 0, 0, 6.86)
-        heart.add_color_stop_rgb(0, 1, 1, 1)
-        heart.add_color_stop_rgb(0.45, 0.81, 0.965, 1)
-        heart.add_color_stop_rgb(1, *CYAN)
-        c.set_source(heart)
-        c.arc(0, 0, 6.86, 0, 7)
-        c.fill()
-
-
 class Bubble(Gtk.Window):
-    WIDTH, HEIGHT = 400, 112
+    WIDTH, HEIGHT = 400 + ROOM, 112
 
-    def __init__(self, app: Gtk.Application, on_open: Callable[[], None], on_stop: Callable[[], None]):
+    def __init__(self, app: Gtk.Application, on_open: Callable[[], None], on_stop: Callable[[], None],
+                 hear: Callable[[], float] = lambda: 0.0):
         super().__init__(application=app, title=tr("Burbuja de Vexa", "Vexa's bubble"), decorated=False, resizable=False)
         self.add_css_class("vexa-bubble")
         self.set_default_size(self.WIDTH, self.HEIGHT)
         self.through = 0
         self.fading = 0
-        row = Gtk.Box(spacing=8, halign=Gtk.Align.END, valign=Gtk.Align.CENTER)
+        row = Gtk.Box(spacing=8, halign=Gtk.Align.END, valign=Gtk.Align.CENTER, margin_end=ROOM)
         row.set_size_request(-1, self.HEIGHT)
         self.set_child(row)
         self.said = Gtk.Label(wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, max_width_chars=28, lines=3, xalign=0,
@@ -157,17 +93,22 @@ class Bubble(Gtk.Window):
         self.stop.update_property([Gtk.AccessibleProperty.LABEL], [tr("Parar", "Stop")])
         self.stop.add_css_class("vexa-stop")
         self.stop.connect("clicked", lambda *_: on_stop())
-        self.core = Core(72)
+        self.core = Core(72, enter=True, hear=hear)
         self.core.set_valign(Gtk.Align.CENTER)
         self.core.set_cursor(Gdk.Cursor.new_from_name("pointer"))
         for w in (self.said, self.stop, self.core):
             row.append(w)
         press = Gtk.GestureClick()
-        press.connect("released", lambda _g, n, *_: on_open() if n == 1 else None)
+        press.connect("pressed", lambda *_: self.core.held("down"))
+        press.connect("released", lambda _g, n, *_: (self.core.held("over"), on_open() if n == 1 else None))
         self.core.add_controller(press)
         drag = Gtk.GestureDrag()
         drag.connect("drag-update", self._drag)
         self.core.add_controller(drag)
+        over = Gtk.EventControllerMotion()
+        over.connect("enter", lambda *_: self.core.held("over"))
+        over.connect("leave", lambda *_: self.core.held(""))
+        self.core.add_controller(over)
         self.connect("map", lambda *_: self._mapped())
 
     def _mapped(self) -> None:
@@ -177,7 +118,7 @@ class Bubble(Gtk.Window):
         GLib.timeout_add(150, self.settle)
 
     def settle(self) -> bool:
-        float_it(self, screen_size()[0] - self.WIDTH - 16, 84)
+        float_it(self, screen_size()[0] - self.WIDTH, 84)
         return self._shape()
 
     def _drag(self, gesture, dx: float, dy: float) -> None:
@@ -189,6 +130,7 @@ class Bubble(Gtk.Window):
         surface = self.get_surface()
         if ok and device and surface:
             at = self.core.compute_point(self, _point(x, y))[1]
+            self.core.held("drag")
             surface.begin_move(device, 1, at.x, at.y, gesture.get_current_event_time())
 
     def _shape(self) -> bool:
@@ -204,29 +146,38 @@ class Bubble(Gtk.Window):
             surface.set_input_region(region)
         return False
 
-    def say(self, text: str, working: bool, quiet: bool = False) -> None:
-        """What it is doing, or its answer, which goes away by itself."""
+    def say(self, text: str, working: bool, quiet: bool = False, mood: str = "") -> None:
+        """What it is doing, or its answer, which goes away by itself. mood: how its face shows it, see core_face."""
         if self.fading:
             GLib.source_remove(self.fading)
             self.fading = 0
+        self.said.remove_css_class("vexa-going")
         self.said.set_label(text)
         self.said.set_width_chars(min(28, max(len(w) for w in (text + " ").split("\n"))))
         self.said.set_visible(bool(text) and not quiet)  # quiet: the chat is open and says it
         self.stop.set_visible(working)
-        self.core.work(working)
+        if mood in ("done", "fail"):
+            self.core.moment(mood)
+        self.core.mood("work" if working else "idle" if mood in ("", "done", "fail") else mood)
         if text and not working:
             self.fading = GLib.timeout_add_seconds(12, self._quiet)
         GLib.timeout_add(60, self._shape)
 
     def _quiet(self) -> bool:
-        self.fading = 0
-        self.said.set_visible(False)
-        GLib.timeout_add(60, self._shape)
+        """Fades away, and then goes."""
+        self.said.add_css_class("vexa-going")
+
+        def gone() -> bool:
+            self.fading = 0
+            self.said.set_visible(False)
+            return self._shape()
+        self.fading = GLib.timeout_add(260, gone)
         return False
 
     def let_through(self) -> None:
         """Vexa is about to click: for a moment the bubble isn't in the way."""
         self.through += 1
+        self.core.wave()
         self._shape()
 
         def back() -> bool:
@@ -255,7 +206,7 @@ class Card(Gtk.Window):
         box.set_size_request(380, -1)
         self.set_child(box)
         head = Gtk.Box(spacing=10)
-        head.append(Core(34))
+        head.append(Core(34, "ask" if permission else "idle"))
         title = Gtk.Label(label=tr("¿Me das permiso?", "May I?") if permission else tr("Una pregunta", "A question"), xalign=0)
         title.add_css_class("vexa-card-title")
         head.append(title)

@@ -8,7 +8,7 @@ from typing import Callable
 from gi.repository import Adw, GLib, Gtk
 
 from .agent import gnome, install
-from .bubble import Core
+from .core_face import Core
 from .core.words import tr
 
 ABOUT = {"opencode": (tr("Gratis y sin cuenta", "Free, without an account")),

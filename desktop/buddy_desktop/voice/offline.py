@@ -126,6 +126,7 @@ class Ear:
     def __init__(self) -> None:
         self._asr = self._kws = None
         self._mic = threading.Lock()
+        self.level = 0.0  # how loud it is while someone speaks
         self.quiet = threading.Event()  # set: whoever listens lets go of the microphone
 
     def _load(self):
@@ -164,7 +165,7 @@ class Ear:
         heard, levels = list(before), [float(np.sqrt(np.mean(c * c))) for c in before]
         spoke, still, end = False, 0, time.time() + seconds
         for c in chunks:
-            level = float(np.sqrt(np.mean(c * c)))
+            level = self.level = float(np.sqrt(np.mean(c * c)))
             heard.append(c)
             levels.append(level)
             floor = sorted(levels)[len(levels) // 5]  # the noise of the room
@@ -172,6 +173,7 @@ class Ear:
             spoke, still = spoke or loud, 0 if loud else still + 1
             if spoke and still >= 10 or not spoke and len(heard) - len(before) > 50 or time.time() > end:
                 break
+        self.level = 0.0
         s = self._asr.create_stream()
         s.accept_waveform(RATE, np.concatenate(heard + [np.zeros(RATE // 2, np.float32)]))
         self._asr.decode_stream(s)
