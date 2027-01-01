@@ -6,11 +6,13 @@ import subprocess
 import sys
 import time
 
-from buddy_desktop.agent import install, runner
+from buddy_desktop.agent import install, runner, screen
 from buddy_desktop.agent.warm import Warm
 
-ORDERS = ["Abre la calculadora y calcula 1234 por 5", "¿Qué número sale en la calculadora?",
-          "Abre el editor de texto y escribe una lista de la compra con leche, pan y huevos"]
+ORDERS = ["Abre la calculadora, calcula 1234 por 5 y escribe el resultado en el editor de texto",
+          "Borra lo que hay escrito en el editor y pon: Hola Ana, llego a las 8",
+          "¿Cuál es la capital de Francia?",
+          "En la calculadora divide 144 entre 12 y dime el resultado"]
 exe = install.install("opencode", lambda t: None)
 if len(sys.argv) < 2:
     print(subprocess.run([exe, "models", "opencode", "--verbose"], capture_output=True, text=True).stdout[:30000])
@@ -44,5 +46,10 @@ for which in sys.argv[1:]:
         except Exception as e:
             said = repr(e)
         session = job.session
-        print(f"== {which} | {order} | {time.time() - start:.1f}s | {said[:200]}", *seen, sep="\n", flush=True)
+        took = time.time() - start
+        try:  # what is really there, whatever it says
+            left = [e.name for e in screen.read_elements() if e.editable]
+        except screen.ScreenError as e:
+            left = [str(e)]
+        print(f"== {which} | {order} | {took:.1f}s | {said[:200]!r} | {str(left)[:200]}", *seen, sep="\n", flush=True)
     warm.close()

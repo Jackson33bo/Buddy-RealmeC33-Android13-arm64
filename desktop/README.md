@@ -26,6 +26,14 @@ Si OpenCode no se descarga, `vexa-cli instalar` dice por qué.
 - **Burbuja animada**: respira en reposo y se duerme si no la usas; gira al trabajar, dibuja tu voz al escucharte, hace ondas al
   hablar o pulsar, se pone ámbar si te pregunta, verde al acabar y roja si falla. Sin animaciones si las tienes quitadas en el sistema.
 - **Cristal**: las ventanas siguen el diseño de [GlassKit](https://github.com/JUNGHERZ/GlassKit) (MIT), llevado a GTK con el cian de Vexa.
+- **Atajo**: Ctrl + Alt + V la llama desde cualquier sitio, también si estaba cerrada (en GNOME). Se cambia en Ajustes, donde
+  también puedes hacer que escuche al pulsarlo. En otros escritorios, pon un atajo que ejecute `vexa --call`.
+- **Pasos**: encima de cada respuesta queda lo que hizo, paso a paso, y dónde falló.
+- **Voz propia**: lee las respuestas sin internet con [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (MIT), de mujer o
+  de hombre. La primera vez descarga unos 130 MB. Actívalo en Ajustes.
+- **Se actualiza sola**: avisa de una versión nueva y la instala con un botón; el sistema te pide la contraseña.
+- **Rápida**: OpenCode se queda encendido mientras la usas (unos 500 MB de memoria) y se apaga a los 10 minutos. Con menos de
+  1,5 GB libres arranca en cada orden, unos 3 segundos más.
 - **Burbuja**: siempre a la vista. Dice qué está haciendo y tiene un botón para pararla. Al pulsarla se abre el chat.
 - **Quién hace las órdenes**: la primera vez eliges OpenCode (gratis y sin cuenta) o Claude Code (con tu cuenta) y el modelo, y
   Vexa lo descarga. Se cambia en Ajustes. También vale tu propia API o un Ollama de tu ordenador: se elige debajo del chat.
@@ -49,7 +57,8 @@ Desde la terminal: `vexa "abre la calculadora"` se lo pide a la ventana, y `vexa
 - Wayland fuera de GNOME (KDE y otros): no puede usar el ordenador.
 - No está Codex ni las automatizaciones que no son por hora (al enchufar, al llegar un aviso…).
 - La palabra para llamarla es siempre «Vexa».
-- Firefox y Chrome a veces no cuentan lo que muestran; Vexa lee entonces la imagen, que es más lento y falla más.
+- Chrome, Edge, Brave y las aplicaciones hechas con Electron solo cuentan lo que muestran si los abre Vexa. Si ya estaban
+  abiertos, pregunta si los cierra y los abre otra vez con tus pestañas; si no, lee la imagen, que es más lento y falla más.
 
 ## Dónde guarda las cosas
 
@@ -57,6 +66,8 @@ Desde la terminal: `vexa "abre la calculadora"` se lo pide a la ventana, y `vexa
 `~/.local/share/buddy/memory` (memoria). Es el nombre antiguo de Vexa.
 
 ## Para desarrollar
+
+Para publicar una versión: cámbiala en `pyproject.toml` y `buddy_desktop/__init__.py`, y sube la etiqueta `linux-v<versión>`.
 
 | Prueba | Qué comprueba |
 |---|---|

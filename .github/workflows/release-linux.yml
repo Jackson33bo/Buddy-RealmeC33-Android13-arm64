@@ -1,0 +1,26 @@
+name: Publicar Vexa para Linux
+
+# A tag such as linux-v0.7.0 publishes that version: Vexa for Linux finds it there and offers to install it.
+# It is never the page's "latest", which is the phone's (its updater asks for that one).
+on:
+  push:
+    tags: ['linux-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag is the version in the code
+        run: test "$GITHUB_REF_NAME" = "linux-v$(sed -n 's/^version = "\(.*\)"/\1/p' desktop/pyproject.toml)"
+      - run: bash desktop/scripts/build-deb.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=${GITHUB_REF_NAME#linux-v}
+          gh release create "$GITHUB_REF_NAME" "desktop/build/deb/vexa_${v}_all.deb" --repo "$GITHUB_REPOSITORY" --latest=false \
+            --title "Vexa $v para Linux" --notes "Descarga el .deb y ábrelo, o: \`sudo apt install ./vexa_${v}_all.deb\`. Si ya la tienes, Vexa te avisa y se actualiza con un botón."

@@ -256,6 +256,8 @@ def get_ready(job: Job) -> None:
 def _explain(error: str, engine: str) -> str:
     if "usage limit" in error.lower():
         return f"{ENGINES[engine]} ha llegado a su límite de uso. Lo pone {ENGINES[engine]}, no Vexa: prueba más tarde o con otro agente."
+    if "model not found" in error.lower():
+        return f"{ENGINES[engine]} ya no tiene ese modelo. Elige otro, o «Automático», en Ajustes."
     return f"Error de {ENGINES[engine]}: {error}"
 
 
