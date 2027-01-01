@@ -61,7 +61,7 @@ class Insistent(unittest.TestCase):
             return next(said)
         memory = mock.Mock(command=lambda o: None, context=lambda o: "")
         with mock.patch.object(runner, "_turn", turn), mock.patch.object(insist, "wait", lambda n: 0), \
-                mock.patch.object(runner.screen, "apps", dict), mock.patch.object(runner.shutil, "which", lambda n: "/x"):
+                mock.patch.object(runner.screen, "apps", dict), mock.patch.object(runner.install, "find", lambda n: "/x"):
             self.assertEqual("Ya está", runner.run_order("haz algo largo", runner.Job(insistent=True), memory))
         self.assertEqual(3, len(orders))
         self.assertIn("cut off by an error", orders[2])

@@ -1,0 +1,49 @@
+name: Probar Vexa en un Linux de GitHub
+
+# Installs the .deb of this branch on a virtual desktop, writes the order in Vexa's window and films it, with OpenCode's free
+# model. The video is the run's artifact and, made small, goes into the log as base64.
+on:
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/demo-linux.yml, desktop/tests/film.*]
+  workflow_dispatch:
+    inputs:
+      order:
+        description: Qué le pides a Vexa (el vídeo es público, no pongas datos privados)
+        default: Abre la calculadora, calcula 1234 por 5 y escribe el resultado en el editor de texto
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vexa and some apps
+        run: |
+          bash desktop/scripts/build-deb.sh
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr tesseract-ocr-spa xvfb openbox picom ffmpeg dbus-x11 \
+            gnome-text-editor gnome-calculator language-pack-es language-pack-gnome-es adwaita-icon-theme-full fonts-inter >/dev/null
+      - name: The order
+        env:
+          ORDER: ${{ inputs.order || 'Abre la calculadora, calcula 1234 por 5 y escribe el resultado en el editor de texto' }}
+          LANG: es_ES.UTF-8
+          LANGUAGE: es
+        run: bash desktop/tests/film.sh "$ORDER" demo
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vexa-demo-linux
+          path: demo
+      - name: The video in the log
+        if: always()
+        run: |
+          tail -20 demo/app.txt demo/desktop.txt | cut -c1-300 || true
+          ffmpeg -v error -y -i demo/vexa.mp4 -vf "fps=12,scale=960:-2" -c:v libx264 -crf 28 -preset slow -an -movflags +faststart /tmp/v.mp4 \
+            && { echo "FILE vexa-linux.mp4"; base64 -w 1000 /tmp/v.mp4; echo ENDFILE; }
+      - name: What Vexa answered
+        if: always()
+        run: python3 tests/demo_says.py demo/chat.json | tee -a "$GITHUB_STEP_SUMMARY"

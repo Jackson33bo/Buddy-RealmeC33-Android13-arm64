@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Vexa
+Comment=An assistant that uses your computer
+Comment[es]=Un asistente que usa tu ordenador
+Exec=vexa
+Icon=vexa
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=assistant;asistente;voice;AI;IA;
+StartupNotify=true

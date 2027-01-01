@@ -3,9 +3,9 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "buddy-desktop"
-version = "0.1.0"
-description = "Vexa Linux desktop assistant (port of Vexa Android concept)"
+name = "vexa"
+version = "0.2.0"
+description = "Vexa for Linux: an assistant that uses your computer"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
@@ -16,8 +16,8 @@ dependencies = [
 ]
 
 [project.scripts]
-buddy-desktop = "buddy_desktop.app:main"
-vexa = "buddy_desktop.agent.__main__:main"
+vexa = "buddy_desktop.app:main"
+vexa-cli = "buddy_desktop.agent.__main__:main"
 
 [tool.setuptools]
 packages = ["buddy_desktop", "buddy_desktop.core", "buddy_desktop.providers", "buddy_desktop.voice", "buddy_desktop.vision", "buddy_desktop.desktop_integration", "buddy_desktop.ui", "buddy_desktop.assets", "buddy_desktop.agent"]

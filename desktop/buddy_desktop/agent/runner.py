@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -16,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import insist, local, screen
+from . import insist, install, local, screen
 from .memory import Memory
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
@@ -143,10 +142,14 @@ def _hear(engine: str, event: dict) -> tuple[str, str, str]:
 
 def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, session: str = "") -> tuple[bool, str, str]:
     """One turn of the agent: whether it went well, its last words (or the error) and its conversation."""
-    exe = shutil.which("claude" if job.engine == "claude" else "opencode")
+    try:
+        exe = install.find("claude") if job.engine == "claude" else install.opencode(job.heard)
+    except RuntimeError as e:
+        return False, str(e), ""
     if not exe:
-        return False, ("Falta Claude Code: instálalo con  npm i -g @anthropic-ai/claude-code" if job.engine == "claude"
-                       else "Falta OpenCode: instálalo con  npm i -g opencode-ai"), ""
+        return False, "Falta Claude Code: instálalo con  npm i -g @anthropic-ai/claude-code", ""
+    if job.stopped.is_set():
+        raise Stopped
     cmd, env = _command(job, exe, order, workdir, prompt, environment, session)
     with open(workdir / "errors", "w+", encoding="utf-8") as errors:
         p = subprocess.Popen(cmd, cwd=workdir, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
@@ -261,7 +264,7 @@ def run_order(order: str, job: Job | None = None, memory: Memory | None = None) 
             log = read_log(log_file)
             if not job.insistent or team_file.exists() or ok and not insist.again(reply, refused(log), doubted):
                 break
-            if not ok and not shutil.which("claude" if job.engine == "claude" else "opencode"):
+            if not ok and not install.find("claude" if job.engine == "claude" else "opencode"):
                 break
             doubted = doubted or ok and insist.mark(reply) == insist.DONE
             idle = 0 if ok and len(log) > before else idle + 1

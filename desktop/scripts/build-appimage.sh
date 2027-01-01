@@ -6,7 +6,7 @@ VERSION="$(python3 -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path
 ARCH="${ARCH:-x86_64}"
 BUILD_DIR="$ROOT/build/appimage"
 APPDIR="$BUILD_DIR/AppDir"
-OUT="$BUILD_DIR/Vexa-Desktop-${VERSION}-${ARCH}.AppImage"
+OUT="$BUILD_DIR/Vexa-${VERSION}-${ARCH}.AppImage"
 APPIMAGETOOL="${APPIMAGETOOL:-}"
 
 if [ -z "$APPIMAGETOOL" ]; then
@@ -21,33 +21,33 @@ if [ -z "$APPIMAGETOOL" ]; then
 fi
 
 rm -rf "$APPDIR"
-mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/buddy-desktop" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
+mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/vexa" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/scalable/apps"
 
-cp -r "$ROOT/buddy_desktop" "$APPDIR/usr/share/buddy-desktop/"
-find "$APPDIR/usr/share/buddy-desktop/buddy_desktop" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
-find "$APPDIR/usr/share/buddy-desktop/buddy_desktop" -type f -name '*.pyc' -delete 2>/dev/null || true
-cp "$ROOT/packaging/buddy-desktop.desktop" "$APPDIR/usr/share/applications/buddy-desktop.desktop"
-cp "$ROOT/packaging/buddy-desktop.desktop" "$APPDIR/buddy-desktop.desktop"
-cp "$ROOT/buddy_desktop/assets/buddy.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/buddy-desktop.svg"
-cp "$ROOT/buddy_desktop/assets/buddy.svg" "$APPDIR/buddy-desktop.svg"
+cp -r "$ROOT/buddy_desktop" "$APPDIR/usr/share/vexa/"
+find "$APPDIR/usr/share/vexa/buddy_desktop" -type d -name '__pycache__' -exec rm -rf {} + 2>/dev/null || true
+find "$APPDIR/usr/share/vexa/buddy_desktop" -type f -name '*.pyc' -delete 2>/dev/null || true
+cp "$ROOT/packaging/vexa.desktop" "$APPDIR/usr/share/applications/vexa.desktop"
+cp "$ROOT/packaging/vexa.desktop" "$APPDIR/vexa.desktop"
+cp "$ROOT/buddy_desktop/assets/vexa.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/vexa.svg"
+cp "$ROOT/buddy_desktop/assets/vexa.svg" "$APPDIR/vexa.svg"
 
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-export PYTHONPATH="$HERE/usr/share/buddy-desktop${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$HERE/usr/share/vexa${PYTHONPATH:+:$PYTHONPATH}"
 exec /usr/bin/python3 -m buddy_desktop "$@"
 EOF
 chmod 755 "$APPDIR/AppRun"
 
-cat > "$APPDIR/usr/bin/buddy-desktop" <<'EOF'
+cat > "$APPDIR/usr/bin/vexa" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
-export PYTHONPATH="$HERE/usr/share/buddy-desktop${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$HERE/usr/share/vexa${PYTHONPATH:+:$PYTHONPATH}"
 exec /usr/bin/python3 -m buddy_desktop "$@"
 EOF
-chmod 755 "$APPDIR/usr/bin/buddy-desktop"
+chmod 755 "$APPDIR/usr/bin/vexa"
 
 mkdir -p "$BUILD_DIR"
 # FUSE may be unavailable in containers; extract-and-run fallback.

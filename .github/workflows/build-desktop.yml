@@ -83,11 +83,39 @@ jobs:
       - name: Upload DEB
         uses: actions/upload-artifact@v4
         with:
-          name: buddy-desktop-deb
+          name: Vexa-Linux-deb
           path: desktop/build/deb/*.deb
 
       - name: Upload AppImage
         uses: actions/upload-artifact@v4
         with:
-          name: buddy-desktop-appimage
+          name: Vexa-Linux-AppImage
           path: desktop/build/appimage/*.AppImage
+
+  desktop:
+    name: On a virtual desktop (${{ matrix.engine }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [api, claude]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the package and what the test needs
+        run: |
+          bash desktop/scripts/build-deb.sh
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr tesseract-ocr-spa xvfb openbox picom dbus-x11 \
+            gnome-text-editor gnome-calculator adwaita-icon-theme-full >/dev/null
+          [[ ${{ matrix.engine }} != claude ]] || npm i -g @anthropic-ai/claude-code >/dev/null
+      - name: Vexa with a stand-in model
+        env:
+          ENGINE: ${{ matrix.engine }}
+          PYTHON: /usr/bin/python3
+        run: bash desktop/tests/desktop.sh shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-${{ matrix.engine }}
+          path: shots
