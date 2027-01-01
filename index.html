@@ -5,96 +5,145 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vexa: tu móvil hace lo que le pides</title>
 <meta name="description" content="Vexa es una burbuja para Android: le pides algo con tus palabras y una IA toca la pantalla por ti. Gratis y de código abierto, para móviles y para PC con BlissOS.">
-<meta name="theme-color" content="#0f3b4e">
+<meta name="theme-color" content="#ffc021">
 <meta property="og:title" content="Vexa: tu móvil hace lo que le pides">
 <meta property="og:description" content="Le pides algo con tus palabras y una IA toca la pantalla por ti. Míralo poner una alarma.">
-<meta property="og:image" content="https://jackson33bo.github.io/vexa/docs/banner.png">
+<meta property="og:image" content="https://jackson33bo.github.io/vexa/web/share.jpg">
 <link rel="icon" href="web/icon.svg" type="image/svg+xml">
+<link rel="preload" href="web/bagel.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="web/geist.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Geist;src:url(web/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Bagel;src:url(web/bagel.woff2) format("woff2");font-display:swap}
+/* Every section has its own colour, and it floods in from the bubble. Only the bubble is blue, as in the app. */
 :root{
-  color-scheme:dark;
-  --deep:#082633; --water:#14566c; --ice:#54dfff; --warm:#ffd2b8; --text:#f0fbff; --soft:#b9d8e2;
-  --rim:linear-gradient(135deg,rgba(235,252,255,.85),rgba(160,235,255,.22) 28%,rgba(255,255,255,.06) 55%,rgba(255,210,184,.5));
+  --ink:#24102f; --soft:rgba(36,16,47,.82); --btn:#24102f; --btn-t:#fff; --glass:255,255,255; --edge:rgba(36,16,47,.2);
+  --rim:linear-gradient(135deg,rgba(255,255,255,.95),rgba(255,255,255,.3) 30%,rgba(255,255,255,.12) 60%,rgba(255,255,255,.75));
 }
+:root.dark{color-scheme:dark;--ink:#fff6e6;--soft:rgba(255,246,230,.82);--btn:#ffc021;--btn-t:#24102f;--edge:rgba(255,255,255,.18)}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:96px;background:var(--deep)}
-body{margin:0;color:var(--text);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;overflow-x:hidden}
-#water{position:fixed;inset:0;width:100%;height:100%;z-index:-1;background:linear-gradient(170deg,#1b6076,#0d3a4c 45%,#082633)}
-a{color:inherit;text-underline-offset:.2em;text-decoration-color:rgba(84,223,255,.6)}
-:focus-visible{outline:3px solid var(--ice);outline-offset:3px}
+html{overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:96px;background:#ffc021}
+body{margin:0;color:var(--ink);font:400 1.0625rem/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+#field{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#ffc021}
+#field i{position:absolute;z-index:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.5),rgba(255,255,255,.12) 60%,rgba(255,255,255,.2));will-change:transform}
+#field i:nth-of-type(1){width:54vmax;height:54vmax;left:-16vmax;top:38vh;animation:drift 19s ease-in-out infinite alternate}
+#field i:nth-of-type(2){width:34vmax;height:34vmax;right:-6vmax;top:-12vmax;animation:drift 15s -6s ease-in-out infinite alternate-reverse}
+#field i:nth-of-type(3){width:15vmax;height:15vmax;left:46vw;top:62vh;animation:drift 11s -3s ease-in-out infinite alternate}
+.dark #field i{opacity:.16}
+@keyframes drift{to{transform:translate(7vmax,-6vmax) scale(1.12);border-radius:46% 54% 58% 42%/52% 44% 56% 48%}}
+#field div{position:absolute;inset:0;animation:flood 1s cubic-bezier(.55,.05,.25,1) both}
+@keyframes flood{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(150vmax at var(--x) var(--y))}}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 h1,h2,h3,p,ol,ul,dl,dd{margin:0}
-.wide{width:min(1120px,100% - 40px);margin-inline:auto}
+.wide{width:min(1160px,100% - 40px);margin-inline:auto}
 
-/* the glass: a clear body, brighter where its edge bends the light, and a rim that goes from cool to warm */
-.glass{position:relative;background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.05) 45%,rgba(255,255,255,.09));
+.glass{position:relative;background:linear-gradient(150deg,rgba(var(--glass),.5),rgba(var(--glass),.2) 45%,rgba(var(--glass),.34));
   -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
-  box-shadow:inset 0 1px 14px rgba(200,245,255,.16),0 22px 50px -24px rgba(0,18,28,.75)}
-.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--rim);pointer-events:none;
+  box-shadow:inset 0 1px 14px rgba(255,255,255,.4),0 26px 50px -26px rgba(36,16,47,.5)}
+.dark .glass{background:linear-gradient(150deg,rgba(255,255,255,.17),rgba(255,255,255,.06) 45%,rgba(255,255,255,.1));box-shadow:inset 0 1px 14px rgba(255,255,255,.1),0 26px 50px -26px rgba(0,0,0,.6)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:var(--rim);pointer-events:none;
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.dark .glass::before{opacity:.5}
 
-.bar{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:min(1120px,100% - 24px);display:flex;align-items:center;gap:4px;padding:7px 8px 7px 12px;border-radius:99px}
-.bar .name{display:flex;align-items:center;gap:9px;margin-right:auto;font-weight:650;font-size:1.15rem;letter-spacing:-.02em;text-decoration:none}
-.bar img{width:32px;height:32px}
+.bar{position:fixed;z-index:20;top:14px;left:50%;transform:translateX(-50%);width:min(1160px,100% - 24px);display:flex;align-items:center;gap:4px;padding:7px 8px 7px 10px;border-radius:99px}
+.bar .name{display:flex;align-items:center;gap:10px;margin-right:auto;font:400 1.45rem/1 Bagel,Geist,sans-serif;text-decoration:none}
+.bar img{width:38px;height:38px;border-radius:50%;background:#062733}
 .bar nav{display:flex;gap:2px}
-.bar nav a{padding:9px 15px;border-radius:99px;text-decoration:none;font-size:.96rem;font-weight:500}
-.bar nav a:hover{background:rgba(255,255,255,.13)}
-.bar nav .get{background:var(--ice);color:#04222d;font-weight:650}
-.bar nav .get:hover{background:#8aeaff}
+.bar nav a{padding:9px 15px;border-radius:99px;text-decoration:none;font-size:.96rem;font-weight:550}
+.bar nav a:hover{background:rgba(255,255,255,.3)}
+.bar nav .get,.bar nav .get:hover{background:var(--btn);color:var(--btn-t);font-weight:650}
 
-.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px 84px;align-items:center;min-height:100svh;padding:112px 0 56px}
-h1{font-weight:640;font-size:clamp(2.75rem,6.5vw,5.15rem);line-height:.98;letter-spacing:-.052em;text-wrap:balance}
-.lead{margin-top:22px;font-size:1.2rem;line-height:1.5;color:var(--soft);max-width:34em}
-.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
-.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:58px;padding:9px 26px;border-radius:99px;text-decoration:none;font-weight:650;line-height:1.25}
-.btn small{font-weight:450;font-size:.85rem;opacity:.82}
-.btn.main{background:linear-gradient(170deg,#a5efff,var(--ice) 40%,#2fc3e8);color:#04222d;box-shadow:inset 0 1px 1px #fff,inset 0 -8px 16px -8px rgba(255,255,255,.55),0 16px 34px -16px rgba(84,223,255,.8)}
-.btn.main:hover{filter:brightness(1.07)}
-.btn.glass:hover{background-color:rgba(255,255,255,.1)}
+h1,h2{font-family:Bagel,Geist,sans-serif;font-weight:400;text-wrap:balance}
+h1{font-size:clamp(3.9rem,9.6vw,8.1rem);line-height:.92;letter-spacing:-.012em}
+h1 span{display:block;white-space:nowrap}
+h1 b{display:inline-block;font-weight:400;transform-origin:50% 90%;will-change:transform}
+.in h1 b{animation:plop .95s calc(var(--i)*32ms + .25s) cubic-bezier(.3,1.5,.5,1) both}
+@keyframes plop{0%{transform:translateY(-70vh) scale(.7,1.5)}45%{transform:translateY(0) scale(1.25,.6)}70%{transform:translateY(-9%) scale(.93,1.1)}100%{transform:none}}
+h2{font-size:clamp(2.6rem,6.4vw,5rem);line-height:.96}
+.under{margin-top:20px;color:var(--soft);font-size:1.15rem;max-width:36em}
+.note{font-size:.92rem;color:var(--soft);margin-top:14px;max-width:52em}
+section{padding:104px 0}
 
-.show{display:grid;grid-template-columns:270px;justify-items:center;gap:14px}
-.phone{padding:9px;border-radius:44px;width:270px}
-.phone video{display:block;width:100%;aspect-ratio:540/1200;border-radius:35px;background:#17191d;object-fit:cover}
-.chess{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:48px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:40px 60px;align-items:center;padding:118px 0 40px}
+.lead{margin-top:26px;font-size:1.22rem;line-height:1.5;max-width:31em}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.btn{display:inline-flex;flex-direction:column;justify-content:center;min-height:62px;padding:9px 28px;border-radius:99px;text-decoration:none;font-weight:650;line-height:1.25;transition:transform .45s cubic-bezier(.3,1.9,.5,1)}
+.btn small{font-weight:450;font-size:.85rem;opacity:.85}
+.btn.main{background:var(--btn);color:var(--btn-t)}
+.btn:hover{transform:scale(1.04,.97)}.btn:active{transform:scale(1.1,.86)}
+.show{display:grid;justify-items:center;gap:14px;perspective:1100px}
+.phone{padding:9px;border-radius:46px;width:280px}
+.phone video{display:block;width:100%;aspect-ratio:540/1200;border-radius:37px;background:#17191d;object-fit:cover}
+.tilt{transform:perspective(1100px) rotateX(calc(var(--ty,0)*1deg)) rotateY(calc(var(--tx,0)*1deg)) rotate(calc(var(--tz,0)*1deg));transition:transform .25s ease-out}
+.play,.again{border:0;color:var(--ink);font:550 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
+
+/* what the film is doing, along its own time */
+.did .ask{font:400 clamp(1.5rem,2.6vw,2rem)/1.15 Bagel,Geist,sans-serif;max-width:24em}
+.track{height:10px;margin:22px 0 10px;border-radius:9px;background:rgba(255,255,255,.5);overflow:hidden}
+.track i{display:block;height:100%;border-radius:9px;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform .3s linear}
+.did ol{list-style:none;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.did button{all:unset;box-sizing:border-box;display:block;width:100%;height:100%;padding:12px 14px;border-radius:20px;cursor:pointer;line-height:1.3;transition:background .3s,transform .5s cubic-bezier(.3,1.7,.5,1)}
+.did button:focus-visible{outline:3px solid var(--ink)}
+.did time{display:block;font-variant-numeric:tabular-nums;font-weight:650}
+.did button:hover{background:rgba(255,255,255,.35)}
+.did .on button{background:#fff;color:#24102f;transform:translateY(-6px)}
+
+/* orders that slide as you scroll */
+.strip{padding:56px 0 20px;overflow:hidden;font:400 clamp(2.4rem,6vw,4.6rem)/1.2 Bagel,Geist,sans-serif;white-space:nowrap}
+.strip p{display:flex;align-items:center;gap:.45em;width:max-content;will-change:transform}
+.strip img{width:.85em;height:.85em;border-radius:50%;background:#062733}
+.strip p+p{margin-left:-38vw}
+
+/* the screen as the AI gets it: three lines a button before, one now, and the room that is left */
+.fast{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:44px 80px;align-items:center}
+.seg{display:inline-flex;margin-top:30px;padding:6px;border-radius:99px}
+.seg button{border:0;background:none;color:inherit;font:600 1rem Geist,system-ui,sans-serif;padding:12px 26px;border-radius:99px;cursor:pointer;transition:background .3s,color .3s}
+.seg [aria-pressed=true]{background:var(--btn);color:var(--btn-t)}
+.read{height:624px;border-radius:44px;padding:26px;overflow:hidden}
+.read .top{display:flex;justify-content:space-between;gap:12px;font-weight:620;margin-bottom:16px}
+.read .top b{font-variant-numeric:tabular-nums}
+.read ul{list-style:none;padding:0;display:grid;gap:10px}
+.read li{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.read li span{padding:3px 12px;border-radius:12px;background:#fff;color:#24102f;font-size:.93rem;line-height:1.5;white-space:nowrap}
+.read li span:first-child{background:#24102f;color:#fff}
+.read li span+span{margin-left:26px}
+.read.now li{flex-direction:row;gap:0;height:38px}
+.read.now li span{padding-block:7px;border-radius:0}.read.now li span+span{margin-left:0}
+.read.now li span:first-child{border-radius:14px 0 0 14px}.read.now li span:last-child{border-radius:0 14px 14px 0;padding-left:0}
+.saved{position:absolute;inset:auto 26px 26px;height:250px;display:grid;place-content:center;justify-items:center;text-align:center;opacity:0;transform:scale(.3);transition:opacity .2s,transform .2s}
+.saved b{font:400 7.4rem/.9 Bagel,Geist,sans-serif}
+.read.now .saved{opacity:1;transform:none;transition:opacity .2s .45s,transform .7s .45s cubic-bezier(.3,1.7,.5,1)}
+
+.chess{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:48px 80px;align-items:center}
 .chess video{aspect-ratio:654/1452}
-@media(max-width:760px){.chess{grid-template-columns:minmax(0,1fr);justify-items:center;gap:28px}}
-.play{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
-.did{margin-top:38px;max-width:31em}
-.did .ask{font-weight:600;margin-bottom:10px}
-.did ol{list-style:none;padding:0}
-.did button{all:unset;box-sizing:border-box;display:flex;gap:14px;width:100%;padding:4px 0;cursor:pointer;color:#a5c9d5;transition:color .3s}
-.did button:focus-visible{outline:3px solid var(--ice);border-radius:8px}
-.did time{font-variant-numeric:tabular-nums;min-width:2.9em}
-.did button:hover,.did .on button{color:var(--text)}
-.did .on button{font-weight:600}
-.did .on time{color:var(--ice)}
-.note{font-size:.92rem;color:var(--soft);margin-top:12px}
+.hop{--q:min(70px,10.5vw);position:relative;width:calc(var(--q)*8);height:calc(var(--q)*3);margin-top:48px;border-radius:18px;background:conic-gradient(#24102f 25%,rgba(255,255,255,.75) 0 50%,#24102f 0 75%,rgba(255,255,255,.75) 0) 0 0/calc(var(--q)*2) calc(var(--q)*2)}
+.hop b{position:absolute;left:0;top:0;width:var(--q);height:var(--q);display:grid;place-items:center;font:400 calc(var(--q)*.86)/1 "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols2",sans-serif;color:#ff5d73;-webkit-text-stroke:2px #fff;paint-order:stroke fill;will-change:transform}
 
-section{padding:88px 0}
-h2{font-weight:630;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.05;letter-spacing:-.042em;text-wrap:balance}
-.under{margin-top:16px;color:var(--soft);font-size:1.12rem;max-width:38em}
-
+.asks{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto 1fr;gap:26px 80px;margin-top:44px;align-items:start}
+.asks .tell{padding:0 20px;align-content:start}
+.demo{grid-column:2;grid-row:1/3;display:grid;gap:14px;justify-items:center}
+.set{padding:9px;border-radius:50px;width:320px}
 /* the try-it phone: seven orders, each carried out its own way */
 .asks{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:auto 1fr;gap:26px 72px;margin-top:40px;align-items:start}
 .asks .tell{padding:0 20px;align-content:start}
 .demo{grid-column:2;grid-row:1/3;display:grid;gap:14px;justify-items:center}
 .set{padding:9px;border-radius:50px;width:320px}
-.stage{--paper:#f3f7f8;--ink:#10242c;--dim:#5b7480;--line:#d6e2e6;--card:#fff;--hit:#0a7d9c;position:relative;height:620px;border-radius:41px;overflow:hidden;background:var(--paper);color:var(--ink);font-size:.95rem;line-height:1.35;user-select:none;-webkit-user-select:none}
+.stage{--paper:#f7f3f9;--ink:#24102f;--dim:#6d5b78;--line:#e4dbe9;--card:#fff;--hit:#b3166f;--pop:#ff9bd2;position:relative;height:620px;border-radius:41px;overflow:hidden;background:var(--paper);color:var(--ink);font-size:.95rem;line-height:1.35;user-select:none;-webkit-user-select:none}
 .stage button{font:600 .95rem Geist,system-ui,sans-serif;border:0;border-radius:99px;padding:12px 18px;cursor:pointer;background:var(--line);color:var(--ink)}
 .stage button.yes{background:var(--hit);color:#fff}
 .stage button:focus-visible{outline-color:var(--hit)}
 .stage .nudge{animation:nudge 1.5s ease-in-out infinite}
-@keyframes nudge{50%{box-shadow:0 0 0 9px rgba(10,125,156,.2)}}
+@keyframes nudge{50%{box-shadow:0 0 0 9px color-mix(in srgb,var(--hit) 22%,transparent)}}
 .clock{position:absolute;top:13px;left:24px;font-size:.8rem;font-weight:600;z-index:3}
 .app{position:absolute;inset:0;padding:48px 18px 90px}
 .app h4{margin:0 0 16px;font-size:1.35rem;font-weight:640;letter-spacing:-.03em}
 .me{position:absolute;z-index:6;right:12px;bottom:18px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px)}
-.me img{width:52px;height:52px;border-radius:50%;background:#062733;box-shadow:0 8px 20px -6px rgba(0,30,45,.7);flex:none}
+.me img{width:52px;height:52px;border-radius:50%;background:#062733;box-shadow:0 8px 20px -6px rgba(36,16,47,.6);flex:none}
 .me.busy img{animation:spin 2.6s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
-.me span{background:#7be6ff;color:#04222d;font-weight:550;font-size:.88rem;padding:9px 14px;border-radius:18px 18px 4px 18px;transition:opacity .25s,transform .25s}
+.me span{background:#24102f;color:#fff;font-weight:550;font-size:.88rem;padding:9px 14px;border-radius:18px 18px 4px 18px;transition:opacity .25s,transform .25s}
 .me span:empty{opacity:0;transform:translateX(12px)}
 .arrow{position:absolute;z-index:5;left:0;top:0;width:26px;height:26px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))}
 .msg{width:fit-content;max-width:82%;padding:10px 15px;border-radius:20px 20px 20px 5px;background:var(--card);margin-bottom:10px}
@@ -103,31 +152,31 @@ h2{font-weight:630;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.05;letter-sp
 .field{position:absolute;left:14px;right:14px;bottom:88px;min-height:46px;padding:12px 18px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
 .field:after{content:"";display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-.15em;background:var(--hit);animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:0}}
-.okay{position:absolute;z-index:4;left:14px;right:14px;top:210px;padding:20px;border-radius:26px;background:#0b3345;color:#f0fbff;box-shadow:0 26px 50px -14px rgba(0,25,38,.65);animation:rise .5s cubic-bezier(.2,1.25,.4,1)}
+.okay{position:absolute;z-index:4;left:14px;right:14px;top:210px;padding:20px;border-radius:26px;background:#24102f;color:#fff;box-shadow:0 26px 50px -14px rgba(36,16,47,.55);animation:rise .5s cubic-bezier(.2,1.25,.4,1)}
 @keyframes rise{from{transform:translateY(60px) scale(.94);opacity:0}}
-.okay p{margin:6px 0 16px;color:#b9d8e2}.okay div{display:flex;gap:9px}.okay button{flex:1;padding-inline:8px;background:rgba(255,255,255,.15);color:#fff}.okay button.yes{background:#54dfff;color:#04222d}
+.okay p{margin:6px 0 16px;color:#d9c9e2}.okay div{display:flex;gap:9px}.okay button{flex:1;padding-inline:8px;background:rgba(255,255,255,.15);color:#fff}.okay button.yes{background:var(--pop);color:#24102f}
 .vol{position:relative;width:104px;height:290px;margin:26px auto 22px;border-radius:52px;background:var(--line);overflow:hidden}
-.vol i{position:absolute;inset:0;background:linear-gradient(#1cc4ea,#7be6ff);transform:translateY(calc(100% - var(--v)*1%));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
-.vol b{position:absolute;inset:auto 0 18px;text-align:center;font-size:1.3rem;font-weight:650;color:#10242c}
+.vol i{position:absolute;inset:0;background:var(--pop);transform:translateY(calc(100% - var(--v)*1%));transition:transform .7s cubic-bezier(.3,1.5,.5,1)}
+.vol b{position:absolute;inset:auto 0 18px;text-align:center;font-size:1.3rem;font-weight:650;color:#24102f}
 .pair{display:flex;gap:10px;justify-content:center}.pair button{min-width:92px}
 .row{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px 18px;border-radius:20px;background:var(--card);margin-bottom:9px;font-weight:500}
 .stage button.row{border-radius:20px;background:var(--card);font-weight:500}
 .sw{width:48px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .3s;flex:none}
 .sw:after{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
 .on>.sw{background:var(--hit)}.on>.sw:after{transform:translateX(20px)}
-.halo{position:relative}.halo:before{content:"";position:absolute;inset:-5px;border-radius:25px;border:3px solid #1cc4ea;animation:halo 1.2s ease-in-out infinite}
+.halo{position:relative}.halo:before{content:"";position:absolute;inset:-5px;border-radius:25px;border:3px solid var(--hit);animation:halo 1.2s ease-in-out infinite}
 @keyframes halo{50%{inset:-10px;border-radius:30px;opacity:.35}}
-.app.night{--paper:#0c161b;--ink:#e9f5f9;--dim:#93adb8;--line:#33464f;--card:#1a282f;--hit:#54dfff;background:var(--paper);color:var(--ink);animation:night .8s ease-out}
+.app.night{--paper:#1a0f22;--ink:#f6effa;--dim:#b9a6c6;--line:#4a3a56;--card:#2b1c36;--hit:#a98bff;background:var(--paper);color:var(--ink);animation:night .8s ease-out}
 @keyframes night{from{clip-path:circle(0 at 84% 118px)}to{clip-path:circle(820px at 84% 118px)}}
 .rule2{padding:18px;border-radius:22px;background:var(--card)}.rule2 small{display:block;color:var(--dim)}.rule2 small+*{display:block;margin-bottom:12px;font-weight:600}.rule2 :last-child{margin:0}
-.disc{width:150px;height:150px;margin:24px auto 20px;border-radius:50%;background:radial-gradient(circle,#f3f7f8 0 9px,#54dfff 10px 32px,#0b3345 33px);display:grid;place-items:center;opacity:.35;transition:opacity .4s}
+.disc{width:150px;height:150px;margin:24px auto 20px;border-radius:50%;background:radial-gradient(circle,#f7f3f9 0 9px,var(--pop) 10px 32px,#24102f 33px);display:grid;place-items:center;opacity:.35;transition:opacity .4s}
 .bars{display:flex;gap:6px;height:44px;justify-content:center;align-items:flex-end;margin-bottom:20px}.bars i{width:9px;height:100%;border-radius:5px;background:var(--hit);transform:scaleY(.12);transform-origin:bottom}
 .plays .disc{opacity:1;animation:spin 3s linear infinite}.plays .bars i{animation:beat .7s ease-in-out infinite alternate}.bars i:nth-child(2n){animation-duration:.5s!important}.bars i:nth-child(3n){animation-duration:.9s!important}
 @keyframes beat{to{transform:scaleY(1)}}
 .mid{display:block;margin:auto}
 .shop{position:relative;padding:18px 20px;border-radius:24px;background:var(--card);margin-bottom:12px;overflow:hidden;transition:transform .5s cubic-bezier(.3,1.4,.5,1),opacity .4s}
 .shop b{display:block;font-size:2rem;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums}.shop small{color:var(--dim)}
-.shop:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(28,196,234,.28) 50%,transparent 70%);transform:translateX(-100%)}
+.shop:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--pop) 55%,transparent) 50%,transparent 70%);transform:translateX(-100%)}
 .shop.look:after{animation:look 1s linear infinite}@keyframes look{to{transform:translateX(100%)}}
 .shop.best{transform:scale(1.05);box-shadow:0 0 0 3px var(--hit)}.shop.worse{opacity:.5}
 .say{padding-top:70px;font-size:1.75rem;line-height:1.32;font-weight:620;letter-spacing:-.03em}
@@ -136,84 +185,88 @@ h2{font-weight:630;font-size:clamp(2rem,4.4vw,3.2rem);line-height:1.05;letter-sp
 .opens{position:absolute;z-index:4;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;background:#c4302b;color:#fff;font-size:1.7rem;font-weight:650;animation:opens .6s cubic-bezier(.3,1,.4,1)}
 .opens:before{content:"";border:solid transparent;border-width:32px 0 32px 54px;border-left-color:#fff;margin-left:12px}
 @keyframes opens{from{clip-path:inset(42% 34% round 30px)}to{clip-path:inset(0 0 round 0)}}
-.board{position:relative;width:284px;height:284px;margin:54px -1px 20px;border-radius:14px;overflow:hidden;background:conic-gradient(#8aa6ad 25%,#e8efe4 0 50%,#8aa6ad 0 75%,#e8efe4 0) 0 0/25% 25%}
+.board{position:relative;width:284px;height:284px;margin:54px -1px 20px;border-radius:14px;overflow:hidden;background:conic-gradient(#5fb98a 25%,#f1f7e6 0 50%,#5fb98a 0 75%,#f1f7e6 0) 0 0/25% 25%}
 .board b{position:absolute;width:12.5%;height:12.5%;display:grid;place-items:center;font:400 29px/1 "DejaVu Sans","Segoe UI Symbol","Noto Sans Symbols2",sans-serif;transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .2s}
-.board .w{color:#fff;-webkit-text-stroke:1.1px #10242c}.board .b{color:#143d3a}
+.board .w{color:#fff;-webkit-text-stroke:1.1px #24102f}.board .b{color:#24102f}
 .board .mate{background:#e5484d;border-radius:4px;animation:shake .4s 2}@keyframes shake{25%{margin-left:-4px}75%{margin-left:4px}}
 .turn{text-align:center;font-size:1.25rem;font-weight:620;min-height:1.4em}
-.again{border:0;color:var(--text);font:500 .95rem Geist,system-ui,sans-serif;padding:10px 20px;border-radius:99px;cursor:pointer}
-.drip{position:fixed;z-index:0;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;border:1.5px solid rgba(160,238,255,.75);animation:drip .9s ease-out forwards}
-@keyframes drip{to{transform:scale(11);opacity:0}}
-.list{position:relative;padding:9px;border-radius:34px}
-.list button{position:relative;display:block;width:100%;border:0;background:none;color:var(--soft);font:500 1.07rem/1.35 Geist,system-ui,sans-serif;text-align:left;padding:16px 20px;border-radius:26px;cursor:pointer;transition:color .25s}
-.list button:hover,.list button[aria-selected=true]{color:var(--text)}
-.drop{position:absolute;left:9px;right:9px;top:0;height:56px;border-radius:26px;background:linear-gradient(160deg,rgba(84,223,255,.5),rgba(84,223,255,.2));box-shadow:inset 0 1px 1px rgba(255,255,255,.65),inset 0 -10px 18px -10px rgba(255,255,255,.4),0 10px 22px -12px rgba(0,20,30,.8);transition:transform .5s cubic-bezier(.3,1.35,.45,1),height .3s}
+
+.list{position:relative;padding:9px;border-radius:36px}
+.list button{position:relative;display:block;width:100%;border:0;background:none;color:var(--ink);font:550 1.07rem/1.35 Geist,system-ui,sans-serif;text-align:left;padding:16px 20px;border-radius:28px;cursor:pointer;transition:color .25s}
+.list button[aria-selected=true]{color:#fff}
+.drop{position:absolute;left:9px;right:9px;top:0;height:56px;border-radius:28px;background:#24102f;transition:transform .55s cubic-bezier(.3,1.5,.45,1),height .3s}
 .tell{display:grid}
-.tell h3{font-weight:620;font-size:1.65rem;line-height:1.15;letter-spacing:-.03em}
+.tell h3{font:400 2rem/1.05 Bagel,Geist,sans-serif}
 .tell p{margin-top:12px;color:var(--soft);font-size:1.1rem;max-width:32em}
 .tell [hidden]{display:none}
 
-.rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px 76px;align-items:center}
-.rule img{display:block;width:250px;height:470px;object-fit:cover;object-position:top;border-radius:32px}
-.frame{padding:8px;border-radius:40px}
-.rule dl{margin-top:26px;display:grid;gap:18px;max-width:36em}
-.rule dt{font-weight:620;font-size:1.12rem}
+.rule{display:grid;grid-template-columns:auto minmax(0,1fr);gap:36px 84px;align-items:center}
+.rule img{display:block;width:264px;height:500px;object-fit:cover;object-position:top;border-radius:36px}
+.frame{padding:9px;border-radius:45px}
+.rule dl{margin-top:30px;display:grid;gap:20px;max-width:36em}
+.rule dt{font-weight:650;font-size:1.15rem}
 .rule dd{color:var(--soft)}
 
-.files{display:grid;grid-template-columns:1fr 1fr;border-radius:40px;margin-top:38px}
-.files>div{padding:34px 36px;display:flex;flex-direction:column;align-items:flex-start}
+.files{display:grid;grid-template-columns:1fr 1fr;border-radius:44px;margin-top:40px}
+.files>div{padding:36px 38px;display:flex;flex-direction:column;align-items:flex-start}
 .files .btn{margin-top:auto}
-.files>div+div{border-left:1px solid rgba(255,255,255,.14)}
-.files h3{font-size:1.5rem;font-weight:620;letter-spacing:-.03em}
-.files p{margin:8px 0 22px;color:var(--soft)}
-.how{display:grid;grid-template-columns:1fr 1fr;gap:32px 72px;margin-top:52px}
-.how h3{font-size:1.2rem;font-weight:620;margin-bottom:10px}
+.files>div+div{border-left:1px solid var(--edge)}
+.files h3{font:400 2rem/1.05 Bagel,Geist,sans-serif}
+.files p{margin:10px 0 24px;color:var(--soft)}
+.how{display:grid;grid-template-columns:1fr 1fr;gap:32px 72px;margin-top:56px}
+.how h3{font-size:1.2rem;font-weight:650;margin-bottom:10px}
 .how ol,.how ul{padding-left:1.25em;display:grid;gap:9px;color:var(--soft)}
-.how li::marker{color:var(--ice);font-weight:600}
-
 footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:8px}
 
+/* a touch throws drops of the other colours */
+.drip{position:fixed;z-index:40;width:16px;height:16px;margin:-8px;border-radius:50%;pointer-events:none;animation:drip .75s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes drip{to{transform:translate(var(--dx),var(--dy)) scale(0)}}
+
 /* the bubble: the app's own, a drop you can carry over the page */
-#bubble{position:fixed;z-index:30;left:0;top:0;width:104px;height:104px;border:0;padding:0;border-radius:50%;cursor:grab;touch-action:none;
+#bubble{position:fixed;z-index:30;left:0;top:0;width:108px;height:108px;border:0;padding:0;border-radius:50%;cursor:grab;touch-action:none;
   transition:opacity .3s,visibility .3s;
-  background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.42),rgba(255,255,255,.04) 42%,rgba(84,223,255,.1));
-  box-shadow:inset 0 0 16px rgba(190,244,255,.5),inset -5px -7px 14px -5px rgba(255,210,184,.42),0 18px 34px -12px rgba(0,16,26,.7)}
+  background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.6),rgba(255,255,255,.06) 42%,rgba(255,255,255,.16));
+  box-shadow:inset 0 0 16px rgba(255,255,255,.65),inset -5px -7px 14px -5px rgba(255,255,255,.6),0 20px 34px -12px rgba(36,16,47,.55)}
 #bubble.lens{-webkit-backdrop-filter:url(#bend);backdrop-filter:url(#bend)}
 #bubble:active{cursor:grabbing}
 #bubble.away{opacity:0;visibility:hidden}
-#bubble img{position:absolute;inset:27px;width:50px;height:50px;pointer-events:none}
+#bubble img{position:absolute;inset:25px;width:58px;height:58px;border-radius:50%;background:#062733;pointer-events:none}
+#bubble span{position:absolute;right:100%;top:50%;margin:-20px 8px 0;padding:8px 15px;border-radius:18px 18px 4px 18px;background:#24102f;color:#fff;font:600 .92rem/1.5 Geist,sans-serif;animation:hint 1.6s ease-in-out infinite alternate;transition:opacity .3s}
+@keyframes hint{to{transform:translateX(-7px)}}
+#bubble.met span{opacity:0}
 #bubble.home{transition:transform .55s cubic-bezier(.3,1.3,.45,1),opacity .3s,visibility .3s}
 
-@media(max-width:900px){
-  .hero{grid-template-columns:minmax(0,1fr);gap:46px;min-height:0;padding-bottom:30px}
-  .hero>div:first-child{display:contents}
-  .top{order:0}.show{order:1;justify-self:center}.did{order:2;margin-top:0}
-  .rule,.files,.how{grid-template-columns:minmax(0,1fr)}
-  .rule .frame{justify-self:center;order:1}
-  .files>div+div{border-left:0;border-top:1px solid rgba(255,255,255,.14)}
+@media(min-width:941px){.show .play{justify-self:start;margin-left:22px}}
+@media(max-width:940px){
+  .hero,.fast,.chess,.rule,.files,.how{grid-template-columns:minmax(0,1fr)}
+  .hero{gap:44px;padding-top:108px}
+  .chess>.phone,.rule .frame{justify-self:center}.rule .frame{order:1}
+  .did ol{grid-template-columns:1fr;gap:2px}
+  .did button{display:flex;gap:14px;padding:9px 14px}.did time{min-width:2.9em}.did .on button{transform:translateX(6px)}
+  .files>div+div{border-left:0;border-top:1px solid var(--edge)}
   .files>div{padding:28px 26px}
-  section{padding:60px 0}
-}
-@media(max-width:900px){
+  section{padding:68px 0}
   .asks{grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:24px}
   .demo{grid-column:1;grid-row:2}
-  .list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;border-radius:0;padding:9px 20px;scroll-snap-type:x proximity}
+  .list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;border-radius:0;padding:9px 20px;scroll-snap-type:x proximity;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .list::before,.drop{display:none}
-  .list button{flex:none;width:auto;max-width:78vw;padding:12px 18px;scroll-snap-align:center;background:rgba(255,255,255,.08)}
-  .list button[aria-selected=true]{background:rgba(84,223,255,.36)}
+  .list button{flex:none;width:auto;max-width:78vw;padding:12px 18px;scroll-snap-align:center;background:rgba(255,255,255,.4)}
+  .list button[aria-selected=true]{background:#24102f}
 }
 @media(max-width:560px){
   .bar nav a:not(.get){display:none}
+  h1{font-size:min(17.6vw,5.4rem)}
   .go .btn{width:100%;align-items:center}
-  #bubble{width:64px;height:64px}
-  #bubble img{inset:15px;width:34px;height:34px}
+  .read{padding:20px 16px;border-radius:34px}.read li span{font-size:.86rem;padding-inline:9px}
+  #bubble{width:68px;height:68px}
+  #bubble img{inset:14px;width:40px;height:40px}
 }
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.say .bye{display:none}}
-@media(prefers-reduced-transparency:reduce){.glass{background:#164557;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}.say .bye{display:none}.tilt{transform:none}}
+@media(prefers-reduced-transparency:reduce){.glass,.dark .glass{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}.dark .glass{background:#45255a}}
 </style>
 </head>
 <body>
-<canvas id="water" aria-hidden="true"></canvas>
+<div id="field" aria-hidden="true"><i></i><i></i><i></i></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="map" result="map" x="0" y="0" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" in2="map" scale="0" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation=".7"/></filter></svg>
 
 <header class="bar glass">
@@ -228,45 +281,71 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
 </header>
 
 <main>
-<div class="wide hero" id="inicio">
+<div class="wide hero" id="inicio" data-field="#ffc021">
   <div>
-    <div class="top">
-      <h1>Tu móvil hace lo que le pides</h1>
-      <p class="lead">Vexa es una burbuja para Android. Le hablas o le escribes, y una IA lee la pantalla, toca y escribe por ti. Es gratis y de código abierto.</p>
-      <div class="go">
-        <a class="btn main" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk">Descargar para móvil<small>Android 11 o posterior, 50 MB</small></a>
-        <a class="btn glass" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk">Descargar para BlissOS<small>PC de 64 bits, 61 MB</small></a>
-      </div>
-    </div>
-    <div class="did">
-      <p class="ask">«Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio»</p>
-      <ol id="steps">
-        <li><button data-t="4"><time>0:04</time>Abre el Reloj</button></li>
-        <li><button data-t="26"><time>0:26</time>Lee la pantalla</button></li>
-        <li><button data-t="32"><time>0:32</time>Entra en Alarma y añade una</button></li>
-        <li><button data-t="43"><time>0:43</time>Elige las 7 y luego los 30 minutos</button></li>
-        <li><button data-t="55"><time>0:55</time>Escribe «Gimnasio» en la etiqueta</button></li>
-        <li><button data-t="68"><time>1:08</time>Te dice que ya está</button></li>
-      </ol>
-      <p class="note">Grabado en un Android simulado con el modelo gratis de OpenCode, a velocidad real. Solo se ha cortado la espera del final.</p>
+    <h1 aria-label="Tu móvil hace lo que le pides"><span>Tu móvil</span><span>hace lo que</span><span>le pides</span></h1>
+    <p class="lead">Vexa es una burbuja para Android. Le hablas o le escribes, y una IA lee la pantalla, toca y escribe por ti. Es gratis y de código abierto.</p>
+    <div class="go">
+      <a class="btn main" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-android-arm64.apk">Descargar para móvil<small>Android 11 o posterior, 50 MB</small></a>
+      <a class="btn glass" href="https://github.com/Jackson33bo/vexa/releases/latest/download/vexa-blissos-x86_64.apk">Descargar para BlissOS<small>PC de 64 bits, 61 MB</small></a>
     </div>
   </div>
   <div class="show">
-    <div class="phone glass"><video id="film" src="docs/video/vexa-alarm.mp4" poster="web/alarm.jpg" muted loop playsinline preload="metadata" aria-label="Vexa pone una alarma a las 7:30 en el Reloj de Android"></video></div>
+    <div class="phone glass tilt"><video id="film" src="docs/video/vexa-alarm.mp4" poster="web/alarm.jpg" muted loop playsinline preload="metadata" aria-label="Vexa pone una alarma a las 7:30 en el Reloj de Android"></video></div>
     <button class="play glass" id="play" type="button">Reproducir</button>
   </div>
 </div>
 
-<section id="ajedrez"><div class="wide chess">
+<div class="wide did">
+  <p class="ask">«Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio»</p>
+  <div class="track" aria-hidden="true"><i id="line"></i></div>
+  <ol id="steps">
+    <li><button data-t="4"><time>0:04</time>Abre el Reloj</button></li>
+    <li><button data-t="26"><time>0:26</time>Lee la pantalla</button></li>
+    <li><button data-t="32"><time>0:32</time>Entra en Alarma y añade una</button></li>
+    <li><button data-t="43"><time>0:43</time>Elige las 7 y luego los 30 minutos</button></li>
+    <li><button data-t="55"><time>0:55</time>Escribe «Gimnasio» en la etiqueta</button></li>
+    <li><button data-t="68"><time>1:08</time>Te dice que ya está</button></li>
+  </ol>
+  <p class="note">Grabado en un Android simulado con la 2.13.17 y el modelo gratis de OpenCode, a velocidad real. Solo se ha cortado la espera del final.</p>
+</div>
+
+<div class="strip" aria-hidden="true">
+  <p><span>Pon una alarma</span><img src="web/core.svg" alt=""><span>Sube el volumen</span><img src="web/core.svg" alt=""><span>Responde a Sam</span><img src="web/core.svg" alt=""><span>Abre YouTube</span><img src="web/core.svg" alt=""><span>Enciende la linterna</span></p>
+  <p><span>Compara estos precios</span><img src="web/core.svg" alt=""><span>Juega al ajedrez</span><img src="web/core.svg" alt=""><span>Pon el tema oscuro</span><img src="web/core.svg" alt=""><span>Pon mi canción</span><img src="web/core.svg" alt=""><span>Abre Ajustes</span></p>
+</div>
+
+<section id="rapida" data-field="#ff8468"><div class="wide fast">
+  <div>
+    <h2>Lee menos y acaba antes</h2>
+    <p class="under">Para usar una app, la IA lee lo que hay en la pantalla. En la 2.13.19 cada botón le llega en una sola línea, con todos sus textos. Además, planea varios pasos juntos en vez de pararse en cada uno.</p>
+    <div class="seg glass" role="group" aria-label="Cómo le llega la pantalla a la IA"><button type="button" aria-pressed="true" id="before">Antes</button><button type="button" aria-pressed="false" id="after">Ahora</button></div>
+    <p class="note">Medido en los Ajustes de un Android 13 simulado, contando letras. En el Reloj es un 27&nbsp;% menos; en otras apps, como Chrome, no cambia. El dibujo es una versión simplificada.</p>
+  </div>
+  <div class="read glass" id="read">
+    <div class="top"><span>Ajustes, para la IA</span><b id="count">1140 letras</b></div>
+    <ul>
+      <li><span>Botón</span><span>Red e internet</span><span>Móvil, wifi</span></li>
+      <li><span>Botón</span><span>Dispositivos</span><span>Bluetooth</span></li>
+      <li><span>Botón</span><span>Aplicaciones</span><span>Recientes</span></li>
+      <li><span>Botón</span><span>Batería</span><span>100 %</span></li>
+      <li><span>Botón</span><span>Almacenamiento</span><span>41 % usado</span></li>
+    </ul>
+    <p class="saved"><b>39&nbsp;%</b>menos que leer</p>
+  </div>
+</div></section>
+
+<section id="ajedrez" data-field="#7fe3a6"><div class="wide chess">
   <div>
     <h2>Gana una partida de ajedrez</h2>
     <p class="under">Vexa juega con blancas en Chess.com contra Grook, un bot de nivel 300. Mira el tablero, elige la jugada y arrastra la pieza, hasta el jaque mate.</p>
     <p class="note">Grabado en un móvil de verdad con Claude Code y Opus, a velocidad real y con la imagen ampliada. Se han cortado los preparativos del principio, de unos dos minutos y medio, y lo que viene después del mate. Con otros modelos puede ir más lento o jugar peor.</p>
+    <div class="hop" aria-hidden="true"><b>♞&#xFE0E;</b></div>
   </div>
-  <div class="phone glass"><video src="docs/video/vexa-chess.mp4" poster="web/chess.jpg" controls muted playsinline preload="none" aria-label="Vexa gana una partida de ajedrez en Chess.com"></video></div>
+  <div class="phone glass tilt"><video src="docs/video/vexa-chess.mp4" poster="web/chess.jpg" controls muted playsinline preload="none" aria-label="Vexa gana una partida de ajedrez en Chess.com"></video></div>
 </div></section>
 
-<section id="pide"><div class="wide">
+<section id="pide" data-field="#ff9bd2"><div class="wide">
   <h2>Pídelo como se lo dirías a alguien</h2>
   <p class="under">Elige una frase y mira cómo la hace. El móvil de esta sección es un dibujo que puedes tocar.</p>
   <div class="asks">
@@ -296,8 +375,8 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   </div>
 </div></section>
 
-<section id="control"><div class="wide rule">
-  <div class="frame glass"><img src="docs/screens/vexa/es-guide.jpg" alt="Primera pantalla de Vexa, con la explicación de que siempre pide aprobación" width="720" height="1584" loading="lazy"></div>
+<section id="control" data-field="#bfa4ff"><div class="wide rule">
+  <div class="frame glass tilt"><img src="docs/screens/vexa/es-guide.jpg" alt="Primera pantalla de Vexa, con la explicación de que siempre pide aprobación" width="720" height="1584" loading="lazy"></div>
   <div>
     <h2>La IA trabaja. Tú decides.</h2>
     <dl>
@@ -308,7 +387,7 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   </div>
 </div></section>
 
-<section id="descargar"><div class="wide">
+<section id="descargar" data-field="#2b0f3a"><div class="wide">
   <h2>Descarga Vexa</h2>
   <p class="under">Es una versión temprana, probada sobre todo en Android simulados. Encontrarás fallos: cuéntalos en <a href="https://github.com/Jackson33bo/vexa/issues">GitHub</a>.</p>
   <div class="files glass">
@@ -317,7 +396,7 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   </div>
   <div class="how">
     <div><h3>Cómo se instala</h3><ol><li>Abre el APK. Si Android lo pide, permite instalar desde tu navegador.</li><li>Sigue la guía del primer inicio: elige una IA y activa el permiso de accesibilidad, con el que Vexa lee y toca la pantalla.</li><li>Pídele algo sencillo, como poner una alarma.</li></ol></div>
-    <div id="novedades"><h3>Novedades de la 2.13.18</h3><ul><li>Entiende mejor las órdenes sencillas, aunque digas palabras de más.</li><li>Busca sus propias actualizaciones y te avisa cuando hay una.</li><li>Puede estar en el mismo móvil que Buddy.</li><li>Recuperar una copia abre directamente su carpeta.</li></ul><p class="note"><a href="https://github.com/Jackson33bo/vexa/releases/latest">Ver todos los cambios</a></p></div>
+    <div id="novedades"><h3>Novedades de la 2.13.19</h3><ul><li>La IA recibe la pantalla más corta, así que tiene menos que leer.</li><li>Planea varios pasos juntos y no se para a comentar cada uno.</li><li>Lo delicado, como enviar o pagar, sigue pidiendo tu permiso.</li><li>Se instala encima de la 2.13.18 sin perder nada.</li></ul><p class="note"><a href="https://github.com/Jackson33bo/vexa/releases/latest">Ver todos los cambios</a></p></div>
   </div>
 </div></section>
 </main>
@@ -327,32 +406,73 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   <p>Vortexia Technologies</p>
 </footer>
 
-<button id="bubble" type="button" aria-label="Burbuja de Vexa: ir a los ejemplos"><img src="web/core.svg" alt=""></button>
+<button id="bubble" type="button" aria-label="Burbuja de Vexa: ir a los ejemplos"><img src="web/core.svg" alt=""><span aria-hidden="true">Arrástrame</span></button>
 
 <script>
 const $ = s => document.querySelector(s), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-// Light through water, painted once and small, as the app does it: nothing is redrawn while you scroll.
-(() => {
-  const c = $('#water'), w = c.width = 240, h = c.height = Math.round(240 * Math.min(2.2, Math.max(.6, innerHeight / innerWidth)));
-  const g = c.getContext('2d'), im = g.createImageData(w, h), k = 7 / Math.max(w, h);
-  const vein = (x, y) => { // the bright folds of light on the floor of a pool
-    for (let n = 1; n < 4; n++) { const a = x; x += .62 / n * Math.sin(n * 1.7 * y + n * 1.3); y += .62 / n * Math.cos(n * 1.5 * a + n * 2.1); }
-    return Math.pow(1 - Math.abs(Math.sin(x * 1.25 + y * .7)), 3) + Math.pow(1 - Math.abs(Math.sin(y * 1.15 - x * .6 + 1)), 3);
+// The colour of each part of the page floods in from where the bubble is
+const field = $('#field'), toys = ['#ff9bd2', '#a6e85a', '#ff8468', '#bfa4ff', '#ffd23f', '#7fe3a6']; let colour = '#ffc021', toy = 0;
+const hues = [['#ff9bd2', '#b3166f'], ['#ffd23f', '#8a5a00'], ['#bfa4ff', '#5a2fd0'], ['#ff9d5c', '#a84300'], ['#a6e85a', '#3b7000'], ['#ff8f8a', '#c4302b'], ['#7fe3a6', '#0b7a45']];
+const flood = (to, x, y) => {
+  if (to === colour) return; colour = to;
+  const d = document.createElement('div'); d.style.cssText = `background:${to};--x:${x}px;--y:${y}px`;
+  const end = () => { if (!d.isConnected) return; field.style.background = to; while (field.querySelector('div') !== d) field.querySelector('div').remove(); d.remove(); };
+  field.append(d); calm ? end() : d.onanimationend = end;
+  document.documentElement.classList.toggle('dark', to === '#2b0f3a'); $('meta[name=theme-color]').content = to;
+};
+let part = null;
+const look = from => { // the part in the middle of the window gives its colour; `from`: what was touched
+  const mid = innerHeight * .55, now = [...document.querySelectorAll('[data-field]')].filter(e => e.getBoundingClientRect().top < mid).pop();
+  if (!now || now === part && !from) return; if (from && now.id !== 'pide') return;
+  if (part && now !== part) bub.classList.add('met'); part = now;
+  const r = (from || bub).getBoundingClientRect(); flood(now.dataset.field, r.left + r.width / 2, r.top + r.height / 2);
+};
+
+// The title falls letter by letter, and its letters give way under the pointer
+let n = 0; document.querySelectorAll('h1 span').forEach(l => { l.setAttribute('aria-hidden', true); l.innerHTML = l.textContent.split(' ').map(w => [...w].map(c => `<b style="--i:${n++}">${c}</b>`).join('')).join(' '); });
+const letters = [...document.querySelectorAll('h1 b')];
+if (!calm) {
+  document.documentElement.classList.add('in'); let boxes = null;
+  setTimeout(() => document.documentElement.classList.remove('in'), 2200);
+  const press = e => {
+    if (document.documentElement.classList.contains('in') || scrollY > innerHeight) return;
+    boxes ||= letters.map(l => { const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + scrollY + r.height / 2]; });
+    letters.forEach((l, i) => { const d = Math.hypot(e.clientX - boxes[i][0], e.pageY - boxes[i][1]), k = Math.max(0, 1 - d / 170); l.style.transition = 'transform .35s cubic-bezier(.3,1.8,.5,1)'; l.style.transform = k ? `scale(${1 + k * .16},${1 - k * .3})` : ''; });
   };
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const d = y / h, v = Math.min(1.2, vein(x * k, y * k)) * (1 - .6 * d), i = (y * w + x) * 4;
-    im.data[i] = 20 - 11 * d + 16 * v; im.data[i + 1] = 80 - 42 * d + 40 * v; im.data[i + 2] = 101 - 48 * d + 44 * v; im.data[i + 3] = 255;
-  }
-  g.putImageData(im, 0, 0);
-})();
+  addEventListener('pointermove', press, {passive: true}); addEventListener('resize', () => boxes = null); document.fonts.ready.then(() => boxes = null);
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; document.querySelectorAll('.tilt').forEach(t => { const r = t.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; t.style.setProperty('--tx', (e.clientX - r.left - r.width / 2) / innerWidth * 14); t.style.setProperty('--ty', -(e.clientY - r.top - r.height / 2) / innerHeight * 9); }); }, {passive: true});
+}
+
+// What moves with the scroll: the strip of orders, the phones, and the knight, by its own rules
+const lines = [...document.querySelectorAll('.strip p')], tilts = [...document.querySelectorAll('.tilt')], hop = $('.hop'), horse = $('.hop b');
+const scrolled = () => {
+  look(); if (calm) return; const H = innerHeight, r = lines[0].parentNode.getBoundingClientRect();
+  if (r.bottom > 0 && r.top < H) { const k = (H - r.top) / (H + r.height); lines[0].style.transform = `translateX(${-k * 32}vw)`; lines[1].style.transform = `translateX(${k * 32}vw)`; }
+  tilts.forEach((t, i) => { const q = t.getBoundingClientRect(), k = Math.max(-1, Math.min(1, (q.top + q.height / 2 - H / 2) / H)); t.style.setProperty('--tz', k * (i % 2 ? 12 : -12) + (i ? 0 : 4)); });
+  const q = hop.getBoundingClientRect(), s = hop.offsetWidth / 8, p = Math.max(0, Math.min(6.999, (H * .95 - q.top) / (H * .8) * 7)), i = Math.floor(p), f = p - i, e = f * f * (3 - 2 * f);
+  const y = a => a % 2 ? 0 : 2; horse.style.transform = `translate(${(i + e) * s}px,${(y(i) + (y(i + 1) - y(i)) * e) * s - Math.sin(f * Math.PI) * s * .5}px) scale(${1 + Math.sin(f * Math.PI) * .3})`;
+};
+let due = 0; addEventListener('scroll', () => due ||= requestAnimationFrame(() => { due = 0; scrolled(); }), {passive: true});
+
+// The reading of the screen: each button's three lines join in one
+const read = $('#read'); let ticking = 0;
+const fold = now => {
+  const all = [...read.querySelectorAll('li span')], was = all.map(e => e.getBoundingClientRect());
+  read.classList.toggle('now', now); $('#after').setAttribute('aria-pressed', now); $('#before').setAttribute('aria-pressed', !now);
+  if (!calm) all.forEach((e, i) => { const r = e.getBoundingClientRect(); e.animate([{transform: `translate(${was[i].left - r.left}px,${was[i].top - r.top}px)`}, {transform: 'none'}], {duration: 650, delay: Math.floor(i / 3) * 60, fill: 'backwards', easing: 'cubic-bezier(.3,1.25,.4,1)'}); });
+  const a = now ? 1140 : 701, b = now ? 701 : 1140, t0 = performance.now(), me = ++ticking;
+  const step = t => { if (me !== ticking) return; const k = calm ? 1 : Math.min(1, Math.max(0, t - t0) / 800); $('#count').textContent = Math.round(a + (b - a) * k) + ' letras'; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step);
+};
+$('#after').onclick = () => read.classList.contains('now') || fold(true); $('#before').onclick = () => read.classList.contains('now') && fold(false);
+new IntersectionObserver(([e], o) => { if (e.isIntersecting) { o.disconnect(); setTimeout(() => $('#after').click(), 900); } }, {threshold: .6}).observe(read);
 
 // The film, and the step it is at
 const film = $('#film'), play = $('#play'), steps = [...document.querySelectorAll('#steps button')];
 const label = () => play.textContent = film.paused ? 'Reproducir' : 'Pausar';
 film.onplay = film.onpause = label;
 play.onclick = () => film.paused ? film.play() : film.pause();
-film.ontimeupdate = () => { let on = -1; steps.forEach((b, i) => { if (film.currentTime >= b.dataset.t - .2) on = i; });
+film.ontimeupdate = () => { let on = -1; $('#line').style.transform = `scaleX(${film.currentTime / (film.duration || 73)})`; steps.forEach((b, i) => { if (film.currentTime >= b.dataset.t - .2) on = i; });
   steps.forEach((b, i) => { b.parentNode.classList.toggle('on', i === on); i === on ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'); }); };
 steps.forEach(b => b.onclick = () => { film.currentTime = +b.dataset.t; film.play(); });
 let stopped = false; play.addEventListener('click', () => stopped = film.paused);
@@ -388,7 +508,7 @@ const show = async n => {
     async () => {
       put('<h4>Pantalla</h4><button type="button" class="row">Tema oscuro<span class="sw"></span></button><div class="row">Brillo<span>70 %</span></div><div class="row">Tamaño del texto<span>Normal</span></div><div class="row">Apagado automático<span>1 min</span></div>');
       const r = $$('button.row'); await wait(900); r.classList.add('halo'); say('Toca aquí arriba');
-      for (let on = false; ; ) { await tap(r); on = !on; r.classList.remove('halo'); r.classList.toggle('on', on); app.classList.toggle('night', on); stage.querySelector('.clock').style.color = on ? '#e9f5f9' : ''; say(on ? 'Eso es. Ya sabes hacerlo' : 'Y así se quita'); }
+      for (let on = false; ; ) { await tap(r); on = !on; r.classList.remove('halo'); r.classList.toggle('on', on); app.classList.toggle('night', on); stage.querySelector('.clock').style.color = on ? '#f6effa' : ''; say(on ? 'Eso es. Ya sabes hacerlo' : 'Y así se quita'); }
     },
     async () => {
       put('<h4>Automatización</h4><div class="rule2"><small>Cuando</small><span>conecte los auriculares</span><small>Vexa hará esto</small><span>poner tu canción</span></div><div class="disc"></div><div class="bars">' + '<i></i>'.repeat(9) + '</div><button type="button" class="yes mid nudge">Conectar auriculares</button>');
@@ -429,13 +549,13 @@ const show = async n => {
 $('#again').onclick = () => show(tabs.findIndex(t => t.getAttribute('aria-selected') === 'true'));
 new IntersectionObserver(([e], o) => { if (e.isIntersecting) { seen = true; o.disconnect(); $('#again').click(); } }, {threshold: .35}).observe(stage);
 
-// A touch on the water leaves a ring
-if (!calm) addEventListener('pointerdown', e => { if (e.target.closest('a,button,video,.glass')) return; const d = document.createElement('i'); d.className = 'drip'; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; d.onanimationend = () => d.remove(); document.body.append(d); });
+// A touch throws drops of colour
+if (!calm) addEventListener('click', e => { if (!e.detail) return; const big = e.target.closest('.btn'); for (let i = 0, n = big ? 16 : 7; i < n; i++) { const d = document.createElement('i'), a = i / n * 6.283 + Math.random(), r = (big ? 90 : 45) * (.7 + Math.random() * .8); d.className = 'drip'; d.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;background:${[...toys, '#fff'].filter(c => c !== colour)[i % 6]};--dx:${Math.cos(a) * r}px;--dy:${Math.sin(a) * r}px`; d.onanimationend = () => d.remove(); document.body.append(d); } });
 
 // The examples: a drop of glass glides to the chosen one
 const tabs = [...document.querySelectorAll('[role=tab]')], drop = $('.drop');
 const put = () => { const t = tabs.find(t => t.getAttribute('aria-selected') === 'true'); drop.style.height = t.offsetHeight + 'px'; drop.style.transform = `translateY(${t.offsetTop}px)`; };
-const pick = t => { tabs.forEach(o => { const y = o === t; o.setAttribute('aria-selected', y); o.tabIndex = y ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !y; }); put(); if (innerWidth <= 900) t.parentNode.scrollTo({left: t.offsetLeft - 40, behavior: calm ? 'auto' : 'smooth'}); if (seen) show(tabs.indexOf(t)); };
+const pick = t => { tabs.forEach(o => { const y = o === t; o.setAttribute('aria-selected', y); o.tabIndex = y ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !y; }); put(); if (innerWidth <= 900) t.parentNode.scrollTo({left: t.offsetLeft - 40, behavior: calm ? 'auto' : 'smooth'}); const k = tabs.indexOf(t); stage.style.setProperty('--hit', hues[k][1]); stage.style.setProperty('--pop', hues[k][0]); $('#pide').dataset.field = hues[k][0]; look(t); if (seen) show(k); };
 tabs.forEach((t, i) => { t.onclick = () => pick(t); t.onkeydown = e => { const d = {ArrowDown: 1, ArrowUp: -1}[e.key]; if (d) { e.preventDefault(); const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n); n.focus(); } }; });
 addEventListener('resize', put); document.fonts.ready.then(put); put();
 
@@ -454,14 +574,14 @@ const lens = () => {
   const m = $('#map'); m.setAttribute('href', c.toDataURL()); m.setAttribute('width', s); m.setAttribute('height', s);
   $('#bend feDisplacementMap').setAttribute('scale', s * .5); bub.classList.add('lens');
 };
-home(); at(); lens();
+home(); at(); lens(); look();
 new IntersectionObserver(([e]) => bub.classList.toggle('away', e.isIntersecting), {threshold: .35}).observe(stage); // it would cover the phone's own
 let grab = null, moved = false;
 bub.onpointerdown = e => { bub.setPointerCapture(e.pointerId); bub.classList.remove('home'); grab = [e.clientX - bx, e.clientY - by, e.clientX, e.clientY]; moved = false; };
 bub.onpointermove = e => { if (!grab) return; if (Math.hypot(e.clientX - grab[2], e.clientY - grab[3]) > 6) moved = true;
   const s = bub.offsetWidth; bx = Math.max(0, Math.min(innerWidth - s, e.clientX - grab[0])); by = Math.max(0, Math.min(innerHeight - s, e.clientY - grab[1])); at(); };
 bub.onpointerup = bub.onpointercancel = () => { if (!grab) return; grab = null; if (!moved) return; // let go: it slides to the nearest side, as in the app
-  const s = bub.offsetWidth, m = innerWidth > 560 ? 26 : 12; bub.classList.add('home'); bx = bx + s / 2 < innerWidth / 2 ? m : innerWidth - s - m; at(); };
+  const s = bub.offsetWidth, m = innerWidth > 560 ? 26 : 12; bub.classList.add('home'); bub.classList.add('met'); flood(toys[toy++ % toys.length], bx + s / 2, by + s / 2); bx = bx + s / 2 < innerWidth / 2 ? m : innerWidth - s - m; at(); };
 bub.onclick = () => { if (!moved) $('#pide').scrollIntoView(); moved = false; };
 addEventListener('resize', () => { home(); at(); lens(); });
 </script>
