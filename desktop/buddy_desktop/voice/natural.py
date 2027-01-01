@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import threading
+import time
 import unicodedata
 from pathlib import Path
 from typing import Callable
@@ -103,6 +104,7 @@ class Mouth:
                 except Exception as e:
                     ready.put(e)
             threading.Thread(target=make, daemon=True).start()
+            sent = began = 0.0  # seconds of sound given, and when they began to be heard
             try:
                 while (got := ready.get()) is not None:
                     if isinstance(got, Exception):
@@ -115,6 +117,10 @@ class Mouth:
                         if self._hush.is_set():
                             break
                         part = samples[i:i + rate // 20]
+                        # only a little ahead of what is heard: its face moves with it, and it hushes at once
+                        began = max(began, time.monotonic() - sent)
+                        time.sleep(max(0.0, sent - (time.monotonic() - began) - 0.15))
+                        sent += len(part) / rate
                         self.level = float(np.sqrt(np.mean(part * part)))
                         self._player.stdin.write((np.clip(part, -1, 1) * 32767).astype(np.int16).tobytes())
                 if self._player and not self._hush.is_set():
