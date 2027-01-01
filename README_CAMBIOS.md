@@ -1,4 +1,4 @@
-# Vexa: la IA escribe menos (aún sin publicar)
+# Vexa: la IA escribe menos, 2.13.20 (01-01-2027)
 
 - **Planes cortos.** Cada paso es una línea (`tap Alarma`) en vez de un bloque de datos. En cuatro planes de ejemplo, un 47 % menos de texto que escribir. Las aprobaciones son las mismas: Vexa convierte cada línea en el paso de siempre.
 - Las órdenes que ya salieron bien se le recuerdan a la IA también en esa forma corta.
