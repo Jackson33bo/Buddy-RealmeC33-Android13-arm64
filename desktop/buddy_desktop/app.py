@@ -115,8 +115,8 @@ class VexaWindow(Adw.ApplicationWindow):
         self.hint = Gtk.Label(label=tr("Pídeme algo", "Ask me something"), halign=Gtk.Align.START, valign=Gtk.Align.START,
                               margin_start=14, margin_top=11, can_target=False)
         self.hint.add_css_class("dim-label")
-        over = Gtk.Overlay(child=Gtk.ScrolledWindow(child=self.entry, propagate_natural_height=True, max_content_height=140,
-                                                    hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True))
+        over = Gtk.Overlay(child=Gtk.ScrolledWindow(child=self.entry, propagate_natural_height=True, min_content_height=40, max_content_height=140,
+                                                    hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True, css_classes=["vexa-text"]))
         over.add_overlay(self.hint)
         write.append(over)
         self.mic = _button("audio-input-microphone-symbolic", tr("Hablar", "Speak"), self.listen)
@@ -130,7 +130,8 @@ class VexaWindow(Adw.ApplicationWindow):
         keys.connect("key-pressed", self._key)
         self.entry.add_controller(keys)
 
-        below = Gtk.Box(spacing=10)
+        below = Gtk.Box(spacing=8)
+        below.add_css_class("vexa-below")
         foot.append(below)
         self.engines = list(ENGINES)
         self.engine = Gtk.DropDown.new_from_strings([ENGINES[e] for e in self.engines])
@@ -209,7 +210,7 @@ class VexaWindow(Adw.ApplicationWindow):
         self.messages.append(box)
         self.welcome = box
 
-    def _show(self, role: str, text: str) -> None:
+    def _show(self, role: str, text: str, new: bool = False) -> None:
         if getattr(self, "welcome", None) and self.welcome.get_parent():
             self.messages.remove(self.welcome)
         mine = role == "user"
@@ -217,6 +218,8 @@ class VexaWindow(Adw.ApplicationWindow):
                           halign=Gtk.Align.END if mine else Gtk.Align.START, margin_start=48 if mine else 0,
                           margin_end=0 if mine else 32)
         label.add_css_class("vexa-user" if mine else "vexa-reply" if role == "assistant" else "vexa-note")
+        if new:
+            label.add_css_class("vexa-new")
         self.messages.append(label)
         GLib.timeout_add(60, self._down)
 
@@ -228,7 +231,7 @@ class VexaWindow(Adw.ApplicationWindow):
     def _write(self, role: str, text: str, chat: str, **meta) -> None:
         self.history.add_message(chat, role, text, {"timestamp": time.time(), **meta})
         if chat == self.chat:
-            self._show(role, text)
+            self._show(role, text, new=True)
 
     # ---------- orders ----------
     def on_send(self) -> None:
@@ -414,6 +417,10 @@ class VexaWindow(Adw.ApplicationWindow):
         rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_top=8, margin_bottom=12, margin_start=12, margin_end=12,
                            valign=Gtk.Align.START)
         rows.add_css_class("boxed-list")
+
+        def empty() -> None:
+            if not rows.get_row_at_index(0):  # (only then: it would count as the last row of the list)
+                rows.set_placeholder(Gtk.Label(label=tr("Aún no hay chats", "No chats yet"), margin_top=24, margin_bottom=24))
         for c in self.history.list_conversations():
             if c["title"] == NEW:
                 continue
@@ -426,6 +433,7 @@ class VexaWindow(Adw.ApplicationWindow):
                     return
                 self.history.delete_conversation(i)
                 rows.remove(row)
+                empty()
                 if i == self.chat:
                     self.new_chat()
             bin_ = _button("user-trash-symbolic", tr("Borrar", "Delete"), delete)
@@ -433,7 +441,7 @@ class VexaWindow(Adw.ApplicationWindow):
             bin_.set_valign(Gtk.Align.CENTER)
             row.add_suffix(bin_)
             rows.append(row)
-        rows.set_placeholder(Gtk.Label(label=tr("Aún no hay chats", "No chats yet"), margin_top=24, margin_bottom=24))
+        empty()
         view.set_content(Gtk.ScrolledWindow(child=rows, vexpand=True))
         dialog.set_child(view)
         dialog.present(self)

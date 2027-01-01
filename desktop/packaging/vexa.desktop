@@ -9,3 +9,4 @@ Terminal=false
 Categories=Utility;Accessibility;
 Keywords=assistant;asistente;voice;AI;IA;
 StartupNotify=true
+StartupWMClass=io.github.jackson33bo.buddy-desktop

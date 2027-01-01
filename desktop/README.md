@@ -23,6 +23,7 @@ Si OpenCode no se descarga, `vexa-cli instalar` dice por qué.
 
 ## Qué hace
 
+- **Cristal**: las ventanas siguen el diseño de [GlassKit](https://github.com/JUNGHERZ/GlassKit) (MIT), llevado a GTK con el cian de Vexa.
 - **Burbuja**: siempre a la vista. Dice qué está haciendo y tiene un botón para pararla. Al pulsarla se abre el chat.
 - **Quién hace las órdenes**: la primera vez eliges OpenCode (gratis y sin cuenta) o Claude Code (con tu cuenta) y el modelo, y
   Vexa lo descarga. Se cambia en Ajustes. También vale tu propia API o un Ollama de tu ordenador: se elige debajo del chat.

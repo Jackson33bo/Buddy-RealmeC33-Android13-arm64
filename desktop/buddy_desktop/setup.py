@@ -20,16 +20,16 @@ class Setup(Gtk.ScrolledWindow):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self.config, self.done, self.busy, self.login = config, done, set(), None
         self.signed = False
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=4, margin_bottom=20, margin_start=20, margin_end=20)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_bottom=14, margin_start=20, margin_end=20)
         self.set_child(box)
-        core = Core(76)
+        core = Core(64)
         core.set_halign(Gtk.Align.CENTER)
         box.append(core)
         title = Gtk.Label(label=tr("¿Quién hará tus órdenes?", "Who will do your orders?"), wrap=True, justify=Gtk.Justification.CENTER)
         title.add_css_class("title-2")
         box.append(title)
         now = str(config.get("agent", "engine", default="opencode"))
-        self.pick, self.act, self.state = {}, {}, {}
+        self.pick, self.act, self.state, self.card = {}, {}, {}, {}
         group = None
         for name in ("opencode", "claude"):
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
@@ -48,13 +48,14 @@ class Setup(Gtk.ScrolledWindow):
             state.add_css_class("dim-label")
             card.append(state)
             box.append(card)
-            self.pick[name], self.act[name], self.state[name] = pick, act, state
+            self.pick[name], self.act[name], self.state[name], self.card[name] = pick, act, state, card
         self.code = Gtk.Entry(placeholder_text=tr("¿La página te dio un código? Pégalo aquí", "Did the page give you a code? Paste it here"), visible=False)
         self.code.connect("activate", self._code)
         box.append(self.code)
-        line = Gtk.Box(spacing=10, margin_top=4)
+        line = Gtk.Box(spacing=10)
         line.append(Gtk.Label(label=tr("Modelo", "Model")))
         self.model = Gtk.DropDown(hexpand=True)
+        self.model.add_css_class("vexa-model")
         self.model.update_property([Gtk.AccessibleProperty.LABEL], [tr("Modelo", "Model")])
         self.model.set_enable_search(True)
         self.model.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, None, "string"))
@@ -79,7 +80,7 @@ class Setup(Gtk.ScrolledWindow):
             card.append(self.seen)
             box.append(card)
             self._tell_screen()
-        self.go = Gtk.Button(label=tr("Empezar", "Start"), halign=Gtk.Align.CENTER, margin_top=6)
+        self.go = Gtk.Button(label=tr("Empezar", "Start"), halign=Gtk.Align.CENTER)
         self.go.add_css_class("vexa-go")
         self.go.connect("clicked", lambda *_: self._finish())
         box.append(self.go)
@@ -143,6 +144,8 @@ class Setup(Gtk.ScrolledWindow):
                                            tr("Falta entrar con tu cuenta.", "You have to sign in.") if there else
                                            tr("Aún no está en este ordenador.", "Not on this computer yet.")))
         name = self.chosen()
+        for n, card in self.card.items():
+            (card.add_css_class if n == name else card.remove_css_class)("chosen")
         models = ["", *self.listed.get(name, [])]
         if [name, *models] != self.shown:
             self.shown = [name, *models]
@@ -151,6 +154,7 @@ class Setup(Gtk.ScrolledWindow):
             kept = str(self.config.get("agent", "models", default={}).get(name, ""))
             self.model.set_selected(models.index(kept) if kept in models else 0)
         self.go.set_sensitive(self._ready(name) and name not in self.busy)
+        self.note.set_visible(not self._ready(name))
         self.note.set_label("" if self._ready(name) else tr(f"Para empezar, pulsa el botón de {install.NAMES[name]}.",
                                                           f"To start, press {install.NAMES[name]}'s button."))
 

@@ -1,24 +1,171 @@
-/* Vexa: the phone's cyan core on deep blue */
-.vexa { background: linear-gradient(170deg, #0a2731, #07131b 55%, #0b1030); color: #eafaff; }
-.vexa headerbar { background: transparent; box-shadow: none; }
-.vexa-user { background: #54dfff; color: #04222c; border-radius: 20px 20px 6px 20px; padding: 10px 15px; }
-.vexa-reply { background: alpha(#bdefff, 0.11); border-radius: 20px 20px 20px 6px; padding: 10px 15px; }
-.vexa-note { color: alpha(#eafaff, 0.72); padding: 4px 6px; }
-.vexa-write { background: alpha(#bdefff, 0.11); border-radius: 26px; padding: 4px; }
-.vexa-write:focus-within { box-shadow: inset 0 0 0 2px #54dfff; }
-.vexa-write textview, .vexa-write textview text { background: transparent; }
-.vexa-write button { min-width: 38px; min-height: 38px; padding: 0; border-radius: 99px; background: transparent; }
-.vexa-write button:hover { background: alpha(#bdefff, 0.14); }
-.vexa-write .vexa-send { background: #54dfff; color: #04222c; }
-.vexa-try { border-radius: 99px; padding: 9px 18px; background: alpha(#bdefff, 0.1); font-weight: 500; }
-.vexa-agent { background: alpha(#bdefff, 0.09); border-radius: 18px; padding: 14px 16px; }
-.vexa-agent checkbutton label, .vexa-agent-title { font-weight: 700; font-size: 1.1em; }
-.vexa-go { border-radius: 99px; padding: 12px 42px; background: #54dfff; color: #04222c; font-weight: 700; }
+/* Vexa's look: GlassKit's glass (1.50, MIT, see GLASSKIT-LICENSE) brought to GTK, with the phone's cyan as its primary colour.
+   GTK can't blur what is behind a thing, so here the glass lies on a soft aurora, where there is nothing to blur; what floats
+   over other apps has a dark base instead. */
+@define-color accent_color #7fe8ff;
+@define-color accent_bg_color #54dfff;
+@define-color accent_fg_color #04222c;
+@define-color window_bg_color #0e2530;
+@define-color window_fg_color #ffffff;
+@define-color view_bg_color #0e2530;
+@define-color view_fg_color #ffffff;
+@define-color dialog_bg_color #14323f;
+@define-color dialog_fg_color #ffffff;
+@define-color popover_bg_color #1c4150;
+@define-color popover_fg_color #ffffff;
+@define-color headerbar_bg_color transparent;
+@define-color card_bg_color alpha(white, 0.08);
+@define-color card_fg_color #ffffff;
 
+/* the aurora */
+.vexa, .vexa dialog sheet, .vexa floating-sheet > sheet {
+  color: #ffffff;
+  background-color: #0e2530;
+  background-image:
+    radial-gradient(ellipse farthest-corner at 12% 30%, alpha(#3ca0a0, 0.34), transparent 55%),
+    radial-gradient(ellipse farthest-corner at 92% 74%, alpha(#3d6fe0, 0.30), transparent 52%),
+    radial-gradient(ellipse farthest-corner at 55% 0%, alpha(#50b4c8, 0.30), transparent 48%),
+    linear-gradient(170deg, #1b3e50, #163545 50%, #0e2530);
+}
+.vexa dialog sheet, .vexa floating-sheet > sheet { border-radius: 24px; box-shadow: inset 0 0 0 1px alpha(white, 0.24), inset 0 1px 2px alpha(white, 0.25), 0 24px 80px alpha(black, 0.4); }
+.vexa headerbar { background: transparent; box-shadow: none; }
+.vexa preferencespage, .vexa scrolledwindow, .vexa listview { background: transparent; }
+.vexa .dim-label, .vexa .dimmed, .vexa headerbar .subtitle { color: alpha(white, 0.8); opacity: 1; }
+.vexa .title-1, .vexa .title-2 { font-weight: 600; letter-spacing: -0.3px; text-shadow: 0 2px 12px alpha(black, 0.15); }
+
+/* a round button (glass-pill) */
+.vexa headerbar button.image-button, .vexa .vexa-write button {
+  min-width: 36px; min-height: 36px; padding: 0; border-radius: 99px;
+  color: #ffffff; background: alpha(white, 0.14);
+  border: 1px solid alpha(white, 0.34);
+  box-shadow: 0 2px 12px alpha(white, 0.06), 0 4px 12px alpha(black, 0.15), inset 0 1px 1px alpha(white, 0.15);
+  transition: all 250ms ease;
+}
+.vexa headerbar button.image-button:hover, .vexa .vexa-write button:hover { background: alpha(white, 0.22); }
+/* (nothing shrinks or moves while it is pressed: the click would miss it if it was near the edge) */
+.vexa headerbar button.image-button:active, .vexa .vexa-write button:active { background: alpha(white, 0.30); }
+.vexa headerbar windowcontrols button { min-width: 26px; min-height: 26px; padding: 0; }
+.vexa headerbar windowcontrols button image { background: transparent; box-shadow: none; }
+
+/* what is pressed most (glass-btn--primary) */
+.vexa .vexa-write .vexa-send, .vexa-go, .vexa-card .vexa-yes {
+  color: #04222c; font-weight: 600;
+  background: linear-gradient(135deg, #8cecff, #54dfff 50%, #25b4dc);
+  border: 1px solid alpha(#d3f7ff, 0.6);
+  box-shadow: 0 6px 20px alpha(#2cbde4, 0.32), 0 2px 8px alpha(black, 0.15), inset 0 1px 2px alpha(white, 0.5);
+  transition: all 250ms ease;
+}
+.vexa .vexa-write .vexa-send:hover, .vexa-go:hover, .vexa-card .vexa-yes:hover { background: linear-gradient(135deg, #a8f1ff, #6be4ff 50%, #33c2ea); }
+.vexa .vexa-write .vexa-send:active, .vexa-go:active, .vexa-card .vexa-yes:active { background: #2fbfe6; }
+.vexa-go { border-radius: 16px; padding: 13px 44px; }
+.vexa-go:disabled { opacity: 0.45; box-shadow: none; }
+
+/* the others (glass-btn--tertiary) */
+.vexa-try, .vexa-below > button, .vexa-below dropdown > button, .vexa dropdown.vexa-model > button {
+  color: #ffffff; font-weight: 500;
+  background: alpha(white, 0.10);
+  border: 1px solid alpha(white, 0.18);
+  box-shadow: 0 4px 12px alpha(black, 0.10), inset 0 1px 1px alpha(white, 0.10);
+  transition: all 250ms ease;
+}
+.vexa-try { border-radius: 16px; padding: 11px 18px; }
+.vexa-below > button, .vexa-below dropdown > button { border-radius: 99px; padding: 5px 14px; min-height: 22px; }
+.vexa dropdown.vexa-model > button { border-radius: 14px; padding: 9px 14px; }
+.vexa-try:hover, .vexa-below > button:hover, .vexa-below dropdown > button:hover, .vexa dropdown.vexa-model > button:hover { background: alpha(white, 0.16); }
+.vexa-below > button:checked { color: #c9f5ff; background: alpha(#54dfff, 0.25); border-color: alpha(#9dedff, 0.5); }
+
+/* what is said */
+.vexa-user, .vexa-reply { padding: 11px 15px; }
+.vexa-user {
+  color: #04222c; border-radius: 20px 20px 6px 20px;
+  background: linear-gradient(135deg, #8cecff, #54dfff 55%, #35c6ee);
+  box-shadow: 0 4px 16px alpha(#2cbde4, 0.22), inset 0 1px 2px alpha(white, 0.45);
+}
+.vexa-reply {
+  border-radius: 20px 20px 20px 6px;
+  background: linear-gradient(to bottom, alpha(white, 0.17), alpha(white, 0.11) 55%, alpha(white, 0.09));
+  box-shadow: 0 6px 20px alpha(black, 0.14), inset 0 0 0 1px alpha(white, 0.18), inset 0 1px 2px alpha(white, 0.25);
+}
+.vexa-note { color: alpha(white, 0.84); padding: 4px 6px; }
+.vexa-new { animation: vexa-in 260ms cubic-bezier(0.2, 0, 0, 1); }
+@keyframes vexa-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* where it is written (glass-input) */
+.vexa-write {
+  border-radius: 26px; padding: 5px;
+  background: alpha(white, 0.12);
+  border: 1px solid alpha(white, 0.30);
+  box-shadow: 0 8px 32px alpha(black, 0.18), inset 0 1px 1px alpha(white, 0.15), inset 0 0 22px alpha(white, 0.05);
+  transition: all 250ms ease;
+}
+.vexa-write:focus-within { background: alpha(white, 0.15); border-color: #a5eeff; box-shadow: 0 0 0 1px #a5eeff, 0 8px 32px alpha(black, 0.18), inset 0 1px 1px alpha(white, 0.15); }
+.vexa-write textview, .vexa-write textview text { background: transparent; color: #ffffff; }
+
+.vexa-text, .vexa-text textview, .vexa-text scrollbar, .vexa-text scrollbar trough, .vexa-text scrollbar slider { min-height: 0; }
+
+/* a card (glass-card--glow), with the light along its upper edge */
+.vexa-agent {
+  border-radius: 24px; padding: 15px 17px;
+  border: 1px solid alpha(white, 0.24);
+  background-image:
+    linear-gradient(90deg, transparent, alpha(white, 0.5) 30%, alpha(white, 0.6) 50%, alpha(white, 0.5) 70%, transparent),
+    linear-gradient(to bottom, alpha(white, 0.16), alpha(white, 0.12) 30%, alpha(white, 0.08));
+  background-size: 80% 1px, 100% 100%;
+  background-position: center top, 0 0;
+  background-repeat: no-repeat;
+  box-shadow: 0 8px 28px alpha(black, 0.16), inset 0 1px 2px alpha(white, 0.2);
+  transition: all 250ms ease;
+}
+.vexa-agent.chosen { border-color: #7fe8ff; box-shadow: 0 0 0 1px alpha(#7fe8ff, 0.6), 0 8px 28px alpha(#2cbde4, 0.16), inset 0 1px 2px alpha(white, 0.25); }
+.vexa-agent checkbutton label, .vexa-agent-title { font-weight: 600; font-size: 1.1em; }
+.vexa-agent checkbutton check, .vexa-agent checkbutton radio { background-color: alpha(white, 0.10); box-shadow: inset 0 0 0 1.5px alpha(white, 0.34); }
+.vexa-agent checkbutton radio:checked { background-color: #54dfff; color: #04222c; box-shadow: none; }
+
+/* lists (glass-list), switches (glass-toggle) and menus (glass-menu) */
+.vexa list.boxed-list, .vexa preferencesgroup list {
+  border-radius: 18px;
+  background: alpha(white, 0.09);
+  box-shadow: 0 4px 16px alpha(black, 0.10), inset 0 0 0 1px alpha(white, 0.18), inset 0 1px 1px alpha(white, 0.12);
+}
+.vexa list.boxed-list > row, .vexa preferencesgroup list > row { background: transparent; box-shadow: none; border-bottom: 1px solid alpha(white, 0.10); }
+.vexa list.boxed-list > row:first-child, .vexa preferencesgroup list > row:first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+.vexa list.boxed-list > row:last-child, .vexa preferencesgroup list > row:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+.vexa list.boxed-list > row:last-child, .vexa preferencesgroup list > row:last-child { border-bottom-color: transparent; }
+.vexa list.boxed-list > row.activatable:hover, .vexa preferencesgroup list > row.activatable:hover { background: alpha(white, 0.07); }
+.vexa switch { background: alpha(white, 0.12); box-shadow: inset 0 0 0 1px alpha(white, 0.30), inset 0 1px 1px alpha(white, 0.10); }
+.vexa switch:checked { background: linear-gradient(135deg, #7ae8ff, #2fc0e8); box-shadow: inset 0 1px 2px alpha(white, 0.4); }
+.vexa switch > slider { background: linear-gradient(to bottom, #ffffff, #e4eef2); box-shadow: 0 2px 6px alpha(black, 0.25); }
+.vexa popover > contents {
+  border-radius: 20px; padding: 6px;
+  background: linear-gradient(150deg, #2b5565, #1d4252);
+  border: 1px solid alpha(white, 0.28);
+  box-shadow: 0 8px 32px alpha(black, 0.28), inset 0 1px 1px alpha(white, 0.25);
+}
+.vexa popover listview { background: transparent; }
+.vexa popover listview > row { border-radius: 14px; }
+
+/* over the other apps */
 window.vexa-bubble { background: transparent; box-shadow: none; }
-.vexa-said { background: #07202a; color: #eafaff; border-radius: 18px; padding: 9px 14px; border: 1px solid alpha(#54dfff, 0.5); }
-.vexa-stop { border-radius: 99px; min-width: 40px; min-height: 40px; padding: 0; background: #ff5d73; color: #fff; }
-window.vexa-card { background: #07202a; color: #eafaff; border-radius: 22px; box-shadow: inset 0 0 0 1px alpha(#54dfff, 0.5); }
-.vexa-card-title { font-weight: 700; font-size: 1.15em; }
-.vexa-card button { border-radius: 99px; padding: 10px 16px; }
-.vexa-card .vexa-yes { background: #54dfff; color: #04222c; }
+.vexa-said, window.vexa-card {
+  color: #ffffff; background-color: #123341;
+  background-image:
+    linear-gradient(90deg, transparent, alpha(white, 0.45) 30%, alpha(white, 0.55) 50%, alpha(white, 0.45) 70%, transparent),
+    radial-gradient(ellipse farthest-corner at 90% 100%, alpha(#3d6fe0, 0.28), transparent 60%),
+    linear-gradient(to bottom, alpha(white, 0.16), alpha(white, 0.05) 45%, alpha(white, 0.02));
+  background-size: 76% 1px, 100% 100%, 100% 100%;
+  background-position: center top, 0 0, 0 0;
+  background-repeat: no-repeat;
+}
+.vexa-said { border-radius: 18px; padding: 10px 15px; box-shadow: 0 4px 12px alpha(black, 0.28), inset 0 0 0 1px alpha(white, 0.28); }
+.vexa-stop {
+  border-radius: 99px; min-width: 40px; min-height: 40px; padding: 0; color: #ffffff;
+  background: linear-gradient(135deg, #ff7a88, #ff4d5f 50%, #dd3349);
+  border: 1px solid alpha(#ffd0d5, 0.55);
+  box-shadow: 0 3px 10px alpha(black, 0.28), inset 0 1px 2px alpha(white, 0.4);
+}
+window.vexa-card { border-radius: 24px; box-shadow: inset 0 0 0 1px alpha(white, 0.30), inset 0 1px 2px alpha(white, 0.25); }
+.vexa-card-title { font-weight: 600; font-size: 1.15em; }
+.vexa-card button { border-radius: 16px; padding: 11px 16px; color: #ffffff; background: alpha(white, 0.12); border: 1px solid alpha(white, 0.22); box-shadow: inset 0 1px 1px alpha(white, 0.12); transition: all 250ms ease; }
+.vexa-card button:hover { background: alpha(white, 0.18); }
+.vexa-card entry { border-radius: 14px; min-height: 42px; background: alpha(white, 0.10); box-shadow: inset 0 0 0 1px alpha(white, 0.28); }
+
+.vexa button:focus-visible, .vexa-card button:focus-visible, .vexa-bubble button:focus-visible { outline: 2px solid #d9f8ff; outline-offset: 2px; }
