@@ -43,7 +43,7 @@ Desde la terminal: `vexa "abre la calculadora"` se lo pide a la ventana, y `vexa
 
 ## Lo que aún no es igual que en el móvil
 
-- Wayland: no puede usar el ordenador.
+- Wayland fuera de GNOME (KDE y otros): no puede usar el ordenador.
 - No está Codex ni las automatizaciones que no son por hora (al enchufar, al llegar un aviso…).
 - La palabra para llamarla es siempre «Vexa».
 - Firefox y Chrome a veces no cuentan lo que muestran; Vexa lee entonces la imagen, que es más lento y falla más.
