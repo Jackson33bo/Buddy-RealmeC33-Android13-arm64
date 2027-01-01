@@ -1713,6 +1713,7 @@ final class Tools {
             List<AccessibilityWindowInfo> windows = windows();
             boolean keyboard = false;
             skippedBar = false;
+            asked = Guard.rules(svc, "ask");
             String app = null; // the app in front, for its tips
             for (AccessibilityWindowInfo w : windows) {
                 if (w.getType() == AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
@@ -1763,6 +1764,9 @@ final class Tools {
         return sb.toString();
     }
 
+    /** The user's list of buttons to always ask about, as this read found it. */
+    private List<Guard.Rule> asked = Collections.emptyList();
+
     /** The last read left the status or navigation bar out: an empty list doesn't mean nothing is readable there. */
     private boolean skippedBar;
 
@@ -1805,6 +1809,7 @@ final class Tools {
             if (!empty(tooltip) && !tooltip.toString().equals(String.valueOf(desc))) more.append(" tooltip=\"").append(clip(tooltip)).append('"');
             if (!empty(pane)) more.append(" pane=\"").append(clip(pane)).append('"');
             row.more = more.toString();
+            row.keep = Guard.watched(asked, n);
             row.x = r.centerX();
             row.y = r.centerY();
             StringBuilder f = new StringBuilder();

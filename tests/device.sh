@@ -227,7 +227,7 @@ if [[ -n ${TEST_EYE:-} ]]; then
     adb logcat -c
     adb shell am start -n $PKG/$CLS.VisionCheckActivity --es open $APP >/dev/null
     await "BuddyEye.*check done" 60
-    logs | grep "BuddyRows" | tail -1 | sed "s/.*BuddyRows *: */RESULT info screen of $APP, characters before and now: /"
+    logs | grep "BuddyRows" | tail -1 | sed "s/.*BuddyRows[^:]*: */RESULT info screen of $APP, characters before and now: /"
     logs | grep "BuddyEye.*open:" | cut -c1-240 | head -45
   done
   # "open X" typed by the user opens the app at once, with or without a model to ask

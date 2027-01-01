@@ -218,6 +218,22 @@ final class Guard {
         return false;
     }
 
+    /** Is this element one that Buddy, by its own words or id, or the user's list (ask) has the user asked about before a tap? */
+    static boolean watched(java.util.List<Rule> ask, AccessibilityNodeInfo n) {
+        return risky(n) != null || on(ask, n.getText(), n.getPackageName()) || on(ask, n.getContentDescription(), n.getPackageName());
+    }
+
+    private static boolean on(java.util.List<Rule> ask, CharSequence words, CharSequence pkg) {
+        if (words == null || words.length() == 0) return false;
+        String l = norm(words.toString());
+        for (Rule r : ask) {
+            if (r.pkg != null && (pkg == null || !r.pkg.contentEquals(pkg))) continue;
+            String x = norm(r.label);
+            if (!x.isEmpty() && (l.equals(x) || l.startsWith(x + " "))) return true;
+        }
+        return false;
+    }
+
     static String norm(String s) {
         return s == null ? "" : s.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
     }

@@ -28,16 +28,24 @@ final class ScreenRowsTests {
     }
 
     public static void main(String[] a) {
-        is("a row and its texts are one line", "[0] View \"Wi-Fi\" \"Conectado\" @1,2 {click}\n[3] Button \"Ok\" @1,2 {click}\n",
+        is("a row and its texts are one line", "[1] View \"Wi-Fi\" \"Conectado\" @1,2 {click}\n[3] Button \"Ok\" @1,2 {click}\n",
                 row(0, "LinearLayout", "", "", "click"), row(1, "TextView", "Wi-Fi", "", ""), row(1, "TextView", "Conectado", "", ""),
                 row(0, "Button", "Ok", "", "click"));
         is("a switch in the row keeps every line", "[0] View @1,2 {click}\n  [1] TextView \"Modo oscuro\" @1,2\n  [2] Switch @1,2 {click unchecked}\n",
                 row(0, "LinearLayout", "", "", "click"), row(1, "TextView", "Modo oscuro", "", ""), row(1, "Switch", "", "", "click unchecked"));
-        is("a chat's message keeps the place of its text", "[0] View @1,2 {click longclick}\n  [1] TextView \"Hola\" @1,2\n",
-                row(0, "ViewGroup", "", "", "click longclick"), row(1, "TextView", "Hola", "", ""));
+        n = 0;
+        ScreenRows.Row bubble = row(0, "ViewGroup", "", "", "click longclick"), mine = row(1, "TextView", "Hola", "", "");
+        mine.x = 600;
+        if (!ScreenRows.write(Arrays.asList(bubble, mine)).equals("[1] View \"Hola\" @600,2 {click longclick}\n"))
+            throw new AssertionError("a chat's message keeps the place of its text");
+        n = 0;
+        ScreenRows.Row buy = row(0, "LinearLayout", "", "", "click"), price = row(1, "TextView", "3,50 €", "", ""), pay = row(1, "TextView", "Pagar", "", "");
+        pay.keep = true;
+        if (!ScreenRows.write(Arrays.asList(buy, price, pay)).contains("  [2] TextView \"Pagar\" @1,2\n")) throw new AssertionError("what the user is asked about stays apart");
+        n = 0;
         is("said twice, told once", "[0] Button \"Enviar\" @1,2 {click}\n",
                 row(0, "Button", "Enviar", "", "click"), row(1, "TextView", "Enviar", "", ""));
-        is("a layout that isn't tapped keeps its rows", "[0] View desc=\"Lista\" @1,2 {scroll}\n  [1] View \"Ana\" \"Foto\" @1,2 {click}\n",
+        is("a layout that isn't tapped keeps its rows", "[0] View desc=\"Lista\" @1,2 {scroll}\n  [2] View \"Ana\" \"Foto\" @1,2 {click}\n",
                 row(0, "FrameLayout", "", "Lista", "scroll"), row(1, "RelativeLayout", "", "", "click"),
                 row(2, "TextView", "Ana", "", ""), row(2, "ImageView", "", "Foto", ""));
         ScreenRows.Row error = row(1, "TextView", "Correo", "", "");
@@ -55,7 +63,7 @@ final class ScreenRowsTests {
         if (ScreenRows.write(page).split("\n").length != 7) throw new AssertionError("a whole page became one line");
         n = 0;
         ScreenRows.Row off = row(0, "LinearLayout", "", "", "click disabled");
-        if (!ScreenRows.write(Arrays.asList(off, row(1, "TextView", "Borrar", "", "disabled"))).equals("[0] View \"Borrar\" @1,2 {click disabled}\n"))
+        if (!ScreenRows.write(Arrays.asList(off, row(1, "TextView", "Borrar", "", "disabled"))).equals("[1] View \"Borrar\" @1,2 {click disabled}\n"))
             throw new AssertionError("a row that is off");
         System.out.println("ScreenRows tests passed");
     }
