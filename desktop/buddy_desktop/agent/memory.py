@@ -11,6 +11,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from .plan import short
 from .safety import plain
 
 MAX_FACTS, MAX_HISTORY, MAX_SHORTCUTS, MAX_CHARS = 40, 200, 100, 160
@@ -113,9 +114,9 @@ class Memory:
                     f"- \"{h['order']}\": {'; '.join(h['problems'])[:300]}" for h in bad))
             steps = d["shortcuts"].get(key(order))
             if steps:
-                out.append("These steps worked for this exact order. Do them in one do_steps call (fill in each "
-                           "{value} from the order), then check with read_screen:\n" + json.dumps(steps,
-                                                                                                 ensure_ascii=False))
+                out.append("This plan worked for this exact order. Send it in one do_steps call (fill in each "
+                           "{value} from the order), then check the screen it gives back:\n"
+                           + (short(steps) or json.dumps(steps, ensure_ascii=False)))
         return "\n\n".join(out)
 
     def record(self, order: str, reply: str, problems: list[str], steps: list[dict] | None) -> None:

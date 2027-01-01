@@ -1,67 +1,21 @@
-/* Vexa Desktop - purple/blue identity */
-.buddy-root {
-  background: linear-gradient(180deg, #1a1033 0%, #0f1630 100%);
-}
+/* Vexa: the phone's cyan core on deep blue */
+.vexa { background: linear-gradient(170deg, #0a2731, #07131b 55%, #0b1030); color: #eafaff; }
+.vexa headerbar { background: transparent; box-shadow: none; }
+.vexa-user { background: #54dfff; color: #04222c; border-radius: 20px 20px 6px 20px; padding: 10px 15px; }
+.vexa-reply { background: alpha(#bdefff, 0.11); border-radius: 20px 20px 20px 6px; padding: 10px 15px; }
+.vexa-note { color: alpha(#eafaff, 0.72); padding: 4px 6px; }
+.vexa-write { background: alpha(#bdefff, 0.11); border-radius: 26px; padding: 4px; }
+.vexa-write:focus-within { box-shadow: inset 0 0 0 2px #54dfff; }
+.vexa-write textview, .vexa-write textview text { background: transparent; }
+.vexa-write button { min-width: 38px; min-height: 38px; padding: 0; border-radius: 99px; background: transparent; }
+.vexa-write button:hover { background: alpha(#bdefff, 0.14); }
+.vexa-write .vexa-send { background: #54dfff; color: #04222c; }
+.vexa-try { border-radius: 99px; padding: 9px 18px; background: alpha(#bdefff, 0.1); font-weight: 500; }
 
-.buddy-header {
-  background: alpha(#1a1033, 0.85);
-  border-bottom: 1px solid alpha(#8b7dff, 0.18);
-}
-
-.buddy-title {
-  font-weight: 700;
-  color: #ede9ff;
-}
-
-.buddy-subtitle {
-  color: #b8b2da;
-  font-size: 12px;
-}
-
-.buddy-chat {
-  background: transparent;
-}
-
-.buddy-bubble {
-  border-radius: 16px;
-  padding: 10px 12px;
-  margin: 4px 8px;
-}
-
-.buddy-bubble-user {
-  background: linear-gradient(135deg, #6d4dff, #4e7dff);
-  color: white;
-}
-
-.buddy-bubble-assistant {
-  background: alpha(#2a2450, 0.92);
-  color: #efeaff;
-  border: 1px solid alpha(#8b7dff, 0.18);
-}
-
-.buddy-bubble-system {
-  background: alpha(#203055, 0.8);
-  color: #cdd8ff;
-  border: 1px solid alpha(#7aa2ff, 0.15);
-}
-
-.buddy-meta {
-  font-size: 10px;
-  opacity: 0.75;
-}
-
-.buddy-input {
-  background: alpha(#221a42, 0.95);
-  border-top: 1px solid alpha(#8b7dff, 0.18);
-  padding: 8px;
-}
-
-.buddy-accent {
-  color: #a58bff;
-}
-
-.buddy-status {
-  color: #b8b2da;
-  font-size: 12px;
-  padding: 4px 10px;
-}
+window.vexa-bubble { background: transparent; box-shadow: none; }
+.vexa-said { background: #07202a; color: #eafaff; border-radius: 18px; padding: 9px 14px; border: 1px solid alpha(#54dfff, 0.5); }
+.vexa-stop { border-radius: 99px; min-width: 40px; min-height: 40px; padding: 0; background: #ff5d73; color: #fff; }
+window.vexa-card { background: #07202a; color: #eafaff; border-radius: 22px; padding: 20px; border: 1px solid alpha(#54dfff, 0.5); }
+.vexa-card-title { font-weight: 700; font-size: 1.15em; }
+.vexa-card button { border-radius: 99px; padding: 10px 16px; }
+.vexa-card .vexa-yes { background: #54dfff; color: #04222c; }

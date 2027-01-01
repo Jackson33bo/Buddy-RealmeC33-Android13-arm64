@@ -11,27 +11,36 @@ import time
 from contextlib import nullcontext
 from pathlib import Path
 
-from . import safety, screen
+from . import plan as plans, safety, screen
+from .bridge import tell
 
-MAX_ACTIONS = 60
+MAX_ACTIONS = 200
 MAX_AGENTS = 4
-STEP_TOOLS = ("open_app", "click", "type_text", "press", "scroll", "wait")
+STEP_TOOLS = ("open_app", "window", "click", "type_text", "press", "scroll", "wait", "wait_for")
+MAX_STEPS = 25
 # the tools that look at or touch the screen: with several agents, one at a time, each in its own window
-SCREEN_TOOLS = ("read_screen", "screenshot", "click", "type_text", "press", "scroll", "open_app", "do_steps")
+SCREEN_TOOLS = ("read_screen", "screenshot", "click", "type_text", "press", "scroll", "open_app",
+                "window", "wait_for", "do_steps")
+
+UPDATE = "[VEXA_USER_UPDATE]"
+SHOWS = ("click", "type_text", "press", "scroll", "open_app", "window", "do_steps")
 
 
 def ask(question: str) -> bool:
-    """A yes/no window on the user's screen; no window, no yes."""
-    if not shutil.which("zenity"):
+    """A yes or no of the user: on Vexa's card, or a window of its own without it. No window, no yes."""
+    before = screen.active_window_id()
+    said = tell(os.environ.get("BUDDY_SOCKET", ""), {"do": "confirm", "text": question})
+    if said is not None:
+        yes = bool(said.get("ok"))
+    elif shutil.which("zenity"):
+        yes = subprocess.run(["zenity", "--question", "--no-markup", "--title=Vexa", "--timeout=120", "--default-cancel",
+                              "--width=420", "--text=" + question], capture_output=True).returncode == 0
+    else:
         return False
-    before = screen.active_window()
-    p = subprocess.run(["zenity", "--question", "--no-markup", "--title=Vexa", "--timeout=120",
-                        "--default-cancel", "--width=420", "--text=" + question], capture_output=True)
-    if p.returncode == 0:
-        # the focus goes back to the app before acting; if it can't, nothing is done
-        time.sleep(0.5)
-        return screen.active_window()[2] == before[2]
-    return False
+    if yes and before:  # the focus goes back to the app before acting; if it can't, nothing is done
+        time.sleep(0.3)
+        screen.bring_to_front(before)
+    return yes
 
 
 class Tools:
@@ -46,6 +55,9 @@ class Tools:
         self.slot, self.agents = (int(n) for n in slot.split("/")) if slot else (0, 0)
         self.window = 0
         self.label = ""
+        self.wanted = ""  # the words a plan asked to click
+        self.socket = env.get("BUDDY_SOCKET", "")
+        self.own = int(env.get("BUDDY_PID", 0) or 0)  # Vexa's window: never read nor touched
         self.elements: list[screen.Element] = []
         self.actions = 0
 
@@ -71,13 +83,21 @@ class Tools:
 
     def call(self, name: str, args: dict) -> str:
         """One tool call: waits its turn, puts the agent's window in front and writes it down."""
-        self.label = ""
+        self.label = self.wanted = ""
         ok, text = False, ""
         try:
             with self._turn() if name in SCREEN_TOOLS else nullcontext():
                 if name in SCREEN_TOOLS and name != "do_steps":  # it does it step by step
                     self._front(name)
+                self._say(name, args)
+                before = [e.same() for e in self.elements]
                 text = getattr(self, name)(**args)
+                if name in SHOWS and not text.startswith(("DENIED", "Not typed", "Give element")):
+                    time.sleep(0.3)
+                    after = self.read_screen()
+                    if name in ("click", "press", "scroll") and before and before == [e.same() for e in self.elements]:
+                        text += " NOTHING CHANGED: look again before trying another way."
+                    text += "\n\nThe screen now (no need to call read_screen; these numbers are the current ones):\n" + after
             ok = not text.startswith(("DENIED", "Not typed", "Give element", "Stopped"))
             return text
         except Exception as e:
@@ -94,35 +114,98 @@ class Tools:
         with open(self.log_file, "a", encoding="utf-8") as f:
             f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
-    def do_steps(self, steps: list) -> str:
-        """Several steps in one go; click finds the element by its name. Stops at the first that can't be done."""
-        done = []
-        for number, step in enumerate(steps[:12], 1):
+    def _say(self, name: str, args: dict) -> None:
+        """What is being done, for Vexa's bubble."""
+        if name not in STEP_TOOLS + ("read_screen", "screenshot"):
+            return
+        what = {"tool": name, "words": str(self.label or args.get("name") or args.get("title") or args.get("field")
+                                           or args.get("keys") or "")[:60]}
+        tell(self.socket, {"do": "step", **what}, 2)
+
+    def _there(self, words: str) -> bool:
+        want = safety.plain(words)
+        return any(want in safety.plain(e.name) for e in self._read())
+
+    def _read(self) -> list[screen.Element]:
+        if self.own and screen.active_window()[2] == self.own:
+            self.elements = []  # (only Vexa's own window is in front)
+        else:
+            self.elements = screen.read_elements()
+        return self.elements
+
+    def _step(self, name: str, args: dict) -> tuple[str, dict]:
+        """One step of a plan: what it says and the arguments it was done with."""
+        if name not in STEP_TOOLS:
+            raise screen.ScreenError(f"Unknown step {name!r}")
+        if name == "type_text" and "{value}" in str(args.get("text", "")):
+            raise screen.ScreenError("Fill in {value} with the real text")
+        self._say(name, args)
+        self._front(name)
+        if name == "click":
+            step_name = args.get("name", "")
+            found = screen.find(self._read(), str(step_name))
+            if found.off:
+                raise screen.ScreenError(f"{found.name!r} is disabled: something else has to be done first")
+            self.wanted = str(step_name)
+            args = {"element": found.id, "double": bool(args.get("double")), "right": bool(args.get("right"))}
+        elif name == "type_text" and args.get("field"):
+            args = {"element": self._field(str(args["field"])).id, "text": args["text"], "submit": bool(args.get("submit"))}
+        return getattr(self, name)(**args), args
+
+    def _field(self, words: str) -> screen.Element:
+        """The field of that name, or the one next to a label that says it."""
+        every = self._read()
+        try:
+            return screen.find(every, words, editable=True)
+        except screen.ScreenError:
+            label = screen.find(every, words)
+        fields = [e for e in every if (e.editable or e.password) and e.x + e.w > label.x and e.y + e.h > label.y]
+        if not fields:
+            raise screen.ScreenError(f"No field at {words!r}")
+        return min(fields, key=lambda e: abs(e.y + e.h / 2 - label.y - label.h / 2) * 2 + abs(e.x - label.x))
+
+    def do_steps(self, plan: str = "", steps: list | None = None) -> str:
+        """Several steps in one go, by the names on the screen. Stops at the first that can't be done."""
+        todo = plans.read(plan) if plan else [dict(st) for st in steps or []]
+        if not todo:
+            raise screen.ScreenError("The plan is empty")
+        if len(todo) > MAX_STEPS:
+            raise screen.ScreenError(f"At most {MAX_STEPS} steps in a plan")
+        said, done = [], 0
+        for number, step in enumerate(todo, 1):
             args = dict(step)
-            name = args.pop("tool", "")
+            name, optional = args.pop("tool", ""), args.pop("optional", False)
+            only, unless = args.pop("if", ""), args.pop("unless", "")
             self.label = ""
             try:
-                if name not in STEP_TOOLS:
-                    raise screen.ScreenError(f"Unknown step {name!r}")
-                if "{value}" in str(args.get("text", "")) and name == "type_text":
-                    raise screen.ScreenError("Fill in {value} with the real text")
-                if name == "click":
-                    self.elements = screen.read_elements()
-                    named = [e for e in self.elements if safety.plain(e.name) == safety.plain(args.get("name", ""))]
-                    if len(named) != 1:
-                        raise screen.ScreenError(f"{len(named)} elements called {args.get('name')!r}")
-                    args = {"element": named[0].id, "double": bool(args.get("double"))}
-                self._front(name)
-                text = getattr(self, name)(**args)
+                if only and not self._there(only) or unless and self._there(unless):
+                    said.append(f"{number}. skipped")
+                    done += 1
+                    continue
+                if not only and not unless and not optional:
+                    self._settle(name, args)
+                text, args = self._step(name, args)
                 ok = not text.startswith(("DENIED", "Not typed", "Give element"))
             except (screen.ScreenError, TypeError, ValueError) as e:
                 ok, text = False, str(e)
+                if optional:
+                    said.append(f"{number}. skipped (not there)")
+                    done += 1
+                    continue
             self._log(name, args, ok, text)
-            done.append(f"{number}. {name}: {text}")
+            said.append(f"{number}. {name}: {text}")
             if not ok:
-                done.append("Stopped here. Go on step by step from read_screen.")
                 break
-        return "\n".join(done)
+            done += 1
+        said.append(f"Done {done} of {len(todo)} steps.")
+        return "\n".join(said)
+
+    def _settle(self, name: str, args: dict) -> None:
+        """Gives a slow app a moment to show what a step needs."""
+        words = str(args.get("name") if name == "click" else args.get("field") or "")
+        end = time.time() + 4
+        while words and name in ("click", "type_text") and not self._there(words) and time.time() < end:
+            time.sleep(0.3)
 
     def split_task(self, tasks: list) -> str:
         """Asks the user whether several agents share the order; the runner starts them when this one ends."""
@@ -146,13 +229,34 @@ class Tools:
         raise screen.ScreenError(f"No element {number}: call read_screen again.")
 
     def read_screen(self) -> str:
-        app, title, _ = screen.active_window()
-        self.elements = screen.read_elements()
-        lines = [f"Window in front: {app} — {title}"]
-        lines += [e.line() for e in self.elements]
-        if not self.elements:
+        app, title, pid = screen.active_window()
+        if self.own and pid == self.own:
+            app = title = ""
+        every = self._read()
+        lines = [f"Window in front: {app} — {title}" if app or title else "No app is in front."]
+        others = [t for _, p, t in screen.windows() if t != title and p != self.own]
+        if others:
+            lines.append("Other windows: " + " | ".join(others[:8]))
+        lines += [e.line() for e in every]
+        if not every and title:
             lines.append("(This app shows no elements to accessibility: use screenshot and click by x,y.)")
         return "\n".join(lines)
+
+    def ask_user(self, question: str, options: list | None = None) -> str:
+        """A question only the user can answer, on a card."""
+        before = screen.active_window_id()
+        said = tell(self.socket, {"do": "ask", "text": question, "options": [str(o)[:80] for o in options or []][:4]})
+        if before:
+            try:
+                screen.bring_to_front(before)
+            except screen.ScreenError:
+                pass
+        answer = str((said or {}).get("answer") or "").strip()
+        return f"The user answered: {answer}" if answer else "NOT ANSWERED: end here and say what you need."
+
+    def confirm_action(self, what: str) -> str:
+        """Asks before something that leaves the computer or can't be undone."""
+        return "APPROVED" if self.confirm(what) else "DENIED: the user did not allow it. Stop there and say so."
 
     def click(self, element: int = 0, x: int = -1, y: int = -1, double: bool = False, right: bool = False) -> str:
         self._act()
@@ -164,11 +268,12 @@ class Tools:
                 return "Give element, or x and y."
             under = [e for e in self.elements if e.x <= x < e.x + e.w and e.y <= y < e.y + e.h]
             label = min(under, key=lambda e: e.w * e.h).name if under else ""
-        if safety.risky_label(label) and not self.confirm(f"Vexa quiere pulsar «{label}».\n¿Lo permites?"):
+        if (safety.risky_label(label) or safety.risky_label(self.wanted)) and not self.confirm(f"Vexa quiere pulsar «{label}».\n¿Lo permites?"):
             return "DENIED: the user did not allow that click. Do not try another way."
         if self.agents and not screen.inside(self.window, x, y):
             raise screen.ScreenError("That point is outside your window.")
         self.label = label
+        tell(self.socket, {"do": "pointer", "x": x, "y": y}, 2)
         screen.click(x, y, 3 if right else 1, double)
         time.sleep(0.4)
         return f"Clicked ({x},{y}) {label!r}."
@@ -179,8 +284,12 @@ class Tools:
             e = self._element(element)
             if e.password:
                 return "Not typed: that is a password field. Ask the user to type it."
+            self.label = e.name
+            tell(self.socket, {"do": "pointer", "x": e.x + e.w // 2, "y": e.y + e.h // 2}, 2)
             screen.click(e.x + e.w // 2, e.y + e.h // 2)
             time.sleep(0.2)
+            if e.single:  # a line to fill in: what it had goes
+                screen.press("ctrl+a")
         if any(e.password and e.focused for e in screen.read_elements()):
             return "Not typed: a password field has the focus. Ask the user to type it."
         app = screen.active_window()[0]
@@ -210,14 +319,35 @@ class Tools:
     def open_app(self, name: str) -> str:
         self._act()
         before = screen.active_window_id()
-        opened = screen.open_app(name)
+        opened, window = screen.open_app(name, again=bool(self.agents))
+        if window:
+            return f"{opened} was open: now in front."
         if self.agents:
             window = screen.wait_new_window(before)
             if not window:
                 return f"Opened {opened}, but no new window came up: it may belong to another agent. Stop and say so."
             self.window = window
             screen.place(window, self.slot - 1, self.agents)
-        return f"Opened {opened}. Call read_screen."
+        elif not screen.wait_new_window(before):
+            return f"Opened {opened}; no new window yet."
+        return f"Opened {opened}."
+
+    def window(self, title: str) -> str:
+        """Brings an open window to the front."""
+        want = safety.plain(title)
+        got = [(i, t) for i, p, t in screen.windows() if want in safety.plain(t) and p != self.own]
+        if not got:
+            raise screen.ScreenError(f"No open window called {title!r}")
+        screen.bring_to_front(got[0][0])
+        return f"In front: {got[0][1]}."
+
+    def wait_for(self, text: str, seconds: float = 12) -> str:
+        end = time.time() + max(1, min(seconds, 60))
+        while not self._there(text):
+            if time.time() > end:
+                raise screen.ScreenError(f"{text!r} didn't show")
+            time.sleep(0.4)
+        return f"{text!r} is there."
 
     def list_apps(self) -> str:
         return "\n".join(sorted(screen.apps()))
@@ -235,20 +365,24 @@ def _tool(tool_name, description, required=(), /, **props):
 
 
 SPECS = [
-    _tool("read_screen", "The window in front: its elements by number, with their centre (x,y)."),
+    _tool("do_steps", "Several steps in one go, by the words on the screen; it gives back the screen. Prefer it: send the whole "
+          "way you can foresee, in plan. " + plans.HOW, ["plan"], plan=str),
+    _tool("read_screen", "The window in front: its elements by number, with their centre."),
     _tool("screenshot", "A picture of the whole screen; its pixels are the x,y of click."),
-    _tool("click", "Click an element (its number from read_screen) or a point x,y. double, right: optional.",
+    _tool("click", "Click an element (its number) or a point x,y. double, right: optional.",
           element=int, x=int, y=int, double=bool, right=bool),
-    _tool("type_text", "Type into the focused field, or click element first. submit presses Enter.", ["text"],
+    _tool("type_text", "Type where the cursor is, or in element. submit presses Enter.", ["text"],
           text=str, element=int, submit=bool),
     _tool("press", "Press a key or combination: enter, escape, tab, ctrl+l, alt+F4, super.", ["keys"], keys=str),
     _tool("scroll", "Scroll where the pointer is: up, down, left or right.", ["direction"], direction=str, amount=int),
     _tool("open_app", "Open an installed app by its name.", ["name"], name=str),
+    _tool("window", "Bring an open window to the front.", ["title"], title=str),
     _tool("list_apps", "The installed apps."),
-    _tool("wait", "Wait some seconds (up to 15), for something to load.", seconds=float),
-    _tool("do_steps", "Several steps at once: [{\"tool\": \"open_app\", \"name\": ...}, {\"tool\": \"click\", "
-          "\"name\": element name}, {\"tool\": \"type_text\", \"text\": ...}, {\"tool\": \"press\", \"keys\": ...}].",
-          ["steps"], steps={"type": "array", "items": {"type": "object"}}),
+    _tool("wait_for", "Wait until some words show on the screen.", ["text"], text=str, seconds=float),
+    _tool("ask_user", "Ask the user to choose or to do something only they can (a password, a decision); up to 4 short options.",
+          ["question"], question=str, options={"type": "array", "items": {"type": "string"}}),
+    _tool("confirm_action", "Ask the user before sending, publishing, buying, deleting or anything hard to undo, with the exact "
+          "text or action. Go on only if it returns APPROVED.", ["what"], what=str),
     _tool("split_task", "For an order with 2 to 4 parts that don't depend on each other, each in a different app: asks "
           "the user to give each part to its own agent. Each task must be complete on its own.", ["tasks"],
           tasks={"type": "array", "items": {"type": "string"}}),
@@ -275,7 +409,11 @@ def handle(tools: Tools, msg: dict) -> dict | None:
                     tools._front(name)
                     result = {"content": [{"type": "image", "mimeType": "image/png", "data": screen.screenshot_png()}]}
             else:
-                result = {"content": [{"type": "text", "text": tools.call(name, args)}]}
+                text = tools.call(name, args)
+                new = (tell(tools.socket, {"do": "updates"}, 3) or {}).get("said") or []
+                if new:
+                    text += f"\n\n{UPDATE}\n" + "\n".join(new)
+                result = {"content": [{"type": "text", "text": text}]}
         except (screen.ScreenError, TypeError, ValueError) as e:
             result = {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
     elif method == "ping":

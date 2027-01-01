@@ -87,7 +87,7 @@ class HistoryStore:
     def delete_conversation(self, conversation_id: str) -> None:
         with self._conn() as conn:
             conn.execute("DELETE FROM messages WHERE conversation_id=?", (conversation_id,))
-            conn.execute("DELETE FROM conversations WHERE id=?", (conversation_id))
+            conn.execute("DELETE FROM conversations WHERE id=?", (conversation_id,))
 
     def add_message(
         self,

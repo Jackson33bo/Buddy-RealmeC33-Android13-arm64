@@ -25,6 +25,11 @@ def _default_config() -> dict[str, Any]:
             "start_minimized": False,
             "theme": "buddy",
         },
+        "agent": {
+            "engine": "opencode",  # opencode | claude | api (the active chat provider, through OpenCode)
+            "models": {},  # engine → model, "" is its own
+            "insistent": False,
+        },
         "chat": {
             "system_prompt": (
                 "You are Vexa, a helpful Linux desktop assistant. "

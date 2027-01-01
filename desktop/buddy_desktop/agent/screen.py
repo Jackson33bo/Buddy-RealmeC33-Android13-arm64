@@ -4,15 +4,21 @@ from __future__ import annotations
 import base64
 import configparser
 import os
+import re
 import shlex
 import shutil
 import subprocess
 import tempfile
 import time
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 
 MAX_ELEMENTS = 150
+# what can be used even without a name (a panel or a pane without one says nothing)
+USABLE = {"push button", "button", "toggle button", "check box", "radio button", "combo box", "entry", "spin button", "slider", "link",
+          "menu item", "check menu item", "radio menu item", "menu", "page tab", "list item", "icon", "switch", "table cell",
+          "tree item", "password text", "push button menu"}
 
 
 class ScreenError(Exception):
@@ -31,16 +37,22 @@ class Element:
     editable: bool = False
     password: bool = False
     focused: bool = False
+    usable: bool = False
+    single: bool = False  # a field of one line
+    off: bool = False
 
     def line(self) -> str:
-        extra = "".join(f" [{t}]" for t, on in (("editable", self.editable), ("password", self.password),
-                                                ("focused", self.focused)) if on)
-        return f"{self.id}. {self.role} \"{self.name}\" ({self.x + self.w // 2},{self.y + self.h // 2}){extra}"
+        extra = "".join(f" {{{t}}}" for t, on in (("editable", self.editable), ("password", self.password),
+                                                  ("focused", self.focused), ("disabled", self.off)) if on)
+        return f"[{self.id}] {self.role} \"{self.name}\" @{self.x + self.w // 2},{self.y + self.h // 2}{extra}"
+
+    def same(self) -> tuple:
+        return self.role, self.name, self.x, self.y, self.focused
 
 
-def run(cmd: list[str], timeout: int = 20) -> str:
+def run(cmd: list[str], timeout: int = 20, **env: str) -> str:
     try:
-        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, env=dict(os.environ, **env), capture_output=True, text=True, timeout=timeout)
     except FileNotFoundError:
         raise ScreenError(f"{cmd[0]} is not installed")
     except subprocess.TimeoutExpired:
@@ -98,6 +110,42 @@ def bring_to_front(window: int) -> int:
     return window
 
 
+def windows() -> list[tuple[int, int, str]]:
+    """(id, pid, title) of the windows on the desktop."""
+    try:
+        out = run(["wmctrl", "-lp"])
+    except ScreenError:
+        return []
+    found = []
+    for line in out.splitlines():
+        part = line.split(None, 4)
+        if len(part) == 5 and part[1] != "-1":
+            found.append((int(part[0], 16), int(part[2]), part[4]))
+    return found
+
+
+def find(elements: list[Element], words: str, editable: bool = False) -> Element:
+    """The one element of that name: its whole name first, then part of it. More than one: the model says which."""
+    from .safety import plain
+    want = " ".join(plain(words).split())
+    pool = [e for e in elements if e.editable or e.password] if editable else elements
+    named = [(" ".join(plain(e.name).split()), e) for e in pool]
+    for fits in (lambda n: n == want, lambda n: n.startswith(want), lambda n: want in n):
+        got = [e for n, e in named if want and fits(n)]
+        got = [e for e in got if e.usable] or got
+        places = {(e.x + e.w // 2, e.y + e.h // 2) for e in got}
+        if got and all(got[0].x <= x < got[0].x + got[0].w and got[0].y <= y < got[0].y + got[0].h for x, y in places):
+            return got[0]
+        if got:
+            raise ScreenError(f"{len(places)} elements are called {words!r}: " + "; ".join(e.line() for e in got[:6]))
+    # (words read from a picture can have a letter wrong)
+    near = [(SequenceMatcher(None, want, n).ratio(), e) for n, e in named if len(want) > 3 and len(n) > 3]
+    near = sorted((t for t in near if t[0] >= 0.82), key=lambda t: -t[0])
+    if near and (len(near) == 1 or near[0][0] - near[1][0] > 0.05):
+        return near[0][1]
+    raise ScreenError(f"{words!r} isn't on the screen")
+
+
 def wait_new_window(before: int, seconds: float = 8) -> int:
     end = time.time() + seconds
     while time.time() < end:
@@ -135,8 +183,48 @@ def place(window: int, number: int, total: int) -> None:
         pass  # a window manager that refuses: the windows just overlap
 
 
+class _Places:
+    """Where the things of an app are on the screen. GTK 4 only tells places inside each window, and its open menus are
+    windows of their own: those are found by their size."""
+
+    def __init__(self, app, frame):
+        from gi.repository import Atspi
+        self.kind, self.off, self.box, self.popups = Atspi.CoordType.SCREEN, (0, 0), None, []
+        try:
+            if app.get_toolkit_name() != "GTK" or not (app.get_toolkit_version() or "").startswith("4"):
+                return
+        except Exception:
+            return
+        self.kind = Atspi.CoordType.WINDOW
+        win = active_window_id()
+        try:
+            g = _geometry(win)
+            sides = re.findall(r"\d+", run(["xprop", "-id", str(win), "_GTK_FRAME_EXTENTS"]).partition("=")[2])
+            if len(sides) == 4:  # its shadow
+                self.off = g["X"] + int(sides[0]), g["Y"] + int(sides[2])
+            else:
+                inner = frame.get_child_at_index(0).get_component_iface().get_extents(self.kind)
+                self.off = g["X"] + max(0, g["WIDTH"] - inner.width) // 2, g["Y"] + max(0, g["HEIGHT"] - inner.height) // 2
+            tree = run(["xwininfo", "-root", "-tree"])
+            for name, w, h, x, y in re.findall(r'0x\w+ .*?: \("([^"]*)".*?\)\s+(\d+)x(\d+)\+-?\d+\+-?\d+\s+\+(-?\d+)\+(-?\d+)', tree):
+                if name and (int(w), int(h)) != (g["WIDTH"], g["HEIGHT"]) and int(w) > 20:
+                    self.popups.append((int(w), int(h), int(x), int(y)))
+        except (ScreenError, KeyError, AttributeError):
+            pass
+
+    def of(self, node, here: tuple) -> tuple:
+        """(x, y, width, height, the same for what is inside): here is (what to add, the menu it is in)."""
+        r = node.get_component_iface().get_extents(self.kind)
+        off, box = here
+        for w, h, x, y in self.popups:
+            if (w, h) == (r.width, r.height):
+                off, box = (x - r.x, y - r.y), (x, y, w, h)
+        return r.x + off[0], r.y + off[1], r.width, r.height, (off, box)
+
+
 def read_elements() -> list[Element]:
-    """The visible, named or usable things of the window in front (empty when the app has no accessibility)."""
+    """The visible, named or usable things of the window in front. Where the app tells nothing, or a menu without its
+    words, they are read from the picture (with tesseract, when it is installed)."""
     try:
         import gi
         gi.require_version("Atspi", "2.0")
@@ -149,7 +237,7 @@ def read_elements() -> list[Element]:
     budget = [3000]
     S = Atspi.StateType
 
-    def walk(node, depth: int) -> None:
+    def walk(node, places: _Places, here: tuple, depth: int = 0, above: str = "") -> None:
         if node is None or len(found) >= MAX_ELEMENTS or budget[0] <= 0 or depth > 40:
             return
         budget[0] -= 1
@@ -162,15 +250,20 @@ def read_elements() -> list[Element]:
             if editable and not password and not name:
                 text = node.get_text_iface()
                 if text is not None:
-                    name = Atspi.Text.get_text(text, 0, min(80, Atspi.Text.get_character_count(text)))
-            usable = editable or password or node.get_action_iface() is not None
-            if (name or usable) and states.contains(S.SHOWING):
-                r = node.get_component_iface().get_extents(Atspi.CoordType.SCREEN)
-                if r.width > 0 and r.height > 0 and r.x >= 0 and r.y >= 0:
-                    found.append(Element(len(found) + 1, role, name[:120], r.x, r.y, r.width, r.height,
-                                         editable, password, states.contains(S.FOCUSED)))
+                    name = Atspi.Text.get_text(text, 0, min(200, Atspi.Text.get_character_count(text)))
+            usable = editable or password or role in USABLE
+            showing = states.contains(S.SHOWING)
+            if showing and node.get_component_iface() is not None:
+                x, y, w, h, here = places.of(node, here)
+                box = here[1]
+                inside = not box or box[0] <= x + w // 2 < box[0] + box[2] and box[1] <= y + h // 2 < box[1] + box[3]
+                # (the words of a button are its own: its label is not told again)
+                if (name or usable) and (editable or not name or name != above) and w > 0 and h > 0 and x + w > 0 and y + h > 0 and inside:
+                    found.append(Element(len(found) + 1, role, name[:160], x, y, w, h, editable, password,
+                                         states.contains(S.FOCUSED), usable, states.contains(S.SINGLE_LINE),
+                                         not states.contains(S.SENSITIVE)))
             for i in range(min(node.get_child_count(), 200)):
-                walk(node.get_child_at_index(i), depth + 1)
+                walk(node.get_child_at_index(i), places, here, depth + 1, name or above)
         except Exception:  # an app that closes or misbehaves mid-read
             return
 
@@ -182,11 +275,62 @@ def read_elements() -> list[Element]:
                 continue
             for j in range(app.get_child_count()):
                 win = app.get_child_at_index(j)
-                states = win.get_state_set()
-                if (pid and win.get_name() == title) or states.contains(S.ACTIVE):
-                    walk(win, 0)
+                if (pid and win.get_name() == title) or win.get_state_set().contains(S.ACTIVE):
+                    places = _Places(app, win)
+                    walk(win, places, (places.off, None))
         except Exception:
             continue
+    nameless = [e for e in found if not e.name and e.role.endswith("menu item")]
+    if title and shutil.which("tesseract") and (nameless or len(found) < 4):
+        if nameless:
+            x, y = min(e.x for e in nameless), min(e.y for e in nameless)
+            words = read_picture((x, y, max(e.x + e.w for e in nameless) - x, max(e.y + e.h for e in nameless) - y))
+        else:
+            words = read_picture()
+        for e in nameless:
+            e.name = " ".join(w.name for w in sorted(words, key=lambda w: w.x) if e.x <= w.x + w.w // 2 < e.x + e.w and e.y <= w.y + w.h // 2 < e.y + e.h)
+        if len(found) < 4:
+            found += words
+            for n, e in enumerate(found, 1):
+                e.id = n
+    return found
+
+
+def read_picture(menu: tuple[int, int, int, int] | None = None) -> list[Element]:
+    """The lines of text in the picture of the window in front, or of a menu (x, y, width, height)."""
+    import csv
+    import io
+    try:
+        g = _geometry(active_window_id())
+        x0, y0, wide, high = menu or (g["X"], g["Y"], g["WIDTH"], g["HEIGHT"])
+    except (ScreenError, KeyError):
+        return []
+    x0, y0, times = max(0, x0), max(0, y0), 3 if menu else 2
+    have = subprocess.run(["tesseract", "--list-langs"], capture_output=True, text=True).stdout.split()
+    langs = "+".join(x for x in ("spa", "eng") if x in have) or "eng"
+    with tempfile.TemporaryDirectory() as d:
+        shot, big = str(Path(d) / "s.png"), str(Path(d) / "b.png")
+        try:
+            Path(shot).write_bytes(base64.b64decode(screenshot_png()))
+            run(["convert", shot, "-crop", f"{wide}x{high}+{x0}+{y0}", "+repage", "-colorspace", "Gray", "-resize", f"{times}00%", big])
+            out = run(["tesseract", big, "-", "-l", langs, "--psm", "6" if menu else "11", "tsv"], 40,
+                      OMP_THREAD_LIMIT="1")  # (with more it is slower, far slower on a busy computer)
+        except ScreenError:
+            return []
+    lines: dict = {}
+    for r in csv.DictReader(io.StringIO(out), delimiter="\t", quoting=csv.QUOTE_NONE):
+        try:
+            if float(r["conf"]) < 45 or not r["text"].strip():
+                continue
+            x, y, w, h = (int(r[k]) // times for k in ("left", "top", "width", "height"))
+        except (ValueError, KeyError, AttributeError):
+            continue
+        lines.setdefault((r["block_num"], r["par_num"], r["line_num"]), []).append((x, y, w, h, r["text"].strip()))
+    found = []
+    for part in lines.values():
+        x, y = min(p[0] for p in part), min(p[1] for p in part)
+        w, h = max(p[0] + p[2] for p in part) - x, max(p[1] + p[3] for p in part) - y
+        found.append(Element(len(found) + 1, "text in the picture", " ".join(p[4] for p in part)[:160], x + x0, y + y0, w, h))
     return found
 
 
@@ -258,7 +402,8 @@ def apps() -> dict[str, list[str]]:
     return found
 
 
-def open_app(name: str) -> str:
+def open_app(name: str, again: bool = False) -> tuple[str, int]:
+    """Opens it: its name, and its window when it was open already and it only came to the front (not with again)."""
     want = name.strip().lower()
     every = apps()
     match = next((n for n in every if n.lower() == want), None)
@@ -268,7 +413,25 @@ def open_app(name: str) -> str:
         match = near[0] if near else None
     if not match:
         raise ScreenError(f"No installed app called {name!r}. Use list_apps.")
-    subprocess.Popen(every[match], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
+    window = 0 if again else _window_of(every[match])
+    if window:
+        bring_to_front(window)
+        return match, window
+    # (not as a child of the tools: some agents close all their children when they finish)
+    subprocess.Popen((["setsid", "-f"] if shutil.which("setsid") else []) + every[match],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
     time.sleep(1.5)
-    return match
+    return match, 0
+
+
+def _window_of(cmd: list[str]) -> int:
+    """The newest window of the program a command starts, or 0."""
+    program = Path(cmd[0]).name.lower()
+    if program in ("flatpak", "snap", "env", "sh", "bash", "python3", "gjs"):  # (they start many programs)
+        return 0
+    try:
+        lines = run(["wmctrl", "-lx"]).splitlines()
+    except ScreenError:
+        return 0
+    got = [int(f[0], 16) for f in (line.split(None, 3) for line in lines) if len(f) > 2 and program in f[2].lower().split(".")]
+    return got[-1] if got else 0

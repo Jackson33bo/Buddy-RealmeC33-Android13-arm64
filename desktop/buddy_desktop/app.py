@@ -1,9 +1,15 @@
+"""Vexa on Linux: a floating bubble and its chat. What is written there is an order the agent carries out with the mouse and
+the keyboard (agent/), or a question it just answers."""
 from __future__ import annotations
 
+import os
 import threading
 import time
 from pathlib import Path
-from typing import Any
+
+# (the bubble can only stay above the others, and be placed, on X11; on Wayland it runs through XWayland)
+if os.environ.get("DISPLAY"):
+    os.environ.setdefault("GDK_BACKEND", "x11")
 
 import gi
 
@@ -11,835 +17,493 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
-from .agent.runner import run_order
+from .agent.bridge import Bridge
 from .agent.memory import Memory
-from .core.chat import chat_once
-from .core.config import APP_ID, CONFIG_PATH, Config
+from .agent.runner import ENGINES, Job, Stopped, run_order
+from .bubble import Bubble, Card, Core, place, screen_size
+from .core.config import APP_ID, Config
 from .core.history import HistoryStore
-from .desktop_integration.accessibility import desktop_context_summary, windows_as_dicts
-from .desktop_integration.actions import ActionError, open_app, open_url, run_command
-from .desktop_integration.screenshot import capture_screen
-from .providers.registry import build_provider
-from .vision.engine import VisionEngine
-from .vision.memory import VisionMemory
-from .voice.stt import STTError, record_and_transcribe
-from .voice.tts import TTSError, speak
+from .core.words import doing, tr
+from .voice.stt import record_and_transcribe
+from .voice.tts import speak
+
+NEW = "New chat"  # as the history keeps it until the first message
 
 
 def _load_css() -> None:
-    css_path = Path(__file__).parent / "assets" / "style.css"
-    if not css_path.exists():
-        return
     provider = Gtk.CssProvider()
-    provider.load_from_path(str(css_path))
-    display = Gdk.Display.get_default()
-    if display:
-        Gtk.StyleContext.add_provider_for_display(
-            display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+    provider.load_from_path(str(Path(__file__).parent / "assets" / "style.css"))
+    Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
 
-class BuddyWindow(Adw.ApplicationWindow):
-    def __init__(self, app: Adw.Application, config: Config):
-        super().__init__(application=app)
-        self.config = config
-        self.history = HistoryStore()
-        self.vision_memory = VisionMemory(max_items=int(self.config.get("vision", "max_memory_items", default=20)))
-        self.current_conversation_id: str | None = None
-        self.pending_visual_description: str | None = None
-        self.busy = False
+def _button(icon: str, tip: str, act) -> Gtk.Button:
+    b = Gtk.Button(icon_name=icon, tooltip_text=tip)
+    b.update_property([Gtk.AccessibleProperty.LABEL], [tip])
+    b.connect("clicked", lambda *_: act())
+    return b
 
-        self.set_title("Vexa")
-        self.set_default_size(980, 700)
-        self.add_css_class("buddy-root")
 
-        self._build_ui()
-        self._load_initial_conversation()
-        self._apply_floating_mode()
+class VexaWindow(Adw.ApplicationWindow):
+    def __init__(self, app: "VexaApp"):
+        super().__init__(application=app, title="Vexa")
+        self.app, self.config, self.history = app, app.config, HistoryStore()
+        self.chat: str | None = None
+        self.job: Job | None = None
+        self.late: list[str] = []  # said while it works, not heard yet
+        self.set_default_size(440, 680)
+        self.add_css_class("vexa")
+        self._build()
+        last = self.history.list_conversations(limit=1)
+        self.open_chat(last[0]["id"]) if last else self.new_chat()
+        self.connect("close-request", lambda *_: self.set_visible(False) or True)  # the bubble stays
+        self.connect("map", lambda *_: GLib.timeout_add(80, self._beside))
 
-    # ---------- UI ----------
-    def _build_ui(self) -> None:
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        self.set_content(root)
+    def _beside(self) -> bool:
+        """Next to the bubble, not under it."""
+        place(self, max(0, screen_size()[0] - self.get_width() - 112), 64)
+        return False
 
+    # ---------- what it looks like ----------
+    def _build(self) -> None:
+        view = Adw.ToolbarView()
+        self.set_content(view)
         header = Adw.HeaderBar()
-        header.add_css_class("buddy-header")
-        root.append(header)
+        self.title = Adw.WindowTitle(title="Vexa")
+        header.set_title_widget(self.title)
+        header.pack_start(_button("list-add-symbolic", tr("Chat nuevo", "New chat"), self.new_chat))
+        header.pack_end(_button("emblem-system-symbolic", tr("Ajustes", "Settings"), self.show_settings))
+        header.pack_end(_button("document-open-recent-symbolic", tr("Chats anteriores", "Earlier chats"), self.show_chats))
+        view.add_top_bar(header)
 
-        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        title = Gtk.Label(label="Vexa")
-        title.add_css_class("buddy-title")
-        title.set_halign(Gtk.Align.START)
-        subtitle = Gtk.Label(label="Linux desktop assistant")
-        subtitle.add_css_class("buddy-subtitle")
-        subtitle.set_halign(Gtk.Align.START)
-        title_box.append(title)
-        title_box.append(subtitle)
-        header.set_title_widget(title_box)
+        self.scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.messages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12,
+                                margin_start=14, margin_end=14)
+        self.scroller.set_child(self.messages)
+        view.set_content(self.scroller)
 
-        self.new_chat_btn = Gtk.Button(icon_name="tab-new-symbolic")
-        self.new_chat_btn.set_tooltip_text("New chat")
-        self.new_chat_btn.connect("clicked", lambda *_: self.new_conversation())
-        header.pack_start(self.new_chat_btn)
+        foot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=8, margin_bottom=12, margin_start=12,
+                       margin_end=12)
+        view.add_bottom_bar(foot)
+        write = Gtk.Box(spacing=4)
+        write.add_css_class("vexa-write")
+        foot.append(write)
+        self.entry = Gtk.TextView(wrap_mode=Gtk.WrapMode.WORD_CHAR, hexpand=True, top_margin=11, bottom_margin=11, left_margin=14,
+                                  right_margin=6, accepts_tab=False)
+        self.entry.update_property([Gtk.AccessibleProperty.LABEL], [tr("Escribe una orden", "Write an order")])
+        self.hint = Gtk.Label(label=tr("Pídeme algo", "Ask me something"), halign=Gtk.Align.START, valign=Gtk.Align.START,
+                              margin_start=14, margin_top=11, can_target=False)
+        self.hint.add_css_class("dim-label")
+        over = Gtk.Overlay(child=Gtk.ScrolledWindow(child=self.entry, propagate_natural_height=True, max_content_height=140,
+                                                    hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True))
+        over.add_overlay(self.hint)
+        write.append(over)
+        self.mic = _button("audio-input-microphone-symbolic", tr("Hablar", "Speak"), self.listen)
+        self.send = _button("go-up-symbolic", tr("Enviar", "Send"), self.on_send)
+        self.send.add_css_class("vexa-send")
+        for b in (self.mic, self.send):
+            b.set_valign(Gtk.Align.END)
+            write.append(b)
+        self.entry.get_buffer().connect("changed", lambda b: self.hint.set_visible(b.get_char_count() == 0))
+        keys = Gtk.EventControllerKey()
+        keys.connect("key-pressed", self._key)
+        self.entry.add_controller(keys)
 
-        self.history_btn = Gtk.Button(icon_name="document-open-recent-symbolic")
-        self.history_btn.set_tooltip_text("Conversation history")
-        self.history_btn.connect("clicked", lambda *_: self.show_history_dialog())
-        header.pack_start(self.history_btn)
+        below = Gtk.Box(spacing=10)
+        foot.append(below)
+        self.engines = list(ENGINES)
+        self.engine = Gtk.DropDown.new_from_strings([ENGINES[e] for e in self.engines])
+        self.engine.set_tooltip_text(tr("Quién hace la orden", "Who carries it out"))
+        now = str(self.config.get("agent", "engine", default="opencode"))
+        self.engine.set_selected(self.engines.index(now) if now in self.engines else 0)
+        self.engine.connect("notify::selected", lambda *_: self._keep("engine", self.engines[self.engine.get_selected()]))
+        below.append(self.engine)
+        self.insist = Gtk.ToggleButton(label=tr("Insistir", "Insist"), active=bool(self.config.get("agent", "insistent", default=False)),
+                                       tooltip_text=tr("Sigue hasta terminar la orden", "Works on until the order is done"))
+        self.insist.connect("toggled", lambda b: self._keep("insistent", b.get_active()))
+        below.append(self.insist)
+        self.status = Gtk.Label(hexpand=True, xalign=1, ellipsize=Pango.EllipsizeMode.END)
+        self.status.add_css_class("dim-label")
+        below.append(self.status)
 
-        self.floating_btn = Gtk.ToggleButton(icon_name="view-pin-symbolic")
-        self.floating_btn.set_tooltip_text("Floating window mode")
-        self.floating_btn.connect("toggled", self.on_floating_toggled)
-        header.pack_end(self.floating_btn)
+    def _keep(self, name: str, value) -> None:
+        self.config.set(value, "agent", name)
+        self.config.save()
 
-        self.settings_btn = Gtk.Button(icon_name="emblem-system-symbolic")
-        self.settings_btn.set_tooltip_text("Settings")
-        self.settings_btn.connect("clicked", lambda *_: self.show_settings_dialog())
-        header.pack_end(self.settings_btn)
-
-        self.screenshot_btn = Gtk.Button(icon_name="camera-photo-symbolic")
-        self.screenshot_btn.set_tooltip_text("Capture screen (asks for confirmation)")
-        self.screenshot_btn.connect("clicked", lambda *_: self.on_screenshot_clicked())
-        header.pack_end(self.screenshot_btn)
-
-        self.context_btn = Gtk.Button(icon_name="dialog-information-symbolic")
-        self.context_btn.set_tooltip_text("Show desktop context (accessibility/windows)")
-        self.context_btn.connect("clicked", lambda *_: self.show_desktop_context())
-        header.pack_end(self.context_btn)
-
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
-        body.set_vexpand(True)
-        root.append(body)
-
-        self.status_label = Gtk.Label(label="Ready.")
-        self.status_label.add_css_class("buddy-status")
-        self.status_label.set_halign(Gtk.Align.START)
-        body.append(self.status_label)
-
-        scroller = Gtk.ScrolledWindow()
-        scroller.set_vexpand(True)
-        scroller.set_hexpand(True)
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-        body.append(scroller)
-
-        self.chat_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        self.chat_box.set_margin_top(12)
-        self.chat_box.set_margin_bottom(12)
-        self.chat_box.set_margin_start(12)
-        self.chat_box.set_margin_end(12)
-        scroller.set_child(self.chat_box)
-        self.chat_scroller = scroller
-
-        # Input area
-        input_wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        input_wrap.add_css_class("buddy-input")
-        root.append(input_wrap)
-
-        self.pending_label = Gtk.Label(label="")
-        self.pending_label.set_halign(Gtk.Align.START)
-        self.pending_label.add_css_class("buddy-meta")
-        self.pending_label.set_visible(False)
-        input_wrap.append(self.pending_label)
-
-        input_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        input_wrap.append(input_row)
-
-        self.entry = Gtk.TextView()
-        self.entry.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
-        self.entry.set_top_margin(8)
-        self.entry.set_bottom_margin(8)
-        self.entry.set_left_margin(8)
-        self.entry.set_right_margin(8)
-        self.entry.set_size_request(-1, 56)
-        frame = Gtk.Frame()
-        frame.set_hexpand(True)
-        frame.set_child(self.entry)
-        input_row.append(frame)
-
-        self.mic_btn = Gtk.Button(icon_name="audio-input-microphone-symbolic")
-        self.mic_btn.set_tooltip_text("Record voice and transcribe")
-        self.mic_btn.connect("clicked", lambda *_: self.on_mic_clicked())
-        input_row.append(self.mic_btn)
-
-        self.send_btn = Gtk.Button(label="Send")
-        self.send_btn.add_css_class("suggested-action")
-        self.send_btn.connect("clicked", lambda *_: self.on_send_clicked())
-        input_row.append(self.send_btn)
-
-        # Action row
-        action_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        input_wrap.append(action_row)
-
-        self.open_url_entry = Gtk.Entry()
-        self.open_url_entry.set_placeholder_text("Open URL or app command (with confirmation)")
-        self.open_url_entry.set_hexpand(True)
-        action_row.append(self.open_url_entry)
-
-        open_url_btn = Gtk.Button(label="Open URL")
-        open_url_btn.connect("clicked", lambda *_: self.on_open_url())
-        action_row.append(open_url_btn)
-
-        open_app_btn = Gtk.Button(label="Open app")
-        open_app_btn.connect("clicked", lambda *_: self.on_open_app())
-        action_row.append(open_app_btn)
-
-        # Keyboard shortcut: Ctrl+Enter to send
-        key_controller = Gtk.EventControllerKey()
-        key_controller.connect("key-pressed", self.on_key_pressed)
-        self.entry.add_controller(key_controller)
-
-    def on_key_pressed(self, _ctrl, keyval, _keycode, state):
-        if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and (state & Gdk.ModifierType.CONTROL_MASK):
-            self.on_send_clicked()
+    def _key(self, _c, key, _code, state) -> bool:
+        if key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter) and not state & Gdk.ModifierType.SHIFT_MASK:
+            self.on_send()
             return True
         return False
 
-    # ---------- Conversation ----------
-    def _load_initial_conversation(self) -> None:
-        convs = self.history.list_conversations(limit=1)
-        if convs:
-            self.open_conversation(convs[0]["id"])
-        else:
-            self.new_conversation()
+    # ---------- chats ----------
+    def new_chat(self) -> None:
+        if not self.job:
+            self.open_chat(self.history.create_conversation(NEW))
 
-    def new_conversation(self) -> None:
-        self.current_conversation_id = self.history.create_conversation("New chat")
-        self.pending_visual_description = None
-        self._refresh_pending_label()
-        self._render_messages()
-        self.set_status("New conversation.")
-
-    def open_conversation(self, conversation_id: str) -> None:
-        self.current_conversation_id = conversation_id
-        self.pending_visual_description = None
-        self._refresh_pending_label()
-        self._render_messages()
-        self.set_status("Conversation loaded.")
-
-    def _render_messages(self) -> None:
-        child = self.chat_box.get_first_child()
-        while child:
-            next_child = child.get_next_sibling()
-            self.chat_box.remove(child)
-            child = next_child
-        if not self.current_conversation_id:
+    def open_chat(self, chat: str) -> None:
+        if self.job:
             return
-        msgs = self.history.get_messages(self.current_conversation_id)
-        if not msgs:
-            self._add_info_row("Hi, I'm Vexa. Ask me something, capture the screen, or use voice input.")
-            return
-        for msg in msgs:
-            self._append_bubble(msg["role"], msg["content"], msg.get("meta") or {})
-        GLib.idle_add(self._scroll_to_bottom)
+        self.chat = chat
+        while child := self.messages.get_first_child():
+            self.messages.remove(child)
+        said = self.history.get_messages(chat)
+        for m in said:
+            self._show(m["role"], m["content"])
+        if not said:
+            self._welcome()
+        name = next((c["title"] for c in self.history.list_conversations() if c["id"] == chat), NEW)
+        self.title.set_subtitle("" if name == NEW else name)
+        self.entry.grab_focus()
 
-    def _scroll_to_bottom(self) -> bool:
-        adj = self.chat_scroller.get_vadjustment()
-        adj.set_value(adj.get_upper() - adj.get_page_size())
+    def _welcome(self) -> None:
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, vexpand=True, valign=Gtk.Align.CENTER)
+        core = Core(120)
+        core.set_halign(Gtk.Align.CENTER)
+        box.append(core)
+        title = Gtk.Label(label=tr("¿Qué hago por ti?", "What shall I do?"), margin_top=8)
+        title.add_css_class("title-1")
+        box.append(title)
+        for order in (tr("Abre el editor de texto y escribe una lista de la compra", "Open the text editor and write a shopping list"),
+                      tr("¿Qué hay en mi pantalla?", "What is on my screen?"), tr("Sube el volumen", "Turn up the volume")):
+            b = Gtk.Button(label=order, halign=Gtk.Align.CENTER)
+            b.add_css_class("vexa-try")
+            b.connect("clicked", lambda _b, o=order: self.order(o))
+            box.append(b)
+        self.messages.append(box)
+        self.welcome = box
+
+    def _show(self, role: str, text: str) -> None:
+        if getattr(self, "welcome", None) and self.welcome.get_parent():
+            self.messages.remove(self.welcome)
+        mine = role == "user"
+        label = Gtk.Label(label=text, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, selectable=True, xalign=0,
+                          halign=Gtk.Align.END if mine else Gtk.Align.START, margin_start=48 if mine else 0,
+                          margin_end=0 if mine else 32)
+        label.add_css_class("vexa-user" if mine else "vexa-reply" if role == "assistant" else "vexa-note")
+        self.messages.append(label)
+        GLib.timeout_add(60, self._down)
+
+    def _down(self) -> bool:
+        a = self.scroller.get_vadjustment()
+        a.set_value(a.get_upper())
         return False
 
-    def _append_bubble(self, role: str, content: str, meta: dict[str, Any] | None = None) -> None:
-        meta = meta or {}
-        align = Gtk.Align.END if role == "user" else Gtk.Align.START
-        bubble = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        bubble.add_css_class("buddy-bubble")
-        if role == "user":
-            bubble.add_css_class("buddy-bubble-user")
-        elif role == "assistant":
-            bubble.add_css_class("buddy-bubble-assistant")
-        else:
-            bubble.add_css_class("buddy-bubble-system")
-        bubble.set_halign(align)
-        bubble.set_margin_start(8 if role != "user" else 60)
-        bubble.set_margin_end(60 if role != "user" else 8)
+    def _write(self, role: str, text: str, chat: str, **meta) -> None:
+        self.history.add_message(chat, role, text, {"timestamp": time.time(), **meta})
+        if chat == self.chat:
+            self._show(role, text)
 
-        label = Gtk.Label(label=content)
-        label.set_wrap(True)
-        label.set_wrap_mode(Pango.WrapMode.WORD_CHAR)
-        label.set_selectable(True)
-        label.set_xalign(0.0)
-        bubble.append(label)
-
-        ts = meta.get("timestamp")
-        if ts:
-            tlabel = Gtk.Label(label=time.strftime("%H:%M", time.localtime(ts)))
-            tlabel.add_css_class("buddy-meta")
-            tlabel.set_halign(Gtk.Align.END)
-            bubble.append(tlabel)
-
-        self.chat_box.append(bubble)
-
-    def _add_info_row(self, text: str) -> None:
-        self._append_bubble("system", text, {"timestamp": time.time()})
-
-    def set_status(self, text: str) -> None:
-        self.status_label.set_label(text)
-
-    def _refresh_pending_label(self) -> None:
-        if self.pending_visual_description:
-            preview = self.pending_visual_description.strip().replace("\n", " ")
-            if len(preview) > 140:
-                preview = preview[:137] + "..."
-            self.pending_label.set_label("Pending visual context: " + preview)
-            self.pending_label.set_visible(True)
-        else:
-            self.pending_label.set_label("")
-            self.pending_label.set_visible(False)
-
-    # ---------- Actions ----------
-    def _confirm(self, title: str, body: str, on_decision) -> None:
-        dialog = Adw.MessageDialog(transient_for=self, heading=title, body=body)
-        dialog.add_response("cancel", "Cancel")
-        dialog.add_response("ok", "Authorize")
-        dialog.set_default_response("cancel")
-        dialog.set_close_response("cancel")
-        dialog.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
-
-        def on_response(_d, response):
-            on_decision(response == "ok")
-
-        dialog.connect("response", on_response)
-        dialog.present()
-
-    def on_screenshot_clicked(self) -> None:
-        if self.busy:
-            return
-
-        def after(ok: bool):
-            if not ok:
-                self.set_status("Screenshot cancelled.")
-                return
-            self.busy = True
-            self.set_status("Capturing screen...")
-            threading.Thread(target=self._do_screenshot, daemon=True).start()
-
-        self._confirm(
-            "Capture screen?",
-            "Vexa will capture the current desktop screen so it can analyze it. "
-            "The screenshot is stored locally and only sent to the configured vision provider if you use vision analysis.",
-            after,
-        )
-
-    def _do_screenshot(self) -> None:
-        try:
-            shot = capture_screen()
-            visual_desc = None
-            if bool(self.config.get("vision", "auto_describe_screenshots", default=True)):
-                provider = self.config.active_vision_provider()
-                if provider and provider.get("enabled", True):
-                    engine = VisionEngine(provider, self.vision_memory)
-                    prompt = str(self.config.get("vision", "prompt", default="Describe this screenshot."))
-                    result = engine.capture_and_describe(prompt)
-                    visual_desc = result.description
-                else:
-                    # store screenshot path in memory-like message only
-                    visual_desc = f"Screenshot captured at {shot.path} (vision provider disabled)."
-            else:
-                visual_desc = f"Screenshot captured at {shot.path} (auto description disabled)."
-
-            def ui_update():
-                self.pending_visual_description = visual_desc
-                self._refresh_pending_label()
-                self._add_info_row("Screenshot captured and analyzed by VisionEngine.\n\n" + (visual_desc or ""))
-                if self.current_conversation_id:
-                    self.history.add_message(
-                        self.current_conversation_id,
-                        "system",
-                        "Screenshot/vision context: " + (visual_desc or ""),
-                        {"timestamp": time.time(), "type": "vision"},
-                    )
-                self.set_status(f"Screenshot saved: {shot.path}")
-                self.busy = False
-
-            GLib.idle_add(ui_update)
-        except Exception as e:
-            msg = str(e)
-            GLib.idle_add(self._on_error, f"Screenshot failed: {msg}")
-
-    def on_mic_clicked(self) -> None:
-        if self.busy:
-            return
-        if not bool(self.config.get("voice", "stt_enabled", default=True)):
-            self.set_status("Voice input is disabled in settings.")
-            return
-        self.busy = True
-        self.set_status("Recording voice... speak now.")
-        threading.Thread(target=self._do_stt, daemon=True).start()
-
-    def _do_stt(self) -> None:
-        try:
-            text = record_and_transcribe(self.config.data.get("voice", {}))
-
-            def ui_update():
-                buf = self.entry.get_buffer()
-                start, end = buf.get_bounds()
-                existing = buf.get_text(start, end, True).strip()
-                new_text = (existing + "\n" + text).strip() if existing else text
-                buf.set_text(new_text)
-                self.set_status("Voice transcribed.")
-                self.busy = False
-
-            GLib.idle_add(ui_update)
-        except Exception as e:
-            GLib.idle_add(self._on_error, f"Voice input failed: {e}")
-
-    def on_send_clicked(self) -> None:
-        if self.busy:
-            return
+    # ---------- orders ----------
+    def on_send(self) -> None:
         buf = self.entry.get_buffer()
-        start, end = buf.get_bounds()
-        text = buf.get_text(start, end, True).strip()
-        if not text:
+        text = buf.get_text(*buf.get_bounds(), True).strip()
+        if self.job and not text:
+            self.stop()
             return
-        if not self.current_conversation_id:
-            self.new_conversation()
+        if text:
+            buf.set_text("")
+            self.order(text)
 
-        # User command shortcuts for desktop actions (explicit, safe)
-        if text.lower().startswith("/open "):
-            target = text[6:].strip()
-            buf.set_text("")
-            self._handle_open_command(target)
-            return
-        if text.lower().startswith("/do "):
-            buf.set_text("")
-            self._handle_do_command(text[4:].strip())
+    def order(self, text: str) -> None:
+        if self.job:  # said while it works: it hears it with its next step
+            self._write("user", text, self.chat)
+            self.late.append(text)
             return
         if text.lower() in ("/memoria", "/memoria borrar"):
-            buf.set_text("")
-            memory = Memory()
             if text.lower().endswith("borrar"):
-                memory.clear()
-                self._append_bubble("system", "Memoria borrada.", {"timestamp": time.time()})
-            else:
-                self._append_bubble("system", memory.show(), {"timestamp": time.time()})
-            self._scroll_to_bottom()
+                Memory().clear()
+            self._show("system", Memory().show())
             return
-        remembered = Memory().command(text)
-        if remembered:
-            buf.set_text("")
-            for role, said in (("user", text), ("assistant", remembered)):
-                self.history.add_message(self.current_conversation_id, role, said, {"timestamp": time.time()})
-                self._append_bubble(role, said, {"timestamp": time.time()})
-            self._scroll_to_bottom()
+        self._write("user", text, self.chat)
+        self._start(text)
+
+    def _start(self, text: str) -> None:
+        chat, engine = self.chat, self.engines[self.engine.get_selected()]
+        self.title.set_subtitle(next((c["title"] for c in self.history.list_conversations() if c["id"] == chat), ""))
+        api, model = {}, str(self.config.get("agent", "models", default={}).get(engine, ""))
+        if engine == "api":
+            p = self.config.active_chat_provider() or {}
+            base = str(p.get("base_url", "")).rstrip("/")
+            api = {"base_url": base + "/v1" if p.get("type") == "ollama" and not base.endswith("/v1") else base,
+                   "api_key": p.get("api_key", "")}
+            model = str(p.get("model", ""))
+        # the agent's own conversation goes on while the chat stays with the same one
+        session = next((m["meta"].get("session", "") for m in reversed(self.history.get_messages(chat))
+                        if m["meta"].get("engine") == engine), "")
+        self.job = job = Job(engine=engine, model=model, api=api, insistent=self.insist.get_active(), session=session,
+                             socket=str(self.app.bridge.path),
+                             heard=lambda said: GLib.idle_add(self._doing, said.splitlines()[0][:90] if said else ""))
+        self.send.set_icon_name("media-playback-stop-symbolic")
+        self.send.set_tooltip_text(tr("Parar", "Stop"))
+        self._doing(tr("Pensando…", "Thinking…"))
+
+        def work() -> None:
+            try:
+                reply, role = run_order(text, job), "assistant"
+            except Stopped:
+                reply, role = tr("Parado.", "Stopped."), "system"
+            except Exception as e:
+                reply, role = f"Error: {e}", "system"
+            GLib.idle_add(self._finish, chat, reply, role, job)
+
+        threading.Thread(target=work, daemon=True).start()
+
+    def _doing(self, text: str) -> bool:
+        if self.job:
+            self.status.set_label(text)
+            self.app.bubble.say(text, True, self.is_visible())
+        return False
+
+    def _finish(self, chat: str, reply: str, role: str, job: Job) -> bool:
+        self.job = None
+        self.send.set_icon_name("go-up-symbolic")
+        self.send.set_tooltip_text(tr("Enviar", "Send"))
+        self.status.set_label("")
+        self._write(role, reply, chat, engine=job.engine, session=job.session)
+        left, self.late = self.late, []
+        if left and role == "assistant":  # it ended before hearing it: it is the next order
+            self._start("\n".join(left))
+            return False
+        self.app.bubble.say(reply, False, self.is_visible())
+        if self.config.get("voice", "auto_speak_replies", default=False):
+            threading.Thread(target=self._speak, args=(reply,), daemon=True).start()
+        return False
+
+    def stop(self) -> None:
+        if self.job:
+            self.status.set_label(tr("Parando…", "Stopping…"))
+            threading.Thread(target=self.job.stop, daemon=True).start()
+            self.app.close_cards()
+
+    # ---------- voice ----------
+    def listen(self) -> None:
+        if self.job or not self.mic.get_sensitive():
             return
-        if text.lower().startswith("/run "):
-            cmd = text[5:].strip()
-            buf.set_text("")
-            self._handle_run_command(cmd)
-            return
+        self.mic.set_sensitive(False)
+        self.status.set_label(tr("Te escucho…", "Listening…"))
 
-        buf.set_text("")
-        self.history.add_message(self.current_conversation_id, "user", text, {"timestamp": time.time()})
-        self._append_bubble("user", text, {"timestamp": time.time()})
-        self._scroll_to_bottom()
+        def work() -> None:
+            try:
+                text, error = record_and_transcribe(self.config.data.get("voice", {})), ""
+            except Exception as e:
+                text, error = "", str(e)
+            GLib.idle_add(heard, text, error)
 
-        visual_desc = self.pending_visual_description
-        self.pending_visual_description = None
-        self._refresh_pending_label()
+        def heard(text: str, error: str) -> bool:
+            self.mic.set_sensitive(True)
+            self.status.set_label("")
+            if error:
+                self._show("system", tr("No te he podido escuchar. Pon en Ajustes cómo pasar la voz a texto.\n",
+                                        "I couldn't hear you. Set up speech to text in Settings.\n") + error[:200])
+            elif text:
+                self.order(text)
+            return False
 
-        self.busy = True
-        self.set_status("Thinking...")
-        threading.Thread(target=self._do_chat, args=(text, visual_desc), daemon=True).start()
-
-    def _do_chat(self, text: str, visual_desc: str | None) -> None:
-        try:
-            provider = self.config.active_chat_provider()
-            if not provider:
-                raise RuntimeError("No chat provider configured.")
-            history = self.history.get_messages(self.current_conversation_id) if self.current_conversation_id else []
-            # Exclude the just-added last user message duplication in history by leaving it; build_messages handles it.
-            # But we pass user_text separately; remove last user msg if same.
-            hist_for_model = history[:-1] if history and history[-1].get("role") == "user" and history[-1].get("content") == text else history
-            reply = chat_once(
-                provider_config=provider,
-                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Vexa."))
-                + "\n\n" + Memory().facts(),
-                history=hist_for_model,
-                user_text=text,
-                vision_memory=self.vision_memory,
-                include_desktop_context=True,
-                visual_description=visual_desc,
-                temperature=float(self.config.get("chat", "temperature", default=0.2)),
-                max_history=int(self.config.get("chat", "max_history_messages", default=40)),
-            )
-
-            def ui_update():
-                if self.current_conversation_id:
-                    self.history.add_message(self.current_conversation_id, "assistant", reply, {"timestamp": time.time()})
-                self._append_bubble("assistant", reply, {"timestamp": time.time()})
-                self._scroll_to_bottom()
-                self.set_status("Ready.")
-                self.busy = False
-                if bool(self.config.get("voice", "auto_speak_replies", default=False)) and bool(self.config.get("voice", "tts_enabled", default=True)):
-                    threading.Thread(target=self._speak, args=(reply,), daemon=True).start()
-
-            GLib.idle_add(ui_update)
-        except Exception as e:
-            GLib.idle_add(self._on_error, f"Chat error: {e}")
+        threading.Thread(target=work, daemon=True).start()
 
     def _speak(self, text: str) -> None:
         try:
             speak(text, self.config.data.get("voice", {}))
         except Exception as e:
-            GLib.idle_add(self.set_status, f"TTS error: {e}")
+            GLib.idle_add(self.status.set_label, str(e)[:80])
 
-    def _on_error(self, message: str) -> bool:
-        self.busy = False
-        self.set_status(message)
-        self._add_info_row(message)
-        return False
+    # ---------- earlier chats ----------
+    def show_chats(self) -> None:
+        dialog = Adw.Dialog(title=tr("Chats anteriores", "Earlier chats"), content_width=400, content_height=520)
+        view = Adw.ToolbarView()
+        view.add_top_bar(Adw.HeaderBar())
+        rows = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, margin_top=8, margin_bottom=12, margin_start=12, margin_end=12,
+                           valign=Gtk.Align.START)
+        rows.add_css_class("boxed-list")
+        for c in self.history.list_conversations():
+            if c["title"] == NEW:
+                continue
+            row = Adw.ActionRow(title=GLib.markup_escape_text(c["title"]), title_lines=2, activatable=True,
+                                subtitle=time.strftime("%d/%m/%Y %H:%M", time.localtime(c["updated_at"])))
+            row.connect("activated", lambda _r, i=c["id"]: (self.open_chat(i), dialog.close()))
 
-    # ---------- Desktop actions ----------
-    def _handle_open_command(self, target: str) -> None:
-        target = target.strip()
-        if target.startswith("http://") or target.startswith("https://"):
-            self._do_confirmed_action(
-                "Open URL?",
-                f"Vexa will open this URL:\n{target}",
-                lambda: open_url(target),
-            )
-        else:
-            self._do_confirmed_action(
-                "Open application/command?",
-                f"Vexa will run this desktop command:\n{target}",
-                lambda: open_app(target),
-            )
-
-    def on_open_url(self) -> None:
-        url = self.open_url_entry.get_text().strip()
-        if not url:
-            return
-        if not (url.startswith("http://") or url.startswith("https://")):
-            self.set_status("Enter an http(s) URL, or use Open app for commands.")
-            return
-        self._do_confirmed_action("Open URL?", f"Vexa will open this URL:\n{url}", lambda: open_url(url))
-
-    def on_open_app(self) -> None:
-        cmd = self.open_url_entry.get_text().strip()
-        if not cmd:
-            return
-        self._do_confirmed_action("Open app/command?", f"Vexa will launch:\n{cmd}", lambda: open_app(cmd))
-
-    def _handle_do_command(self, order: str) -> None:
-        """An order Vexa carries out itself with the mouse and keyboard (see agent/)."""
-        meta = {"timestamp": time.time()}
-        self.history.add_message(self.current_conversation_id, "user", "/do " + order, meta)
-        self._append_bubble("user", "/do " + order, meta)
-        self.busy = True
-        self.set_status("Vexa is working…")
-        conversation = self.current_conversation_id
-
-        def work():
-            try:
-                reply = run_order(order)
-            except Exception as e:
-                GLib.idle_add(self._on_error, f"Agent error: {e}")
-                return
-
-            def done():
-                self.history.add_message(conversation, "assistant", reply, {"timestamp": time.time()})
-                if conversation == self.current_conversation_id:
-                    self._append_bubble("assistant", reply, {"timestamp": time.time()})
-                    self._scroll_to_bottom()
-                self.set_status("Ready.")
-                self.busy = False
-                return False
-
-            GLib.idle_add(done)
-
-        threading.Thread(target=work, daemon=True).start()
-
-    def _handle_run_command(self, cmd: str) -> None:
-        if not bool(self.config.get("desktop", "allow_run_commands", default=False)):
-            self.set_status("Command execution is disabled in settings.")
-            return
-        self._do_confirmed_action(
-            "Run command?",
-            f"Vexa will run this command on your system:\n\n{cmd}\n\nOnly allow commands you trust.",
-            lambda: run_command(cmd),
-        )
-
-    def _do_confirmed_action(self, title: str, body: str, action) -> None:
-        def run_action():
-            try:
-                result = action()
-                self._add_info_row(result.message)
-                self.set_status("Action completed.")
-            except Exception as e:
-                self._add_info_row(f"Action failed: {e}")
-                self.set_status(f"Action failed: {e}")
-
-        if bool(self.config.get("desktop", "confirm_actions", default=True)):
-            def after(ok: bool):
-                if not ok:
-                    self.set_status("Action cancelled.")
+            def delete(row=row, i=c["id"]) -> None:
+                if self.job:
                     return
-                run_action()
-
-            self._confirm(title, body, after)
-            return
-        run_action()
-
-    # ---------- Context / history / settings ----------
-    def show_desktop_context(self) -> None:
-        try:
-            summary = desktop_context_summary()
-            windows = windows_as_dicts()
-            detail = summary + f"\n\nWindows detected: {len(windows)}\n(Using Linux accessibility/window APIs: AT-SPI / wmctrl / xprop when available.)"
-        except Exception as e:
-            detail = f"Could not read desktop context: {e}"
-        dialog = Adw.MessageDialog(transient_for=self, heading="Desktop context", body=detail)
-        dialog.add_response("ok", "Close")
-        dialog.set_default_response("ok")
-        dialog.present()
-
-    def show_history_dialog(self) -> None:
-        dialog = Adw.Dialog()
-        dialog.set_title("Conversation history")
-        dialog.set_content_width(520)
-        dialog.set_content_height(420)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        box.set_margin_top(12)
-        box.set_margin_bottom(12)
-        box.set_margin_start(12)
-        box.set_margin_end(12)
-        dialog.set_child(box)
-
-        box.append(Gtk.Label(label="Recent conversations", xalign=0))
-        scroller = Gtk.ScrolledWindow(vexpand=True)
-        box.append(scroller)
-        listbox = Gtk.ListBox()
-        listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
-        scroller.set_child(listbox)
-
-        rows = []
-        for conv in self.history.list_conversations(limit=100):
-            row = Gtk.ListBoxRow()
-            lbl = Gtk.Label(label=f"{conv['title']}", xalign=0)
-            lbl.set_margin_top(8)
-            lbl.set_margin_bottom(8)
-            lbl.set_margin_start(8)
-            lbl.set_margin_end(8)
-            row.set_child(lbl)
-            row.conv_id = conv["id"]
-            listbox.append(row)
+                self.history.delete_conversation(i)
+                rows.remove(row)
+                if i == self.chat:
+                    self.new_chat()
+            bin_ = _button("user-trash-symbolic", tr("Borrar", "Delete"), delete)
+            bin_.add_css_class("flat")
+            bin_.set_valign(Gtk.Align.CENTER)
+            row.add_suffix(bin_)
             rows.append(row)
-
-        btn_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        box.append(btn_row)
-        open_btn = Gtk.Button(label="Open")
-        delete_btn = Gtk.Button(label="Delete")
-        close_btn = Gtk.Button(label="Close")
-        btn_row.append(open_btn)
-        btn_row.append(delete_btn)
-        btn_row.append(close_btn)
-
-        def do_open(*_):
-            row = listbox.get_selected_row()
-            if row:
-                self.open_conversation(row.conv_id)
-                dialog.close()
-
-        def do_delete(*_):
-            row = listbox.get_selected_row()
-            if row:
-                self.history.delete_conversation(row.conv_id)
-                if self.current_conversation_id == row.conv_id:
-                    self.new_conversation()
-                dialog.close()
-
-        open_btn.connect("clicked", do_open)
-        delete_btn.connect("clicked", do_delete)
-        close_btn.connect("clicked", lambda *_: dialog.close())
+        rows.set_placeholder(Gtk.Label(label=tr("Aún no hay chats", "No chats yet"), margin_top=24, margin_bottom=24))
+        view.set_content(Gtk.ScrolledWindow(child=rows, vexpand=True))
+        dialog.set_child(view)
         dialog.present(self)
 
-    def show_settings_dialog(self) -> None:
-        dialog = Adw.PreferencesWindow(transient_for=self)
-        dialog.set_title("Vexa Settings")
-        dialog.set_default_size(760, 680)
-
+    # ---------- settings ----------
+    def show_settings(self) -> None:
+        dialog = Adw.PreferencesDialog(title=tr("Ajustes", "Settings"), content_width=520, content_height=640)
         page = Adw.PreferencesPage()
         dialog.add(page)
+        config = self.config
 
-        # Providers
-        group = Adw.PreferencesGroup(title="Chat provider", description="Configure the main text model provider.")
-        page.add(group)
+        def group(title: str, text: str = "") -> Adw.PreferencesGroup:
+            g = Adw.PreferencesGroup(title=title, description=text)
+            page.add(g)
+            return g
 
-        provider = self.config.active_chat_provider() or {}
-        self._prov_name = Gtk.Entry(text=str(provider.get("name", "")))
-        self._prov_type = Gtk.Entry(text=str(provider.get("type", "openai_compatible")))
-        self._prov_base = Gtk.Entry(text=str(provider.get("base_url", "")))
-        self._prov_key = Gtk.PasswordEntry()
-        self._prov_key.set_text(str(provider.get("api_key", "")))
-        self._prov_model = Gtk.Entry(text=str(provider.get("model", "")))
+        def line(g, title: str, value: str, keep, secret: bool = False) -> None:
+            row = (Adw.PasswordEntryRow if secret else Adw.EntryRow)(title=title, text=value, show_apply_button=True)
+            row.connect("apply", lambda r: (keep(r.get_text().strip()), config.save()))
+            g.add(row)
 
-        for label, widget in [
-            ("Name", self._prov_name),
-            ("Type (openai_compatible / ollama)", self._prov_type),
-            ("Base URL", self._prov_base),
-            ("API key", self._prov_key),
-            ("Model", self._prov_model),
-        ]:
-            row = Adw.ActionRow(title=label)
-            widget.set_valign(Gtk.Align.CENTER)
-            widget.set_hexpand(True)
-            widget.set_size_request(320, -1)
-            row.add_suffix(widget)
-            group.add(row)
+        def switch(g, title: str, *path: str) -> None:
+            row = Adw.SwitchRow(title=title, active=bool(config.get(*path, default=False)))
+            row.connect("notify::active", lambda r, _: (config.set(r.get_active(), *path), config.save()))
+            g.add(row)
 
-        # Vision
-        vgroup = Adw.PreferencesGroup(title="Vision", description="VisionEngine uses the selected provider to describe screenshots/images.")
-        page.add(vgroup)
-        vprov = self.config.active_vision_provider() or {}
-        self._vision_provider_id = Gtk.Entry(text=str(self.config.data.get("active_vision_provider", "")))
-        self._vision_prompt = Gtk.Entry(text=str(self.config.get("vision", "prompt", default="")))
-        self._vision_auto = Gtk.Switch()
-        self._vision_auto.set_active(bool(self.config.get("vision", "auto_describe_screenshots", default=True)))
-        self._vision_auto.set_valign(Gtk.Align.CENTER)
-        for label, widget in [
-            ("Vision provider id", self._vision_provider_id),
-            ("Vision prompt", self._vision_prompt),
-        ]:
-            row = Adw.ActionRow(title=label)
-            widget.set_valign(Gtk.Align.CENTER)
-            widget.set_hexpand(True)
-            widget.set_size_request(320, -1)
-            row.add_suffix(widget)
-            vgroup.add(row)
-        row = Adw.ActionRow(title="Auto-describe screenshots")
-        row.add_suffix(self._vision_auto)
-        vgroup.add(row)
+        g = group(tr("Quién hace las órdenes", "Who carries out the orders"),
+                  tr("OpenCode tiene un modelo gratis. Claude Code usa tu cuenta: entra una vez con «claude» en la terminal.",
+                     "OpenCode has a free model. Claude Code uses your account: sign in once with \"claude\" in a terminal."))
+        for e in ("opencode", "claude"):
+            line(g, tr(f"Modelo de {ENGINES[e]} (vacío: el suyo)", f"{ENGINES[e]}'s model (empty: its own)"),
+                 str(config.get("agent", "models", default={}).get(e, "")), lambda v, e=e: config.set(v, "agent", "models", e))
+        g = group(tr("API propia", "Your own API"), tr("Cualquier servicio compatible con OpenAI, o un Ollama en tu ordenador.",
+                                                      "Any service compatible with OpenAI, or an Ollama on your computer."))
+        p = dict(config.active_chat_provider() or {"id": "provider-1", "enabled": True, "role": "chat"})
 
-        # Voice
-        voice = Adw.PreferencesGroup(title="Voice", description="Speech-to-text and text-to-speech.")
-        page.add(voice)
-        self._stt_cmd = Gtk.Entry(text=str(self.config.get("voice", "stt_command", default="")))
-        self._stt_mode = Gtk.Entry(text=str(self.config.get("voice", "stt_mode", default="command")))
-        self._stt_transcribe = Gtk.Entry(text=str(self.config.get("voice", "stt_transcribe_command", default="")))
-        self._tts_cmd = Gtk.Entry(text=str(self.config.get("voice", "tts_command", default="spd-say -- {text}")))
-        self._auto_speak = Gtk.Switch()
-        self._auto_speak.set_active(bool(self.config.get("voice", "auto_speak_replies", default=False)))
-        self._auto_speak.set_valign(Gtk.Align.CENTER)
-        for label, widget in [
-            ("STT mode (command/openai_compatible)", self._stt_mode),
-            ("STT record command ({seconds},{output})", self._stt_cmd),
-            ("STT transcribe command ({input})", self._stt_transcribe),
-            ("TTS command ({text})", self._tts_cmd),
-        ]:
-            row = Adw.ActionRow(title=label)
-            widget.set_valign(Gtk.Align.CENTER)
-            widget.set_hexpand(True)
-            widget.set_size_request(320, -1)
-            row.add_suffix(widget)
-            voice.add(row)
-        row = Adw.ActionRow(title="Auto-speak replies")
-        row.add_suffix(self._auto_speak)
-        voice.add(row)
+        def provider(name: str):
+            def keep(value: str) -> None:
+                p[name] = value
+                if name == "base_url":
+                    p["type"] = "ollama" if ":11434" in value else "openai_compatible"
+                config.upsert_provider(p)
+                config.data["active_chat_provider"] = p["id"]
+            return keep
+        line(g, tr("Dirección", "Address"), str(p.get("base_url", "")), provider("base_url"))
+        line(g, tr("Modelo", "Model"), str(p.get("model", "")), provider("model"))
+        line(g, tr("Clave", "Key"), str(p.get("api_key", "")), provider("api_key"), secret=True)
 
-        # Desktop actions
-        da = Adw.PreferencesGroup(title="Desktop actions", description="Actions that affect the system require confirmation by default.")
-        page.add(da)
-        self._confirm_actions = Gtk.Switch()
-        self._confirm_actions.set_active(bool(self.config.get("desktop", "confirm_actions", default=True)))
-        self._confirm_actions.set_valign(Gtk.Align.CENTER)
-        self._allow_run = Gtk.Switch()
-        self._allow_run.set_active(bool(self.config.get("desktop", "allow_run_commands", default=False)))
-        self._allow_run.set_valign(Gtk.Align.CENTER)
-        row = Adw.ActionRow(title="Confirm actions before running")
-        row.add_suffix(self._confirm_actions)
-        da.add(row)
-        row = Adw.ActionRow(title="Allow /run shell commands")
-        row.add_suffix(self._allow_run)
-        da.add(row)
+        g = group(tr("Voz", "Voice"), tr("Para hablarle hace falta un servicio o un programa que pase la voz a texto.",
+                                         "To speak to it you need a service or a program that turns speech into text."))
+        switch(g, tr("Leer las respuestas en voz alta", "Read answers aloud"), "voice", "auto_speak_replies")
 
-        # Save button
-        actions = Adw.PreferencesGroup()
-        page.add(actions)
-        save_row = Adw.ActionRow(title="Save settings")
-        save_btn = Gtk.Button(label="Save")
-        save_btn.add_css_class("suggested-action")
-        save_btn.set_valign(Gtk.Align.CENTER)
-        save_btn.connect("clicked", lambda *_: self._save_settings(dialog))
-        save_row.add_suffix(save_btn)
-        actions.add(save_row)
+        def service(value: str) -> None:
+            config.set(value, "voice", "stt_endpoint")
+            config.set("openai_compatible" if value else "command", "voice", "stt_mode")
+        line(g, tr("Servicio de voz a texto", "Speech to text service"), str(config.get("voice", "stt_endpoint", default="")), service)
+        line(g, tr("Su clave", "Its key"), str(config.get("voice", "stt_api_key", default="")),
+             lambda v: (config.set(v, "voice", "stt_api_key"), config.set("openai_compatible", "voice", "stt_mode")), secret=True)
 
-        dialog.present()
+        def program(value: str) -> None:
+            config.set(value, "voice", "stt_transcribe_command")
+            config.set("command" if value else config.get("voice", "stt_mode"), "voice", "stt_mode")
+        line(g, tr("O un programa: {input} es la grabación", "Or a program: {input} is the recording"),
+             str(config.get("voice", "stt_transcribe_command", default="")), program)
+        line(g, tr("Programa que lee en voz alta: {text}", "Program that reads aloud: {text}"),
+             str(config.get("voice", "tts_command", default="")), lambda v: config.set(v, "voice", "tts_command"))
 
-    def _save_settings(self, dialog) -> None:
-        provider = self.config.active_chat_provider() or {
-            "id": "provider-1",
-            "enabled": True,
-            "role": "chat",
-        }
-        provider["name"] = self._prov_name.get_text().strip() or "Provider"
-        provider["type"] = self._prov_type.get_text().strip() or "openai_compatible"
-        provider["base_url"] = self._prov_base.get_text().strip()
-        provider["api_key"] = self._prov_key.get_text().strip()
-        provider["model"] = self._prov_model.get_text().strip()
-        provider.setdefault("id", "provider-1")
-        provider["enabled"] = True
-        self.config.upsert_provider(provider)
-        self.config.data["active_chat_provider"] = provider["id"]
-
-        vision_provider_id = self._vision_provider_id.get_text().strip() or provider["id"]
-        # if vision provider id doesn't exist, keep chat provider
-        if self.config.provider_by_id(vision_provider_id):
-            self.config.data["active_vision_provider"] = vision_provider_id
-        else:
-            self.config.data["active_vision_provider"] = provider["id"]
-
-        self.config.set(self._vision_prompt.get_text().strip(), "vision", "prompt")
-        self.config.set(bool(self._vision_auto.get_active()), "vision", "auto_describe_screenshots")
-
-        self.config.set(self._stt_mode.get_text().strip() or "command", "voice", "stt_mode")
-        self.config.set(self._stt_cmd.get_text().strip(), "voice", "stt_command")
-        self.config.set(self._stt_transcribe.get_text().strip(), "voice", "stt_transcribe_command")
-        self.config.set(self._tts_cmd.get_text().strip(), "voice", "tts_command")
-        self.config.set(bool(self._auto_speak.get_active()), "voice", "auto_speak_replies")
-
-        self.config.set(bool(self._confirm_actions.get_active()), "desktop", "confirm_actions")
-        self.config.set(bool(self._allow_run.get_active()), "desktop", "allow_run_commands")
-
-        self.config.save()
-        self.set_status(f"Settings saved to {CONFIG_PATH}")
-        dialog.close()
-
-    # ---------- Floating mode ----------
-    def on_floating_toggled(self, btn: Gtk.ToggleButton) -> None:
-        self.config.set(bool(btn.get_active()), "ui", "floating")
-        self.config.save()
-        self._apply_floating_mode()
-
-    def _apply_floating_mode(self) -> None:
-        floating = bool(self.config.get("ui", "floating", default=False))
-        self.floating_btn.set_active(floating)
-        # Always-on-top is best-effort (depends on window manager / backend)
-        try:
-            self.set_keep_above(floating and bool(self.config.get("ui", "always_on_top", default=True)))
-        except Exception:
-            pass
-        if floating:
-            self.set_default_size(420, 560)
-            self.set_decorated(True)
-        else:
-            self.set_default_size(980, 700)
+        g = group(tr("Memoria", "Memory"), GLib.markup_escape_text(Memory().show()))
+        forget = Adw.ActionRow(title=tr("Borrar lo que recuerda", "Forget everything"), activatable=True)
+        forget.connect("activated", lambda r: (Memory().clear(), g.set_description(GLib.markup_escape_text(Memory().show()))))
+        g.add(forget)
+        g = group("")
+        leave = Adw.ActionRow(title=tr("Cerrar Vexa del todo", "Quit Vexa"), activatable=True)
+        leave.connect("activated", lambda *_: self.app.quit())
+        g.add(leave)
+        dialog.present(self)
 
 
-class BuddyApp(Adw.Application):
+class VexaApp(Adw.Application):
     def __init__(self) -> None:
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.FLAGS_NONE)
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         self.config = Config()
+        self.window: VexaWindow | None = None
+        self.cards: set[Card] = set()
 
-    def do_activate(self, *args):
-        _load_css()
-        win = self.props.active_window
-        if not win:
-            win = BuddyWindow(self, self.config)
-        win.present()
+    def do_command_line(self, line: Gio.ApplicationCommandLine) -> int:
+        """buddy-desktop [an order]: the order goes to the open window."""
+        self.activate()
+        said = " ".join(line.get_arguments()[1:]).strip()
+        if said and self.window:
+            self.window.order(said)
+        return 0
+
+    def do_activate(self) -> None:
+        if not self.window:
+            Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+            _load_css()
+            run = Path(os.environ.get("XDG_RUNTIME_DIR") or GLib.get_user_cache_dir())
+            self.bridge = Bridge(run / f"vexa-{os.getpid()}.sock", self._asked)
+            self.bubble = Bubble(self, self.toggle, lambda: self.window.stop())
+            self.window = VexaWindow(self)
+            self.bubble.present()
+            if os.environ.get("XDG_SESSION_TYPE") == "wayland":
+                self.window._show("system", tr(
+                    "Estás en Wayland. Puedo hablar contigo, pero para usar el ratón y el teclado entra en una sesión «Xorg» o «X11».",
+                    "You are on Wayland. I can talk, but to use the mouse and keyboard sign in to an \"Xorg\" or \"X11\" session."))
+        self.window.present()
+
+    def do_shutdown(self) -> None:
+        if self.window and self.window.job:
+            self.window.job.stop()
+        if self.window:
+            self.bridge.close()
+        Adw.Application.do_shutdown(self)
+
+    def toggle(self) -> None:
+        if self.window.is_active() and self.window.get_visible():
+            self.window.set_visible(False)
+        else:
+            self.window.present()
+
+    def close_cards(self) -> None:
+        for card in list(self.cards):
+            card._end(None)
+
+    # ---------- what the tools ask of the window (in their own thread) ----------
+    def _asked(self, message: dict) -> dict:
+        kind, answer, ready = message.get("do"), [None], threading.Event()
+        if kind in ("confirm", "ask"):
+            def show() -> bool:
+                def done(said: str | None) -> None:
+                    self.cards.discard(card)
+                    answer[0] = said
+                    ready.set()
+                if not self.window.job or self.window.job.stopped.is_set():
+                    ready.set()
+                    return False
+                card = Card(self, str(message.get("text", "")), message.get("options") or [], done, kind == "confirm")
+                self.cards.add(card)
+                card.present()
+                return False
+            GLib.idle_add(show)
+            ready.wait(200)
+            return {"ok": answer[0] == "yes"} if kind == "confirm" else {"answer": answer[0] or ""}
+
+        def act() -> bool:
+            if kind == "updates":
+                answer[0], self.window.late = self.window.late, []
+                ready.set()
+            elif kind == "step":
+                if self.window.is_visible():
+                    self.window.set_visible(False)  # out of the way: the app it works in comes to the front
+                    GLib.timeout_add(250, lambda: ready.set())
+                else:
+                    ready.set()
+                self.window._doing(doing(str(message.get("tool")), str(message.get("words") or "")))
+            else:
+                if kind == "pointer":
+                    self.bubble.let_through()
+                GLib.timeout_add(40, lambda: ready.set())
+            return False
+        GLib.idle_add(act)
+        ready.wait(2)
+        return {"said": answer[0] or []} if kind == "updates" else {"ok": True}
 
 
 def main() -> None:
-    app = BuddyApp()
-    app.run(None)
+    import sys
+    VexaApp().run(sys.argv)
 
 
 if __name__ == "__main__":
