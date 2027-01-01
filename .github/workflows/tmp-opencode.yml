@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [plain, offline, vexa]
+        mode: [vexa, ask, shell]
     steps:
       - uses: actions/checkout@v4
       - name: Ask
@@ -29,7 +29,16 @@ jobs:
           import json; from pathlib import Path; from buddy_desktop.agent import runner
           print(json.dumps(runner.opencode_config(Path('/tmp/w'), runner.PROMPT, {}, {}, '')))")
           fi
-          date +%T; timeout -s KILL 150 "$O" run --format json --print-logs --log-level DEBUG -- "Di hola" </dev/null >/tmp/out 2>/tmp/err; echo "exit $?"; date +%T
-          echo "=== OUT"; cut -c1-800 /tmp/out | tail -20
+          ORDER="Di hola"
+          if [[ $MODE != vexa ]]; then
+            export OPENCODE_CONFIG_CONTENT=$(/usr/bin/python3 -c "
+          import json; from pathlib import Path; from buddy_desktop.agent import runner
+          c = runner.opencode_config(Path('/tmp/w'), 'Use the tools you are asked to.', {}, {}, '')
+          c['permission'] = {'*': 'ask', 'buddy_*': 'allow'}
+          print(json.dumps(c))")
+          fi
+          [[ $MODE != shell ]] || ORDER="Call your bash tool with the command: touch /tmp/ran ; then call your write tool to create /tmp/w/wrote.txt with the text x ; then say what each returned"
+          date +%T; timeout -s KILL 90 "$O" run --format json --print-logs --log-level DEBUG -- "$ORDER" </dev/null >/tmp/out 2>/tmp/err; echo "exit $?"; date +%T
+          ls -la /tmp/ran /tmp/w; echo "=== OUT"; cut -c1-800 /tmp/out | tail -20
           echo "=== ERR"; grep -iE "error|warn|retry|limit|stream|fail|status" /tmp/err | cut -c1-900 | tail -40
           echo "=== LAST"; tail -15 /tmp/err | cut -c1-500
