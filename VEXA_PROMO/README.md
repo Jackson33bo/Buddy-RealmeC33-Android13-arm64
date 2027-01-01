@@ -30,7 +30,7 @@ Con Python (numpy, scipy, soundfile) y ffmpeg, dentro de `audio/`:
 ## De dónde sale cada cosa
 
 - Las pantallas de la demostración son grabaciones reales de VEXA, aceleradas. Las tarjetas de la escena 2 son un dibujo genérico.
-- La voz es artificial: Supertonic 3, voz 9.
+- La voz es artificial: modelo CSS10 de Coqui, hecho con grabaciones de un locutor español de LibriVox.
 - La música y los efectos están hechos desde cero en `musica.py`.
 - Letras: Geist y Michroma, las dos con licencia SIL Open Font.
 - Skills: [Remotion Agent Skills](https://github.com/remotion-dev/skills) y [Spoken Script](https://github.com/ThomasPraun/spoken-script).

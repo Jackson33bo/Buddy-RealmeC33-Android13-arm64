@@ -2,11 +2,11 @@
 import json,numpy as np,soundfile as sf
 R=44100;BAR=2.5;n=441
 # scene: start (in bars of the music), lines: (id, seconds after the scene starts or None = after the previous one + gap, gap, subtitles)
-SC=[('gancho',0,[('a1',1.5,0,['Imagina tener una inteligencia artificial','que no necesite que hagas todo por ella...']),('a2',None,.55,['Que no se limite a darte respuestas.']),('a3',None,.55,['Sino que pueda pasar a la acción.'])]),
-('problema',6,[('b1',.5,0,['Estamos acostumbrados a utilizar asistentes','que hablan, responden preguntas','y nos dan instrucciones.']),('b2',None,.6,['Pero... ¿por qué tenemos que hacerlo todo nosotros?'])]),
-('vexa',12,[('c1',1.1,0,['Por eso nació VEXA.']),('c2',None,.9,['Un proyecto con una misión:','llevar la inteligencia artificial un paso más allá.']),('c3',None,.5,['Una IA que pueda comprender la pantalla,','interactuar con aplicaciones','y ayudarte a realizar tareas.'])]),
+SC=[('gancho',0,[('a1',1.5,0,['Imagina tener una inteligencia artificial','que no necesite que hagas todo por ella...']),('a2',7.6,0,['Que no se limite a darte respuestas.']),('a3',10.75,0,['Sino que pueda pasar a la acción.'])]),
+('problema',6,[('b1',.5,0,['Estamos acostumbrados a utilizar asistentes','que hablan, responden preguntas','y nos dan instrucciones.']),('b2',7.9,0,['Pero... ¿por qué tenemos que hacerlo todo nosotros?'])]),
+('vexa',12,[('c1',1.1,0,['Por eso nació VEXA.']),('c2',3.35,0,['Un proyecto con una misión:','llevar la inteligencia artificial un paso más allá.']),('c3',9.68,0,['Una IA que pueda comprender la pantalla,','interactuar con aplicaciones','y ayudarte a realizar tareas.'])]),
 ('demo',20,[('d1',1.2,0,['Desde controlar aplicaciones','hasta realizar tareas mediante instrucciones.']),('d2',9.4,0,['VEXA combina visión, inteligencia y autonomía','para convertir tus palabras en acciones.'])]),
-('final',27,[('e1',.7,0,['Esto es mucho más que un asistente.']),('e2',None,.45,['Es una nueva manera','de interactuar con la tecnología.']),('e3',None,.5,['Todavía queda mucho por descubrir.']),('e4',None,.5,['Pero el futuro ya tiene nombre.']),('e5',15.0,0,['VEXA.'])])]
+('final',27,[('e1',.7,0,['Esto es mucho más que un asistente.']),('e2',3.0,0,['Es una nueva manera','de interactuar con la tecnología.']),('e3',6.7,0,['Todavía queda mucho por descubrir.']),('e4',9.2,0,['Pero el futuro ya tiene nombre.']),('e5',15.4,0,['VEXA.'])])]
 END=36
 mix=np.zeros(int(END*BAR*R),np.float32);out=dict(end=END*BAR,bar=BAR,scenes=[],subs=[]);dur={}
 for name,b,lines in SC:
