@@ -75,3 +75,6 @@ jobs:
             ffmpeg -v error -y -i "$f" -vf "fps=15,scale=540:-2" -c:v libx264 -crf 27 -preset slow -an -movflags +faststart "/tmp/$(basename "$f")" || continue
             echo "FILE $(basename "$f")"; base64 -w 1000 "/tmp/$(basename "$f")"; echo "ENDFILE"
           done
+      - name: What Vexa answered
+        if: ${{ always() && inputs.order }}
+        run: python3 tests/demo_says.py chat.json >> "$GITHUB_STEP_SUMMARY"

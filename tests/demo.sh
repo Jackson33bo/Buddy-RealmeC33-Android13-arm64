@@ -90,6 +90,7 @@ adb shell cmd uimode night no
 if [[ -n ${ORDER:-} ]]; then
   ORDER=$(tr -d "'\\\\" <<<"$ORDER" | tr '\n' ' ') # (it goes to the phone's shell between quotes)
   IDLE=75 film pedido 480 "${ORDER:0:500}"
+  adb exec-out cat "$(newest)" > chat.json
   exit 0
 fi
 film alarma 420 "Abre el Reloj y pon una alarma a las 7:30 con la etiqueta Gimnasio"
