@@ -12,13 +12,13 @@
 .vexa-write .vexa-send { background: #54dfff; color: #04222c; }
 .vexa-try { border-radius: 99px; padding: 9px 18px; background: alpha(#bdefff, 0.1); font-weight: 500; }
 .vexa-agent { background: alpha(#bdefff, 0.09); border-radius: 18px; padding: 14px 16px; }
-.vexa-agent checkbutton label { font-weight: 700; font-size: 1.1em; }
+.vexa-agent checkbutton label, .vexa-agent-title { font-weight: 700; font-size: 1.1em; }
 .vexa-go { border-radius: 99px; padding: 12px 42px; background: #54dfff; color: #04222c; font-weight: 700; }
 
 window.vexa-bubble { background: transparent; box-shadow: none; }
 .vexa-said { background: #07202a; color: #eafaff; border-radius: 18px; padding: 9px 14px; border: 1px solid alpha(#54dfff, 0.5); }
 .vexa-stop { border-radius: 99px; min-width: 40px; min-height: 40px; padding: 0; background: #ff5d73; color: #fff; }
-window.vexa-card { background: #07202a; color: #eafaff; border-radius: 22px; padding: 20px; border: 1px solid alpha(#54dfff, 0.5); }
+window.vexa-card { background: #07202a; color: #eafaff; border-radius: 22px; box-shadow: inset 0 0 0 1px alpha(#54dfff, 0.5); }
 .vexa-card-title { font-weight: 700; font-size: 1.15em; }
 .vexa-card button { border-radius: 99px; padding: 10px 16px; }
 .vexa-card .vexa-yes { background: #54dfff; color: #04222c; }

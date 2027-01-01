@@ -2,13 +2,17 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import threading
 
+from . import install
 from .memory import Memory
 from .runner import ENGINES, Job, Stopped, run_order
 
 
 def main() -> None:
+    if sys.argv[1:2] == ["instalar"]:
+        sys.exit(install.main())
     p = argparse.ArgumentParser(prog="vexa", description="Dale una orden a Vexa")
     p.add_argument("-e", "--engine", choices=[e for e in ENGINES if e != "api"], default="opencode", help="qué agente la hace")
     p.add_argument("-m", "--model", default="", help="modelo del agente")

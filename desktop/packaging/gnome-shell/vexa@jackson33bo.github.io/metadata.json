@@ -1,0 +1,7 @@
+{
+  "uuid": "vexa@jackson33bo.github.io",
+  "name": "Vexa",
+  "description": "Lets Vexa see the windows and use the mouse and the keyboard, only while Vexa is open.",
+  "url": "https://github.com/Jackson33bo/vexa",
+  "shell-version": ["45", "46", "47", "48", "49", "50"]
+}

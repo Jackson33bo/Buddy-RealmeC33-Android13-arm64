@@ -7,7 +7,7 @@ from typing import Callable
 
 from gi.repository import Adw, GLib, Gtk
 
-from .agent import install
+from .agent import gnome, install
 from .bubble import Core
 from .core.words import tr
 
@@ -44,7 +44,7 @@ class Setup(Gtk.ScrolledWindow):
             act.add_css_class("vexa-try")
             act.connect("clicked", lambda _b, n=name: self._act(n))
             row.append(act)
-            state = Gtk.Label(xalign=0, wrap=True, margin_start=30)
+            state = Gtk.Label(xalign=0, wrap=True, margin_start=30, selectable=True, focusable=False)
             state.add_css_class("dim-label")
             card.append(state)
             box.append(card)
@@ -63,6 +63,22 @@ class Setup(Gtk.ScrolledWindow):
         self.note = Gtk.Label(xalign=0, wrap=True)
         self.note.add_css_class("dim-label")
         box.append(self.note)
+        self.screen = None
+        if gnome.here():
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            card.add_css_class("vexa-agent")
+            row = Gtk.Box(spacing=10)
+            row.append(Gtk.Label(label=tr("Usar la pantalla", "Use the screen"), xalign=0, hexpand=True, css_classes=["vexa-agent-title"]))
+            self.screen = Gtk.Switch(active=gnome.allowed(), valign=Gtk.Align.CENTER)
+            self.screen.update_property([Gtk.AccessibleProperty.LABEL], [tr("Usar la pantalla", "Use the screen")])
+            self.screen.connect("state-set", self._screen)
+            row.append(self.screen)
+            card.append(row)
+            self.seen = Gtk.Label(xalign=0, wrap=True)
+            self.seen.add_css_class("dim-label")
+            card.append(self.seen)
+            box.append(card)
+            self._tell_screen()
         self.go = Gtk.Button(label=tr("Empezar", "Start"), halign=Gtk.Align.CENTER, margin_top=6)
         self.go.add_css_class("vexa-go")
         self.go.connect("clicked", lambda *_: self._finish())
@@ -71,6 +87,20 @@ class Setup(Gtk.ScrolledWindow):
         self.shown: list[str] = []
         self._refresh()
         self._check()
+
+    def _screen(self, _switch, on: bool) -> bool:
+        gnome.allow(on)
+        GLib.timeout_add(700, lambda: self._tell_screen() and False)
+        return False
+
+    def _tell_screen(self) -> None:
+        about = tr("Permite a Vexa ver tus ventanas y usar el ratón y el teclado, solo mientras está abierta.",
+                   "Lets Vexa see your windows and use the mouse and the keyboard, only while it is open.")
+        if gnome.working():
+            about += " " + tr("Listo.", "Ready.")
+        elif gnome.allowed():
+            about += " " + tr("Falta un paso: cierra la sesión de Ubuntu y vuelve a entrar.", "One step left: sign out and in again.")
+        self.seen.set_label(about)
 
     def chosen(self) -> str:
         return next(n for n, b in self.pick.items() if b.get_active())
@@ -84,6 +114,9 @@ class Setup(Gtk.ScrolledWindow):
     def _check(self) -> None:
         """What only the programs know: the account and the models."""
         def work():
+            for n in install.NAMES:  # (one that is there and does not start counts as missing)
+                while (exe := install.find(n)) and install.fault(exe):
+                    pass
             signed, listed = install.signed_in(), {n: install.models(n) for n in install.NAMES if install.find(n)}
 
             def then() -> None:
@@ -132,8 +165,8 @@ class Setup(Gtk.ScrolledWindow):
             error = ""
             try:
                 install.install(name, lambda t: GLib.idle_add(lambda: self.state[name].set_label(t) and False))
-            except RuntimeError as e:
-                error = str(e)
+            except Exception as e:  # (it must never stay waiting)
+                error = str(e) or type(e).__name__
 
             def then() -> None:
                 self.busy.discard(name)

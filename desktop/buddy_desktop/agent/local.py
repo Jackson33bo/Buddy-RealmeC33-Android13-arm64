@@ -98,7 +98,7 @@ def do(what: tuple[str, object]) -> str | None:
         if kind == "open":
             return f"{screen.open_app(str(value))[0]} abierto."
         if kind == "desktop":
-            screen.run(["wmctrl", "-k", "on"])
+            screen.show_desktop()
             return "Ahí tienes el escritorio."
         if kind == "shot":
             import base64

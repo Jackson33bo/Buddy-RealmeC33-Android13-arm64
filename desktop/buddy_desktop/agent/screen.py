@@ -1,8 +1,9 @@
-"""The screen, mouse and keyboard of an X11 session: AT-SPI to read, xdotool to act."""
+"""The screen, mouse and keyboard: AT-SPI to read; to act, xdotool on X11 and Vexa's GNOME extension on Wayland (gnome.py)."""
 from __future__ import annotations
 
 import base64
 import configparser
+import json
 import os
 import re
 import shlex
@@ -13,6 +14,8 @@ import time
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
+
+from . import gnome
 
 MAX_ELEMENTS = 150
 # what can be used even without a name (a panel or a pane without one says nothing)
@@ -62,14 +65,48 @@ def run(cmd: list[str], timeout: int = 20, **env: str) -> str:
     return p.stdout.strip()
 
 
-def require_x11() -> None:
-    if os.environ.get("XDG_SESSION_TYPE") == "wayland" or not os.environ.get("DISPLAY"):
-        raise ScreenError("This phase works in an X11 session only (Wayland comes later). "
-                          "At the login screen pick the session ending in 'on Xorg' or 'X11'.")
+def ready() -> None:
+    """Fails, saying why, when the screen can't be used in this session."""
+    if not gnome.wayland():
+        if not os.environ.get("DISPLAY"):
+            raise ScreenError("There is no screen here.")
+    elif not gnome.here():
+        raise ScreenError("On Wayland Vexa can only use GNOME's desktop. At the login screen the user can pick a session with "
+                          "'Xorg' or 'X11' in its name. Stop and tell the user.")
+    elif not gnome.working():
+        raise ScreenError("Vexa may not use the screen yet: the user has to allow it in Vexa's Settings, 'Agente y modelo', 'Usar la pantalla', and then "
+                          "sign out and in again. Stop and tell the user.")
+
+
+def _shell(method: str, kind: str = "", *values):
+    try:
+        return gnome.call(method, kind, *values)
+    except OSError as e:
+        ready()
+        raise ScreenError(f"GNOME: {e}") from e
+
+
+def _state() -> dict:
+    return json.loads(_shell("State"))
+
+
+def _open(state: dict | None = None) -> list[dict]:
+    """The windows on a Wayland desktop, without the menus."""
+    return [w for w in (state or _state())["windows"] if not w["popup"]]
+
+
+def _front(state: dict | None = None) -> dict:
+    return next((w for w in _open(state) if w["front"]), {})
 
 
 def active_window() -> tuple[str, str, int]:
     """(app, title, pid) of the window in front."""
+    if gnome.wayland():
+        try:
+            w = _front()
+        except ScreenError:
+            w = {}
+        return w.get("app", ""), w.get("title", ""), max(0, w.get("pid", 0))
     try:
         win = run(["xdotool", "getactivewindow"])
         title = run(["xdotool", "getwindowname", win])
@@ -86,6 +123,8 @@ def active_window() -> tuple[str, str, int]:
 
 def active_window_id() -> int:
     try:
+        if gnome.wayland():
+            return int(_front().get("id", 0))
         return int(run(["xdotool", "getactivewindow"]))
     except (ScreenError, ValueError):
         return 0
@@ -93,6 +132,8 @@ def active_window_id() -> int:
 
 def _pid(window: int) -> int:
     try:
+        if gnome.wayland():
+            return next((max(0, w["pid"]) for w in _open() if w["id"] == window), 0)
         return int(run(["xdotool", "getwindowpid", str(window)]))
     except (ScreenError, ValueError):
         return 0
@@ -103,7 +144,10 @@ def bring_to_front(window: int) -> int:
     front = active_window_id()
     if front == window or front and _pid(front) and _pid(front) == _pid(window):
         return front
-    run(["xdotool", "windowactivate", "--sync", str(window)])
+    if gnome.wayland():
+        _shell("Activate", "t", window)
+    else:
+        run(["xdotool", "windowactivate", "--sync", str(window)])
     time.sleep(0.2)
     if active_window_id() != window:
         raise ScreenError("Your window can't be brought to the front. Stop and say so.")
@@ -113,6 +157,8 @@ def bring_to_front(window: int) -> int:
 def windows() -> list[tuple[int, int, str]]:
     """(id, pid, title) of the windows on the desktop."""
     try:
+        if gnome.wayland():
+            return [(w["id"], w["pid"], w["title"]) for w in _open()]
         out = run(["wmctrl", "-lp"])
     except ScreenError:
         return []
@@ -158,6 +204,11 @@ def wait_new_window(before: int, seconds: float = 8) -> int:
 
 
 def _geometry(window: int) -> dict[str, int]:
+    if gnome.wayland():
+        frame = next((w["frame"] for w in _open() if w["id"] == window), None)
+        if not frame:
+            raise ScreenError("That window is not open any more")
+        return dict(zip(("X", "Y", "WIDTH", "HEIGHT"), frame))
     out = run(["xdotool", "getwindowgeometry", "--shell", str(window)])
     return {k: int(v) for k, v in (line.split("=", 1) for line in out.splitlines()) if v.lstrip("-").isdigit()}
 
@@ -176,6 +227,11 @@ def cell(number: int, total: int, width: int, height: int) -> tuple[int, int, in
 
 def place(window: int, number: int, total: int) -> None:
     try:
+        if gnome.wayland():
+            state = _state()
+            x, y, w, h = cell(number, total, int(state["width"]), int(state["height"]) - 32)
+            _shell("Place", "tiiii", window, x, y + 32, w, h)
+            return
         width, height = (int(v) for v in run(["xdotool", "getdisplaygeometry"]).split())
         x, y, w, h = cell(number, total, width, height)
         run(["xdotool", "windowsize", str(window), str(w), str(h - 40)])
@@ -191,6 +247,9 @@ class _Places:
     def __init__(self, app, frame):
         from gi.repository import Atspi
         self.kind, self.off, self.box, self.popups = Atspi.CoordType.SCREEN, (0, 0), None, []
+        if gnome.wayland():
+            self._wayland(app, frame, Atspi.CoordType.WINDOW)
+            return
         try:
             if app.get_toolkit_name() != "GTK" or not (app.get_toolkit_version() or "").startswith("4"):
                 return
@@ -204,14 +263,36 @@ class _Places:
             if len(sides) == 4:  # its shadow
                 self.off = g["X"] + int(sides[0]), g["Y"] + int(sides[2])
             else:
-                inner = frame.get_child_at_index(0).get_component_iface().get_extents(self.kind)
-                self.off = g["X"] + max(0, g["WIDTH"] - inner.width) // 2, g["Y"] + max(0, g["HEIGHT"] - inner.height) // 2
+                self.off = g["X"], g["Y"]
             tree = run(["xwininfo", "-root", "-tree"])
             for name, w, h, x, y in re.findall(r'0x\w+ .*?: \("([^"]*)".*?\)\s+(\d+)x(\d+)\+-?\d+\+-?\d+\s+\+(-?\d+)\+(-?\d+)', tree):
                 if name and (int(w), int(h)) != (g["WIDTH"], g["HEIGHT"]) and int(w) > 20:
                     self.popups.append((int(w), int(h), int(x), int(y)))
         except (ScreenError, KeyError, AttributeError):
             pass
+
+    def _wayland(self, app, frame, kind) -> None:
+        """There no app knows where it is: GNOME does."""
+        try:
+            state = _state()
+        except ScreenError:
+            return
+        win = _front(state)
+        try:
+            gtk4 = app.get_toolkit_name() == "GTK" and (app.get_toolkit_version() or "").startswith("4")
+        except Exception:
+            gtk4 = False
+        if not win or win["x11"] and not gtk4:  # (an X11 app there does know)
+            return
+        self.kind = kind
+        fx, fy, fw, fh = win["frame"]
+        bx, by, bw, bh = win["buffer"]
+        self.off = fx, fy
+        r = frame.get_component_iface().get_extents(kind)
+        if (r.width, r.height) == (bw, bh) != (fw, fh):  # it counts its shadow too
+            self.off = bx - r.x, by - r.y
+        self.popups = [(w["frame"][2], w["frame"][3], w["frame"][0], w["frame"][1]) for w in state["windows"]
+                       if w["popup"] and w["pid"] == win["pid"]]
 
     def of(self, node, here: tuple) -> tuple:
         """(x, y, width, height, the same for what is inside): here is (what to add, the menu it is in)."""
@@ -351,9 +432,16 @@ def read_picture(menu: tuple[int, int, int, int] | None = None) -> list[Element]
 
 def screenshot_png() -> str:
     """The whole screen as base64 PNG (its pixels are the click coordinates)."""
-    require_x11()
+    ready()
     with tempfile.TemporaryDirectory() as d:
         out = str(Path(d) / "s.png")
+        if gnome.wayland():
+            state = _state()
+            _shell("Screenshot", "s", out)
+            size = f"{int(state['width'])}x{int(state['height'])}"
+            if run(["identify", "-format", "%wx%h", out]) != size:  # a screen with its things made bigger
+                run(["convert", out, "-resize", size + "!", out])
+            return base64.b64encode(Path(out).read_bytes()).decode()
         if shutil.which("import"):
             run(["import", "-window", "root", out])
         elif shutil.which("maim"):
@@ -366,37 +454,72 @@ def screenshot_png() -> str:
 
 
 def click(x: int, y: int, button: int = 1, double: bool = False) -> None:
-    require_x11()
+    if gnome.wayland():
+        _shell("Move", "ii", x, y)
+        _shell("Click", "uu", button, 2 if double else 1)
+        return
+    ready()
     run(["xdotool", "mousemove", "--sync", str(x), str(y)])
     run(["xdotool", "click", "--repeat", "2" if double else "1", "--delay", "80", str(button)])
 
 
 def type_text(text: str) -> None:
-    require_x11()
+    if gnome.wayland():
+        _shell("Type", "s", text)
+        return
+    ready()
     run(["xdotool", "type", "--clearmodifiers", "--delay", "12", "--", text], timeout=60)
 
 
 def press(keys: str) -> None:
-    require_x11()
     names = {"enter": "Return", "esc": "Escape", "escape": "Escape", "tab": "Tab", "backspace": "BackSpace",
              "delete": "Delete", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "space": "space",
              "pageup": "Page_Up", "pagedown": "Page_Down", "home": "Home", "end": "End"}
-    combo = "+".join(names.get(k.lower(), k) for k in keys.replace(" ", "").split("+"))
+    parts = [names.get(k.lower(), k) for k in keys.replace(" ", "").split("+")]
+    if gnome.wayland():
+        _shell("Keys", "au", [_symbol(k) for k in parts])
+        return
+    ready()
+    combo = "+".join(parts)
     run(["xdotool", "key", "--clearmodifiers", "--", combo])
 
 
+def _symbol(key: str) -> int:
+    """The number X and Wayland give to a key, by its name or its letter."""
+    import gi
+    gi.require_version("Gdk", "4.0")
+    from gi.repository import Gdk
+    name = {"ctrl": "Control_L", "control": "Control_L", "alt": "Alt_L", "shift": "Shift_L", "super": "Super_L", "win": "Super_L",
+            "meta": "Super_L", "altgr": "ISO_Level3_Shift"}.get(key.lower(), key)
+    for n in (name, name.capitalize(), name.upper()):
+        number = Gdk.keyval_from_name(n)
+        if number not in (0, Gdk.KEY_VoidSymbol):
+            return number
+    if len(key) == 1:
+        return Gdk.unicode_to_keyval(ord(key))
+    raise ScreenError(f"Unknown key {key!r}")
+
+
 def scroll(direction: str, amount: int = 5) -> None:
-    require_x11()
     button = {"up": 4, "down": 5, "left": 6, "right": 7}.get(direction)
     if not button:
         raise ScreenError("direction is up, down, left or right")
+    amount = max(1, min(amount, 20))
+    if gnome.wayland():
+        px, py = _state()["pointer"]
+        if scrolls and not any(x <= px < x + w and y <= py < y + h for x, y, w, h in scrolls):
+            x, y, w, h = max(scrolls, key=lambda b: b[2] * b[3])
+            _shell("Move", "ii", x + w // 2, y + h // 2)
+        _shell("Scroll", "su", direction, amount)
+        return
+    ready()
     if scrolls:  # the pointer has to be over what scrolls: where it is, or the biggest
         at = dict(p.split("=") for p in run(["xdotool", "getmouselocation", "--shell"]).split() if "=" in p)
         px, py = int(at.get("X", 0)), int(at.get("Y", 0))
         if not any(x <= px < x + w and y <= py < y + h for x, y, w, h in scrolls):
             x, y, w, h = max(scrolls, key=lambda b: b[2] * b[3])
             run(["xdotool", "mousemove", "--sync", str(x + w // 2), str(y + h // 2)])
-    run(["xdotool", "click", "--repeat", str(max(1, min(amount, 20))), "--delay", "30", str(button)])
+    run(["xdotool", "click", "--repeat", str(amount), "--delay", "30", str(button)])
 
 
 def apps() -> dict[str, list[str]]:
@@ -438,10 +561,22 @@ def open_app(name: str, again: bool = False) -> tuple[str, int]:
     if window:
         bring_to_front(window)
         return match, window
+    had = {w["id"] for w in _open()} if gnome.wayland() else set()
     # (not as a child of the tools: some agents close all their children when they finish)
     subprocess.Popen((["setsid", "-f"] if shutil.which("setsid") else []) + every[match],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    time.sleep(1.5)
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+                     env={k: v for k, v in os.environ.items() if k != "GDK_BACKEND"} if gnome.wayland() else None)  # (Vexa's own)
+    if gnome.wayland():  # (there a new window stays behind when nobody clicked to open it)
+        end = time.time() + 8
+        while time.time() < end:
+            time.sleep(0.3)
+            new = [w["id"] for w in _open() if w["id"] not in had]
+            if new:
+                _shell("Activate", "t", new[-1])
+                time.sleep(0.5)
+                break
+    else:
+        time.sleep(1.5)
     return match, 0
 
 
@@ -451,8 +586,17 @@ def _window_of(cmd: list[str]) -> int:
     if program in ("flatpak", "snap", "env", "sh", "bash", "python3", "gjs"):  # (they start many programs)
         return 0
     try:
+        if gnome.wayland():
+            # (the window of gnome-text-editor is called org.gnome.TextEditor)
+            flat = re.sub(r"[^a-z0-9]", "", program)
+            got = [w["id"] for w in _open() if flat and any(re.sub(r"[^a-z0-9]", "", w[k].lower()).endswith(flat) for k in ("app", "name"))]
+            return got[-1] if got else 0
         lines = run(["wmctrl", "-lx"]).splitlines()
     except ScreenError:
         return 0
     got = [int(f[0], 16) for f in (line.split(None, 3) for line in lines) if len(f) > 2 and program in f[2].lower().split(".")]
     return got[-1] if got else 0
+
+
+def show_desktop() -> None:
+    _shell("ShowDesktop") if gnome.wayland() else run(["wmctrl", "-k", "on"])

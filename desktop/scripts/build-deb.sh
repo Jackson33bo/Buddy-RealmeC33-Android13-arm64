@@ -11,6 +11,8 @@ tar -C "$ROOT" --exclude=__pycache__ -cf - buddy_desktop | tar -C "$PKG/usr/shar
 cp "$ROOT/README.md" "$PKG/usr/share/doc/vexa/"
 cp "$ROOT/packaging/vexa.desktop" "$PKG/usr/share/applications/"
 cp "$ROOT/buddy_desktop/assets/vexa.svg" "$PKG/usr/share/icons/hicolor/scalable/apps/"
+mkdir -p "$PKG/usr/share/gnome-shell/extensions"
+cp -r "$ROOT"/packaging/gnome-shell/* "$PKG/usr/share/gnome-shell/extensions/"
 for c in vexa:buddy_desktop vexa-cli:buddy_desktop.agent; do
   printf '#!/bin/sh\nPYTHONPATH=/usr/share/vexa exec /usr/bin/python3 -m %s "$@"\n' "${c#*:}" > "$PKG/usr/bin/${c%%:*}"
   chmod 755 "$PKG/usr/bin/${c%%:*}"

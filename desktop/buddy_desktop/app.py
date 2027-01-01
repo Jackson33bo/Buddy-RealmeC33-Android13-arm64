@@ -7,8 +7,10 @@ import threading
 import time
 from pathlib import Path
 
-# (the bubble can only stay above the others, and be placed, on X11; on Wayland it runs through XWayland)
-if os.environ.get("DISPLAY"):
+from .agent import gnome
+
+# (the bubble can only stay above the others, and be placed, on X11, or on GNOME with Vexa's extension; elsewhere, through XWayland)
+if os.environ.get("DISPLAY") and not gnome.here():
     os.environ.setdefault("GDK_BACKEND", "x11")
 
 import gi
@@ -554,11 +556,24 @@ class VexaApp(Adw.Application):
             self.bubble = Bubble(self, self.toggle, lambda: self.window.stop())
             self.window = VexaWindow(self)
             self.bubble.present()
-            if os.environ.get("XDG_SESSION_TYPE") == "wayland":
+            if gnome.wayland() and not gnome.here():
                 self.window._show("system", tr(
-                    "Estás en Wayland. Puedo hablar contigo, pero para usar el ratón y el teclado entra en una sesión «Xorg» o «X11».",
-                    "You are on Wayland. I can talk, but to use the mouse and keyboard sign in to an \"Xorg\" or \"X11\" session."))
+                    "Estás en Wayland sin GNOME. Puedo hablar contigo, pero para usar el ratón y el teclado entra en una sesión «Xorg» o «X11».",
+                    "You are on Wayland without GNOME. I can talk, but to use the mouse and keyboard sign in to an \"Xorg\" or \"X11\" session."))
+            elif gnome.here():
+                GLib.timeout_add_seconds(2, self._may_i)
+                GLib.timeout_add(1200, self.bubble.settle)  # (GNOME lets it once it has seen Vexa open)
         self.window.present()
+
+    def _may_i(self) -> bool:
+        """(GNOME offers it a moment after Vexa opens.)"""
+        if self.window and not gnome.working() and self.window.config.get("agent", "ready", default=False):
+            self.window._show("system", tr(
+                "Aún no puedo usar tu pantalla. " + ("Cierra la sesión de Ubuntu y vuelve a entrar para terminar de activarlo."
+                                                     if gnome.allowed() else "Actívalo en Ajustes → Agente y modelo → Usar la pantalla."),
+                "I can't use your screen yet. " + ("Sign out and in again to finish turning it on."
+                                                   if gnome.allowed() else "Turn it on in Settings → Agent and model → Use the screen.")))
+        return False
 
     def do_shutdown(self) -> None:
         if self.window and self.window.job:

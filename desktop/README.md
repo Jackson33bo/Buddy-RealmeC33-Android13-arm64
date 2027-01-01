@@ -4,7 +4,7 @@ Le pides algo, hablando o escribiendo, y lo hace con el ratón y el teclado, com
 
 ## Instalar
 
-En Ubuntu 24.04, Debian 13 o parecidos, con el `.deb` de la última ejecución buena de
+En Ubuntu 24.04 a 26.04, Debian 13 o parecidos, con el `.deb` de la última ejecución buena de
 [Build Vexa Desktop (Linux)](../../../actions/workflows/build-desktop.yml) (artefacto `Vexa-Linux-deb`):
 
 ```bash
@@ -14,7 +14,12 @@ vexa
 
 O desde el código, con las dependencias de [`scripts/build-deb.sh`](scripts/build-deb.sh): `./scripts/vexa`.
 
-Entra en una sesión **Xorg/X11**. En Wayland Vexa solo puede hablar contigo, no usar el ratón ni el teclado.
+Funciona en **X11** y en **GNOME con Wayland** (lo normal en Ubuntu). En Wayland hay que darle permiso una vez: activa
+«Usar la pantalla» al abrirla, cierra la sesión y vuelve a entrar. Eso enciende un complemento de GNOME
+([`packaging/gnome-shell`](packaging/gnome-shell)) que ve las ventanas y mueve el ratón y el teclado solo mientras Vexa está
+abierta; en ese rato, otro programa tuyo también podría usarlo. En otros escritorios con Wayland (KDE…) entra en una sesión X11.
+
+Si OpenCode no se descarga, `vexa-cli instalar` dice por qué.
 
 ## Qué hace
 

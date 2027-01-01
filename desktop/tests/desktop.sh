@@ -13,7 +13,7 @@ echo '{"agent":{"engine":"'"${ENGINE:-api}"'","ready":true},"active_chat_provide
 Xvfb "$DISPLAY" -screen 0 1280x800x24 >/dev/null 2>&1 & X=$!
 "$PY" tests/stand_in.py "$PORT" > "$OUT/stand-in.txt" 2>&1 & M=$!
 trap 'kill $X $M 2>/dev/null; rm -rf "$T"' EXIT
-sleep 1
+for _ in $(seq 60); do xwininfo -root >/dev/null 2>&1 && break; sleep 0.25; done
 export PY OUT SCRIPT=${SCRIPT:-}
 timeout "${LIMIT:-240}" dbus-run-session -- bash -c '
   /usr/libexec/at-spi-bus-launcher --launch-immediately & openbox & picom --backend xrender &

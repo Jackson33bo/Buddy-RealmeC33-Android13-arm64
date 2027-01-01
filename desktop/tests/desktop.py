@@ -1,4 +1,5 @@
 """Vexa on a real (virtual) desktop, with a stand-in model: what it writes, asks, stops and hears. Run by desktop.sh."""
+import base64
 import sqlite3
 import subprocess
 import sys
@@ -16,7 +17,10 @@ def check(ok, what):
     global failures
     failures += not ok
     print(("ok   " if ok else "FAIL ") + what, flush=True)
-    subprocess.run(["import", "-window", "root", str(OUT / f"{what[:40].replace(' ', '-').replace('/', '')}.png")])
+    try:
+        (OUT / f"{what[:40].replace(' ', '-').replace('/', '')}.png").write_bytes(base64.b64decode(screen.screenshot_png()))
+    except (screen.ScreenError, OSError) as e:
+        print(f"(no picture: {e})")
 
 
 def said():
@@ -54,7 +58,11 @@ def press(words, window="Vexa pregunta"):
     """On Vexa's card, or the window in front."""
     time.sleep(0.5)
     if window:
-        subprocess.run(["wmctrl", "-a", window])
+        if screen.gnome.wayland():
+            for i in [i for i, _, t in screen.windows() if window in t][:1]:
+                screen.gnome.call("Activate", "t", i)
+        else:
+            subprocess.run(["wmctrl", "-a", window])
     time.sleep(0.3)
     e = screen.find(screen.read_elements(), words)
     screen.click(e.x + e.w // 2, e.y + e.h // 2)

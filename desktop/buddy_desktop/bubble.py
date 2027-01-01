@@ -12,6 +12,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, Gtk, Pango
 
+from .agent import gnome
 from .core.words import tr
 
 try:
@@ -32,7 +33,7 @@ def float_it(window: Gtk.Window, x: int, y: int) -> None:
     """Above the others, on every desktop, at x,y. Elsewhere than X11 the desktop decides."""
     surface = _x11(window)
     if not surface:
-        return
+        return _gnome(window, x, y, True)
     surface.set_skip_taskbar_hint(True)
     surface.set_skip_pager_hint(True)
     xid = hex(surface.get_xid())
@@ -43,6 +44,14 @@ def float_it(window: Gtk.Window, x: int, y: int) -> None:
             pass
 
 
+def _gnome(window: Gtk.Window, x: int, y: int, above: bool) -> None:
+    if gnome.here():
+        try:
+            gnome.call("Float", "siib", window.get_title() or "", x, y, above)
+        except OSError:
+            pass  # (not allowed yet: the desktop decides)
+
+
 def place(window: Gtk.Window, x: int, y: int) -> None:
     surface = _x11(window)
     if surface:
@@ -50,6 +59,8 @@ def place(window: Gtk.Window, x: int, y: int) -> None:
             subprocess.run(["xdotool", "windowmove", hex(surface.get_xid()), str(x), str(y)], capture_output=True, timeout=5)
         except (OSError, subprocess.TimeoutExpired):
             pass
+    else:
+        _gnome(window, x, y, False)
 
 
 def screen_size() -> tuple[int, int]:
@@ -126,7 +137,7 @@ class Bubble(Gtk.Window):
     WIDTH, HEIGHT = 400, 112
 
     def __init__(self, app: Gtk.Application, on_open: Callable[[], None], on_stop: Callable[[], None]):
-        super().__init__(application=app, title="Vexa", decorated=False, resizable=False)
+        super().__init__(application=app, title=tr("Burbuja de Vexa", "Vexa's bubble"), decorated=False, resizable=False)
         self.add_css_class("vexa-bubble")
         self.set_default_size(self.WIDTH, self.HEIGHT)
         self.through = 0
@@ -159,8 +170,11 @@ class Bubble(Gtk.Window):
         surface = _x11(self)
         if surface:
             surface.set_user_time(0)  # it doesn't take the keyboard
-        width, _ = screen_size()
-        GLib.timeout_add(150, lambda: float_it(self, width - self.WIDTH - 16, 84) or self._shape())
+        GLib.timeout_add(150, self.settle)
+
+    def settle(self) -> bool:
+        float_it(self, screen_size()[0] - self.WIDTH - 16, 84)
+        return self._shape()
 
     def _drag(self, gesture, dx: float, dy: float) -> None:
         if abs(dx) + abs(dy) < 8:
@@ -232,7 +246,8 @@ class Card(Gtk.Window):
         super().__init__(application=app, title=tr("Vexa pregunta", "Vexa asks"), decorated=False, resizable=False)
         self.add_css_class("vexa-card")
         self.done = done
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        # (margins, not the window's padding: GTK doesn't count that one when it tells where a button is)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=21, margin_bottom=21, margin_start=21, margin_end=21)
         box.set_size_request(380, -1)
         self.set_child(box)
         head = Gtk.Box(spacing=10)
