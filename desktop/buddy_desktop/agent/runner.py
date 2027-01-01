@@ -8,8 +8,9 @@ import os
 import signal
 import subprocess
 import sys
-import threading
 import tempfile
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from dataclasses import dataclass, field
@@ -17,6 +18,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import insist, install, local, screen
+from .warm import Gone, Warm
 from .memory import Memory
 
 PACKAGE_ROOT = Path(__file__).resolve().parents[2]
@@ -66,6 +68,7 @@ class Job:
     heard: Callable[[str], None] = lambda said: None
     stopped: threading.Event = field(default_factory=threading.Event)
     running: list = field(default_factory=list)
+    warm: Warm | None = None  # OpenCode already running, when it is the window who asks
 
     def stop(self) -> None:
         self.stopped.set()
@@ -87,7 +90,8 @@ def _server(environment: dict[str, str]) -> dict:
 
 def opencode_config(workdir: Path, prompt: str, environment: dict[str, str], api: dict, model: str) -> dict:
     path = workdir / "vexa.md"
-    path.write_text(prompt, encoding="utf-8")
+    if prompt:
+        path.write_text(prompt, encoding="utf-8")
     server = _server(environment)
     c = {"$schema": "https://opencode.ai/config.json",
          "instructions": [str(path)],
@@ -115,11 +119,13 @@ def _command(job: Job, exe: str, order: str, workdir: Path, prompt: str, environ
         env["MCP_TOOL_TIMEOUT"] = "600000"
         return cmd + ["--", order], env
     model = ("vexa/" + job.model) if job.engine == "api" else job.model or install.QUICK
+    # (how much it thinks goes after an @)
+    model, _, variant = model.partition("@") if model.startswith("opencode/") else (model, "", "")
     env["OPENCODE_CONFIG_CONTENT"] = json.dumps(opencode_config(workdir, prompt, environment,
                                                                 job.api if job.engine == "api" else {}, job.model))
     # (on its first use it installs something for its plugins, which Vexa does not use, and freezes for a minute meanwhile)
     env["npm_config_offline"] = "true"
-    cmd = [exe, "run", "--format", "json"] + (["-m", model] if model else []) + (["-s", session] if session else [])
+    cmd = [exe, "run", "--format", "json"] + (["-m", model] if model else []) + (["--variant", variant] if variant else []) + (["-s", session] if session else [])
     return cmd + ["--", order], env
 
 
@@ -153,6 +159,13 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
     if job.stopped.is_set():
         raise Stopped
     cmd, env = _command(job, exe, order, workdir, prompt, environment, session)
+    if job.warm and job.engine != "claude" and "BUDDY_SLOT" not in environment:
+        try:
+            job.warm.start(exe, env, workdir)
+            variant = cmd[cmd.index("--variant") + 1] if "--variant" in cmd[:-1] else ""
+            return _warm_turn(job, order, cmd[cmd.index("-m") + 1], variant, session)
+        except Gone:
+            pass  # as if it had never been there
     with open(workdir / "errors", "w+", encoding="utf-8") as errors:
         p = subprocess.Popen(cmd, cwd=workdir, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
                              text=True, encoding="utf-8", errors="replace", start_new_session=True)
@@ -197,6 +210,47 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
             errors.seek(0)
             return False, _explain(error or errors.read().strip()[-400:] or said or f"código {p.returncode}", job.engine), session
     return True, said or "(sin respuesta)", session
+
+
+def _warm_turn(job: Job, order: str, model: str, variant: str, session: str) -> tuple[bool, str, str]:
+    said = error = late = ""
+    for event in job.warm.turn(order, model, variant, session, job.stopped, job.timeout):
+        got = _hear(job.engine, event)
+        session = got[0] or session
+        if got[1].strip():
+            said = got[1].strip()
+            job.heard(insist.strip(said))
+        late = event.get("late", "")
+        error = got[2] or error
+    if job.stopped.is_set():
+        raise Stopped
+    if late == "time":
+        return False, "Vexa ha tardado demasiado y se ha parado.", session
+    if late and error in ("", "error"):
+        return False, f"{ENGINES[job.engine]} no contesta. Puede ser su límite gratis o internet: prueba más tarde, o con otro modelo en Ajustes.", session
+    return (False, _explain(error, job.engine), session) if error else (True, said or "(sin respuesta)", session)
+
+
+def _base() -> Path:
+    """(the agent's conversations belong to the folder they were started in)"""
+    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "buddy-desktop" / "agent"
+    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    return base
+
+
+def _environment(job: Job, root: Path) -> dict[str, str]:
+    return {"BUDDY_LOCK": str(root / "lock"), "BUDDY_SOCKET": job.socket, "BUDDY_PID": str(os.getpid()) if job.socket else "",
+            "BUDDY_LOG": str(root / "log"), "BUDDY_TEAM_FILE": str(root / "team.json")}
+
+
+def get_ready(job: Job) -> None:
+    """The user is about to ask for something: OpenCode starts already."""
+    exe = job.warm and job.engine != "claude" and install.find("opencode")
+    if exe:
+        try:
+            job.warm.start(exe, _command(job, exe, "", _base(), "", _environment(job, job.warm.dir), "")[1], _base())
+        except (Gone, OSError):
+            pass
 
 
 def _explain(error: str, engine: str) -> str:
@@ -259,19 +313,22 @@ def run_order(order: str, job: Job | None = None, memory: Memory | None = None) 
     answer = memory.command(order)
     if answer:
         return answer
-    asked = local.order(order, list(screen.apps()))
+    asked = local.order(order, list(screen.apps(both=True)))
     answer = asked and local.do(asked)
     if answer:
         return answer
-    # (the agent's conversations belong to the folder they were started in)
-    base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share") / "buddy-desktop" / "agent"
-    base.mkdir(parents=True, exist_ok=True, mode=0o700)
+    base = _base()
     with tempfile.TemporaryDirectory(prefix="vexa-") as d:
-        root = Path(d)
-        team_file, lock, log_file = root / "team.json", root / "lock", root / "log"
-        common = {"BUDDY_LOCK": str(lock), "BUDDY_SOCKET": job.socket, "BUDDY_PID": str(os.getpid()) if job.socket else ""}
-        environment = {**common, "BUDDY_LOG": str(log_file), "BUDDY_TEAM_FILE": str(team_file)}
-        prompt = PROMPT + SPLIT + f"\nNow it is {datetime.now():%A %Y-%m-%d %H:%M}.\n" + memory.context(order)
+        root = job.warm.dir if job.warm else Path(d)
+        team_file, log_file = root / "team.json", root / "log"
+        environment = _environment(job, root)
+        common = {k: environment[k] for k in ("BUDDY_LOCK", "BUDDY_SOCKET", "BUDDY_PID")}
+        for old in (team_file, log_file):
+            old.unlink(missing_ok=True)
+        (root / "order").write_text(str(time.time_ns()))  # (the tools go on from one order to the next)
+        names = sorted(screen.apps())[:80]
+        prompt = (PROMPT + SPLIT + "\nInstalled apps, by the names open takes: " + ", ".join(names)
+                  + f".\nNow it is {datetime.now():%A %Y-%m-%d %H:%M}.\n" + memory.context(order))
         turn, idle, doubted = order + (insist.RULES if job.insistent else ""), 0, False
         while True:
             before = len(read_log(log_file))
@@ -297,7 +354,7 @@ def run_order(order: str, job: Job | None = None, memory: Memory | None = None) 
 
         def member(numbered: tuple[int, str]) -> tuple[str, list[str]]:
             n, task = numbered
-            folder = root / f"agent{n}"
+            folder = Path(d) / f"agent{n}"
             folder.mkdir()
             env = {**common, "BUDDY_LOG": str(folder / "log"), "BUDDY_SLOT": f"{n}/{len(tasks)}"}
             done, said, _ = _turn(job, task, folder, PROMPT + MEMBER.format(n=n, total=len(tasks)) + memory.context(task), env)

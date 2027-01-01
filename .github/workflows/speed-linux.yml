@@ -17,7 +17,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        models: ["", "opencode/big-pickle opencode/big-pickle", "opencode/big-pickle@minimal opencode/big-pickle@low"]
+        models:
+          - opencode/big-pickle opencode/big-pickle
+          - opencode/beam-free@low opencode/deepseek-v4.1-flash-free@low
+          - opencode/flint-40b-free@low opencode/glm-5.3-flash-free@low
+          - opencode/hy4-flash-free@none opencode/iceman-free
+          - opencode/inkling-2-small-free@none opencode/longcat-2.5-free@low
+          - opencode/mimo-v2.6-flash-free opencode/nemotron-3.5-lightning-free opencode/nemotron-3.5-super-vl-free@none
+        cold: [""]
+        include:
+          - {models: opencode/big-pickle opencode/big-pickle, cold: "1"}
     steps:
       - uses: actions/checkout@v4
       - name: Install Vexa and the calculator
@@ -25,10 +34,11 @@ jobs:
           bash desktop/scripts/build-deb.sh
           sudo apt-get update -q >/dev/null
           sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr xvfb openbox picom ffmpeg feh dbus-x11 imagemagick \
-            gnome-calculator language-pack-es language-pack-gnome-es >/dev/null
+            gnome-calculator gnome-text-editor language-pack-es language-pack-gnome-es >/dev/null
       - name: Measure
         env:
           LANG: es_ES.UTF-8
           LANGUAGE: es
+          COLD: ${{ matrix.cold }}
           WHAT: speed.py ${{ matrix.models }}
         run: bash desktop/tests/film.sh "-" out

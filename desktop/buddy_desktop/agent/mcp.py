@@ -61,8 +61,17 @@ class Tools:
         self.own = int(env.get("BUDDY_PID", 0) or 0)  # Vexa's window: never read nor touched
         self.elements: list[screen.Element] = []
         self.actions = 0
+        self.order = self._order()
+
+    def _order(self) -> str:
+        try:
+            return (Path(self.log_file).parent / "order").read_text() if self.log_file else ""
+        except OSError:
+            return ""
 
     def _act(self) -> None:
+        if (order := self._order()) != self.order:  # another one: nothing of the one before counts
+            self.order, self.actions, self.window = order, 0, 0
         self.actions += 1
         if self.actions > MAX_ACTIONS:
             raise screen.ScreenError(f"Stopped: {MAX_ACTIONS} actions in one order. Tell the user what is left.")

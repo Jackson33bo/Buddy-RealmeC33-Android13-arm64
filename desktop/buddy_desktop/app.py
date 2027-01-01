@@ -22,7 +22,8 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
 from .agent.bridge import Bridge
 from .agent.memory import Memory
-from .agent.runner import ENGINES, Job, Stopped, run_order
+from .agent.runner import ENGINES, Job, Stopped, get_ready, run_order
+from .agent.warm import Warm, soon
 from .bubble import Bubble, Card, place, screen_size
 from .core.config import APP_ID, Config
 from .core.history import HistoryStore
@@ -74,6 +75,7 @@ class VexaWindow(Adw.ApplicationWindow):
         self.late: list[str] = []  # said while it works, not heard yet
         self.due: list[dict] = []  # tasks whose time has come
         self.ear, self.mouth, self.hearing, self.waking = Ear(), Mouth(), False, False
+        self.warm = Warm()
         self.steps: Steps | None = None  # those of the order it is doing
         self.new: dict | None = None  # a newer Vexa
         self.set_default_size(440, min(680, screen_size()[1] - 110))
@@ -91,7 +93,8 @@ class VexaWindow(Adw.ApplicationWindow):
                 self._show("system", tr(f"Novedad: pulsa {shortcut.spoken(key)} para llamarme desde cualquier sitio. Se cambia en Ajustes.",
                                         f"New: press {shortcut.spoken(key)} to call me from anywhere. It is changed in Settings."))
         self.connect("close-request", lambda *_: self.set_visible(False) or True)  # the bubble stays
-        self.connect("map", lambda *_: GLib.timeout_add(80, self._beside))
+        self.connect("map", lambda *_: (GLib.timeout_add(80, self._beside), self.get_ready()))
+        GLib.timeout_add_seconds(60, lambda: soon(self.warm.rest) or True)
         GLib.timeout_add_seconds(10, self._tasks)
         GLib.timeout_add_seconds(20, lambda: self.look_for_news() and False)
         GLib.timeout_add_seconds(24 * 3600, self.look_for_news)
@@ -302,9 +305,13 @@ class VexaWindow(Adw.ApplicationWindow):
             self.order(task["order"])
         return True
 
-    def _start(self, text: str) -> None:
-        chat, engine = self.chat, self.engines[self.engine.get_selected()]
-        self.title.set_subtitle(next((c["title"] for c in self.history.list_conversations() if c["id"] == chat), ""))
+    def get_ready(self) -> None:
+        """OpenCode starts while the user thinks of the order."""
+        if not self.job and self.config.get("agent", "ready", default=False):
+            job = self._job(self.engines[self.engine.get_selected()])
+            soon(lambda: get_ready(job))
+
+    def _job(self, engine: str) -> Job:
         api, model = {}, str(self.config.get("agent", "models", default={}).get(engine, ""))
         if engine == "api":
             p = self.config.active_chat_provider() or {}
@@ -312,12 +319,17 @@ class VexaWindow(Adw.ApplicationWindow):
             api = {"base_url": base + "/v1" if p.get("type") == "ollama" and not base.endswith("/v1") else base,
                    "api_key": p.get("api_key", "")}
             model = str(p.get("model", ""))
+        return Job(engine=engine, model=model, api=api, socket=str(self.app.bridge.path), warm=self.warm)
+
+    def _start(self, text: str) -> None:
+        chat, engine = self.chat, self.engines[self.engine.get_selected()]
+        self.title.set_subtitle(next((c["title"] for c in self.history.list_conversations() if c["id"] == chat), ""))
         # the agent's own conversation goes on while the chat stays with the same one
         session = next((m["meta"].get("session", "") for m in reversed(self.history.get_messages(chat))
                         if m["meta"].get("engine") == engine), "")
-        self.job = job = Job(engine=engine, model=model, api=api, insistent=self.insist.get_active(), session=session,
-                             socket=str(self.app.bridge.path),
-                             heard=lambda said: GLib.idle_add(self._doing, said.splitlines()[0][:90] if said else ""))
+        self.job = job = self._job(engine)
+        job.insistent, job.session = self.insist.get_active(), session
+        job.heard = lambda said: GLib.idle_add(self._doing, said.splitlines()[0][:90] if said else "")
         self.steps = Steps()
         self._add(self.steps)
         self.ear.quiet.set()  # (no listening while it works)
@@ -376,6 +388,7 @@ class VexaWindow(Adw.ApplicationWindow):
         if self.job or self.hearing:
             return
         self.mouth.hush()
+        self.get_ready()
         self.hearing = True
         self.mic.set_sensitive(False)
         self._hearing(tr("Te escucho…", "Listening…"))
@@ -759,6 +772,7 @@ class VexaApp(Adw.Application):
     def do_shutdown(self) -> None:
         if self.window:
             self.window.mouth.hush()
+            self.window.warm.close()
         if self.window and self.window.job:
             self.window.job.stop()
         if self.window:

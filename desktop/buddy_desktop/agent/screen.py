@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import configparser
+import gettext
 import json
 import os
 import re
@@ -535,12 +536,13 @@ def scroll(direction: str, amount: int = 5) -> None:
     run(["xdotool", "click", "--repeat", str(amount), "--delay", "30", str(button)])
 
 
-def apps() -> dict[str, list[str]]:
+def apps(both: bool = False) -> dict[str, list[str]]:
     """Installed apps (name → command), from their .desktop entries: the only things open_app starts."""
     dirs = [Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local/share")))]
     dirs += [Path(p) for p in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if p]
     dirs += [Path("/var/lib/flatpak/exports/share"), Path("/var/lib/snapd/desktop")]
     found: dict[str, list[str]] = {}
+    english: dict[str, list[str]] = {}
     lang = os.environ.get("LANG", "")[:2]
     for d in dirs:
         for f in sorted((d / "applications").glob("*.desktop")):
@@ -553,10 +555,22 @@ def apps() -> dict[str, list[str]]:
                 cmd = [a for a in shlex.split(e["Exec"]) if not a.startswith("%")]
                 if e.get("Terminal") == "true" or not cmd:
                     continue
-                found.setdefault(e.get(f"Name[{lang}]") or e["Name"], cmd)
+                found.setdefault(e.get(f"Name[{lang}]") or _translated(e) or e["Name"], cmd)
+                english.setdefault(e["Name"], cmd)
             except (KeyError, ValueError, configparser.Error, OSError, UnicodeDecodeError):
                 continue
-    return found
+    return {**english, **found} if both else found
+
+
+def _translated(entry) -> str:
+    """Ubuntu takes the names out of the .desktop files and keeps them with its language packs."""
+    domain = entry.get("X-Ubuntu-Gettext-Domain") or entry.get("X-GNOME-Gettext-Domain")
+    for where in ("/usr/share/locale-langpack", "/usr/share/locale") if domain else ():
+        try:
+            return gettext.translation(domain, where).gettext(entry["Name"])
+        except OSError:
+            continue
+    return ""
 
 
 CHROMIUM = ("chrome", "chromium", "brave", "msedge", "microsoft-edge", "vivaldi", "opera")
@@ -608,7 +622,7 @@ def reopen(name: str) -> None:
 def open_app(name: str, again: bool = False) -> tuple[str, int]:
     """Opens it: its name, and its window when it was open already and it only came to the front (not with again)."""
     want = name.strip().lower()
-    every = apps()
+    every = apps(both=True)
     match = next((n for n in every if n.lower() == want), None)
     if not match:
         near = sorted((n for n in every if want and (want in n.lower() or want in Path(every[n][0]).name.lower())),

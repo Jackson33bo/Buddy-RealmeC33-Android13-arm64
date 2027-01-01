@@ -7,16 +7,20 @@ import sys
 import time
 
 from buddy_desktop.agent import install, runner
+from buddy_desktop.agent.warm import Warm
 
-ORDERS = ["Abre la calculadora y calcula 1234 por 5", "¿Qué número sale en la calculadora?"]
+ORDERS = ["Abre la calculadora y calcula 1234 por 5", "¿Qué número sale en la calculadora?",
+          "Abre el editor de texto y escribe una lista de la compra con leche, pan y huevos"]
 exe = install.install("opencode", lambda t: None)
 if len(sys.argv) < 2:
     print(subprocess.run([exe, "models", "opencode", "--verbose"], capture_output=True, text=True).stdout[:30000])
     sys.exit()
-hear, command = runner._hear, runner._command
+hear = runner._hear
 for which in sys.argv[1:]:
-    model, _, variant = which.partition("@")
-    session = ""
+    session, warm = "", Warm()
+    if not os.environ.get("COLD"):
+        runner.get_ready(runner.Job(model=which, warm=warm))
+        time.sleep(3)
     for order in ORDERS:
         start, seen = time.time(), []
 
@@ -33,15 +37,12 @@ for which in sys.argv[1:]:
                 note += " " + str(part.get("text"))[:120]
             seen.append(f"{time.time() - start:6.1f}  {note}")
             return hear(engine, event)
-
-        def varied(*args):
-            cmd, env = command(*args)
-            return (cmd[:-2] + ["--variant", variant] + cmd[-2:] if variant else cmd), env
-        runner._hear, runner._command = timed, varied
-        job = runner.Job(model=model, session=session, timeout=150)
+        runner._hear = timed
+        job = runner.Job(model=which, session=session, timeout=120, warm=None if os.environ.get("COLD") else warm)
         try:
             said = runner.run_order(order, job)
         except Exception as e:
             said = repr(e)
         session = job.session
         print(f"== {which} | {order} | {time.time() - start:.1f}s | {said[:200]}", *seen, sep="\n", flush=True)
+    warm.close()
