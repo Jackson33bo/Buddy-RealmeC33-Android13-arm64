@@ -3437,7 +3437,7 @@ final class ChatHub {
                 JSONArray st = in.optJSONArray("steps");
                 try {
                     st = DirectCore.whole(n, in).optJSONArray("steps");
-                } catch (JSONException | IllegalArgumentException e) {
+                } catch (org.json.JSONException | IllegalArgumentException e) {
                     // (one it can't read: no steps)
                 }
                 return BuddyApp.str(R.string.hub_tool_do_steps, st == null ? 0 : st.length());
