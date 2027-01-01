@@ -5,9 +5,10 @@ from __future__ import annotations
 import os
 import threading
 import time
+from typing import Callable
 from pathlib import Path
 
-from .agent import gnome
+from .agent import gnome, screen
 
 # (the bubble can only stay above the others, and be placed, on X11, or on GNOME with Vexa's extension; elsewhere, through XWayland)
 if os.environ.get("DISPLAY") and not gnome.here():
@@ -25,10 +26,14 @@ from .agent.runner import ENGINES, Job, Stopped, run_order
 from .bubble import Bubble, Card, place, screen_size
 from .core.config import APP_ID, Config
 from .core.history import HistoryStore
-from .core.words import doing, tr
+from .core.words import doing, tr, why
 from .core import tasks
 from .core_face import Core
+from .core import update
+from .desktop_integration import shortcut
 from .setup import Setup
+from .steps import Steps
+from .voice.natural import Mouth
 from .voice.offline import Ear, install as install_voice
 from .voice.stt import record_and_transcribe
 from .voice.tts import speak
@@ -68,7 +73,9 @@ class VexaWindow(Adw.ApplicationWindow):
         self.job: Job | None = None
         self.late: list[str] = []  # said while it works, not heard yet
         self.due: list[dict] = []  # tasks whose time has come
-        self.ear, self.hearing, self.waking = Ear(), False, False
+        self.ear, self.mouth, self.hearing, self.waking = Ear(), Mouth(), False, False
+        self.steps: Steps | None = None  # those of the order it is doing
+        self.new: dict | None = None  # a newer Vexa
         self.set_default_size(440, min(680, screen_size()[1] - 110))
         self.add_css_class("vexa")
         self._build()
@@ -76,9 +83,18 @@ class VexaWindow(Adw.ApplicationWindow):
         self.open_chat(last[0]["id"]) if last else self.new_chat()
         if not self.config.get("agent", "ready", default=False):
             self.set_up()
+        elif not self.config.get("shortcut", default=False) and (key := shortcut.first()):  # (whoever had Vexa before it came)
+            self.config.set(True, "shortcut")
+            self.config.save()
+            self.open_chat(self.chat)  # (an empty one tells of it)
+            if self.history.get_messages(self.chat):
+                self._show("system", tr(f"Novedad: pulsa {shortcut.spoken(key)} para llamarme desde cualquier sitio. Se cambia en Ajustes.",
+                                        f"New: press {shortcut.spoken(key)} to call me from anywhere. It is changed in Settings."))
         self.connect("close-request", lambda *_: self.set_visible(False) or True)  # the bubble stays
         self.connect("map", lambda *_: GLib.timeout_add(80, self._beside))
         GLib.timeout_add_seconds(10, self._tasks)
+        GLib.timeout_add_seconds(20, lambda: self.look_for_news() and False)
+        GLib.timeout_add_seconds(24 * 3600, self.look_for_news)
         self.wake()
 
     def _beside(self) -> bool:
@@ -97,6 +113,9 @@ class VexaWindow(Adw.ApplicationWindow):
         header.pack_end(_button("emblem-system-symbolic", tr("Ajustes", "Settings"), self.show_settings))
         header.pack_end(_button("document-open-recent-symbolic", tr("Chats anteriores", "Earlier chats"), self.show_chats))
         view.add_top_bar(header)
+        self.banner = Adw.Banner(button_label=tr("Actualizar", "Update"))
+        self.banner.connect("button-clicked", lambda *_: self.update())
+        view.add_top_bar(self.banner)
 
         self.scroller = Gtk.ScrolledWindow(vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.messages = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=12, margin_bottom=12,
@@ -187,6 +206,8 @@ class VexaWindow(Adw.ApplicationWindow):
             self.messages.remove(child)
         said = self.history.get_messages(chat)
         for m in said:
+            if m["meta"].get("steps"):
+                self._add(Steps(m["meta"]["steps"]))
             self._show(m["role"], m["content"])
         if not said:
             self._welcome()
@@ -208,6 +229,9 @@ class VexaWindow(Adw.ApplicationWindow):
             b.add_css_class("vexa-try")
             b.connect("clicked", lambda _b, o=order: self.order(o))
             box.append(b)
+        if key := shortcut.current():
+            box.append(Gtk.Label(label=tr(f"{shortcut.spoken(key)} me llama desde cualquier sitio", f"{shortcut.spoken(key)} calls me from anywhere"),
+                                 css_classes=["dim-label"], margin_top=6))
         self.messages.append(box)
         self.welcome = box
 
@@ -221,7 +245,10 @@ class VexaWindow(Adw.ApplicationWindow):
         label.add_css_class("vexa-user" if mine else "vexa-reply" if role == "assistant" else "vexa-note")
         if new:
             label.add_css_class("vexa-new")
-        self.messages.append(label)
+        self._add(label)
+
+    def _add(self, widget: Gtk.Widget) -> None:
+        self.messages.append(widget)
         GLib.timeout_add(60, self._down)
 
     def _down(self) -> bool:
@@ -258,6 +285,7 @@ class VexaWindow(Adw.ApplicationWindow):
                 Memory().clear()
             self._show("system", Memory().show())
             return
+        self.mouth.hush()
         self._write("user", text, self.chat)
         self._start(text)
 
@@ -290,6 +318,8 @@ class VexaWindow(Adw.ApplicationWindow):
         self.job = job = Job(engine=engine, model=model, api=api, insistent=self.insist.get_active(), session=session,
                              socket=str(self.app.bridge.path),
                              heard=lambda said: GLib.idle_add(self._doing, said.splitlines()[0][:90] if said else ""))
+        self.steps = Steps()
+        self._add(self.steps)
         self.ear.quiet.set()  # (no listening while it works)
         self.send.set_icon_name("media-playback-stop-symbolic")
         self.send.set_tooltip_text(tr("Parar", "Stop"))
@@ -312,12 +342,20 @@ class VexaWindow(Adw.ApplicationWindow):
             self.app.bubble.say(text, True, self.is_visible())
         return False
 
+    def step(self, what: str) -> None:
+        if self.job and self.steps:
+            self.steps.add(what)
+            self.steps.set_visible(True)
+            GLib.timeout_add(60, self._down)
+        self._doing(what)
+
     def _finish(self, chat: str, reply: str, role: str, job: Job) -> bool:
         self.job = None
         self.send.set_icon_name("go-up-symbolic")
         self.send.set_tooltip_text(tr("Enviar", "Send"))
         self.status.set_label("")
-        self._write(role, reply, chat, engine=job.engine, session=job.session)
+        self.steps.end()
+        self._write(role, reply, chat, engine=job.engine, session=job.session, steps=self.steps.steps)
         left, self.late = self.late, []
         if left and role == "assistant":  # it ended before hearing it: it is the next order
             self._start("\n".join(left))
@@ -337,6 +375,7 @@ class VexaWindow(Adw.ApplicationWindow):
     def listen(self) -> None:
         if self.job or self.hearing:
             return
+        self.mouth.hush()
         self.hearing = True
         self.mic.set_sensitive(False)
         self._hearing(tr("Te escucho…", "Listening…"))
@@ -406,11 +445,106 @@ class VexaWindow(Adw.ApplicationWindow):
         self.ear.quiet.set()
         GLib.idle_add(self.app.bubble.core.mood, "speak")
         try:
-            speak(text, self.config.data.get("voice", {}))
+            voice = self.config.data.get("voice", {})
+            own = str(voice.get("tts_command", "")).strip()
+            if own and own != "spd-say -- {text}":  # the user's own program (that one was the old default)
+                speak(text, voice)
+            else:
+                self.mouth.say(text, str(voice.get("tts_voice") or "woman"), lambda t: GLib.idle_add(self._tell_voice, t))
         except Exception as e:
             GLib.idle_add(self.status.set_label, str(e)[:80])
+        GLib.idle_add(self.status.set_label, "")
         self.speaking = False
         GLib.idle_add(lambda: self.job or self.hearing or self.app.bubble.core.mood("idle"))
+
+    def _tell_voice(self, text: str) -> bool:
+        if not self.job:
+            self.status.set_label(text)
+        return False
+
+    def try_voice(self) -> None:
+        if not self.job and not self.hearing:
+            self.mouth.hush()
+            threading.Thread(target=self._speak, args=(tr("Hola, soy Vexa. Dime qué hago por ti.", "Hello, I'm Vexa. Tell me what to do."),), daemon=True).start()
+
+    # ---------- called from anywhere ----------
+    def called(self) -> None:
+        """Its shortcut: the chat comes with the cursor where the order is written, or goes if it was in front."""
+        self.mouth.hush()
+        if self.is_active() and self.get_visible():
+            self.set_visible(False)
+            return
+        self.present()
+        GLib.timeout_add(160, self._in_front)
+        if self.config.get("voice", "on_call", default=False) and self.config.get("agent", "ready", default=False):
+            self.listen()
+
+    def _in_front(self, tries: int = 6) -> bool:
+        """(a desktop doesn't give the keyboard to a window which opens without a click: it is asked for it)"""
+        if not self.is_active() and tries:
+            try:
+                mine = next((i for i, p, t in screen.windows() if p == os.getpid() and t == "Vexa"), 0)
+                if mine and (gnome.working() if gnome.wayland() else True):
+                    screen.bring_to_front(mine) if not gnome.wayland() else gnome.call("Activate", "t", mine)
+            except (screen.ScreenError, OSError):
+                pass
+            GLib.timeout_add(200, lambda: self._in_front(tries - 1) and False)
+        self.entry.grab_focus()
+        return False
+
+    # ---------- new versions ----------
+    def look_for_news(self, told: Callable[[str], None] | None = None) -> bool:
+        if not told and not (self.config.get("updates", default=True) and update.installed_here()):
+            return True
+
+        def work() -> None:
+            try:
+                new, text = update.look(), ""
+            except update.UpdateError as e:
+                new, text = None, str(e)
+
+            def then() -> bool:
+                if new and not self.updating:
+                    self.new = new
+                    self.banner.set_title(tr(f"Hay una Vexa nueva: la {new['version']}", f"There is a new Vexa: {new['version']}"))
+                    self.banner.set_revealed(True)
+                if told:
+                    told(text or (tr(f"Hay una nueva: la {new['version']}", f"There is a new one: {new['version']}") if new
+                                  else tr("Tienes la última.", "You have the latest.")))
+                return False
+            GLib.idle_add(then)
+        threading.Thread(target=work, daemon=True).start()
+        return True
+
+    updating = False
+
+    def update(self) -> None:
+        if not self.new or self.updating or self.job:
+            return
+        if not update.installed_here():
+            Gtk.UriLauncher.new(f"https://github.com/{update.REPO}/releases/tag/{update.TAG}{self.new['version']}").launch(self, None, None)
+            return
+        self.updating = True
+        self.banner.set_button_label(None)
+
+        def work() -> None:
+            error = ""
+            try:
+                update.install(self.new, lambda t: GLib.idle_add(self.banner.set_title, t))
+            except Exception as e:
+                error = str(e)
+
+            def then() -> bool:
+                self.updating = False
+                if error:
+                    self.banner.set_title(error)
+                    self.banner.set_button_label(tr("Otra vez", "Again"))
+                else:
+                    update.start_again()
+                    self.app.quit()
+                return False
+            GLib.idle_add(then)
+        threading.Thread(target=work, daemon=True).start()
 
     # ---------- earlier chats ----------
     def show_chats(self) -> None:
@@ -497,6 +631,16 @@ class VexaWindow(Adw.ApplicationWindow):
                                          "It understands you without internet. The first time it downloads about 130 MB. For another service, put it here."))
         switch(g, tr("Di «Vexa» para llamarla", "Say \"Vexa\" to call it"), "voice", "wake", then=self.wake)
         switch(g, tr("Leer las respuestas en voz alta", "Read answers aloud"), "voice", "auto_speak_replies")
+        voices = ["woman", "man"]
+        which = Adw.ComboRow(title=tr("Su voz", "Its voice"), model=Gtk.StringList.new([tr("Mujer", "Woman"), tr("Hombre", "Man")]))
+        kept = str(config.get("voice", "tts_voice", default="") or "woman")
+        which.set_selected(voices.index(kept) if kept in voices else 0)
+        hear = _button("media-playback-start-symbolic", tr("Oír la voz", "Hear the voice"), lambda: self.try_voice())
+        hear.add_css_class("flat")
+        hear.set_valign(Gtk.Align.CENTER)
+        which.add_suffix(hear)
+        which.connect("notify::selected", lambda r, _: (config.set(voices[r.get_selected()], "voice", "tts_voice"), config.save()))
+        g.add(which)
 
         def service(value: str) -> None:
             config.set(value, "voice", "stt_endpoint")
@@ -512,6 +656,18 @@ class VexaWindow(Adw.ApplicationWindow):
              str(config.get("voice", "stt_transcribe_command", default="")), program)
         line(g, tr("Programa que lee en voz alta: {text}", "Program that reads aloud: {text}"),
              str(config.get("voice", "tts_command", default="")), lambda v: config.set(v, "voice", "tts_command"))
+
+        if shortcut.possible():
+            g = group(tr("Llamarla desde cualquier sitio", "Call it from anywhere"),
+                      tr("Una tecla que abre el chat, y lo esconde si ya estaba delante. También la abre si estaba cerrada.",
+                         "A key that opens the chat, and hides it if it was in front. It opens Vexa too if it was closed."))
+            now, keys = shortcut.current(), list(shortcut.KEYS)
+            keys += [now] if now and now not in keys else []
+            key = Adw.ComboRow(title=tr("Atajo", "Shortcut"), model=Gtk.StringList.new([*map(shortcut.spoken, keys), tr("Ninguno", "None")]))
+            key.set_selected(keys.index(now) if now else len(keys))
+            key.connect("notify::selected", lambda r, _: shortcut.use([*keys, ""][r.get_selected()]))
+            g.add(key)
+            switch(g, tr("Escucharme al usarlo", "Listen to me when I use it"), "voice", "on_call")
 
         left = tasks.every()
         g = group(tr("Tareas programadas", "Scheduled tasks"), "" if left else tr(
@@ -533,6 +689,13 @@ class VexaWindow(Adw.ApplicationWindow):
         forget.connect("activated", lambda r: (Memory().clear(), g.set_description(GLib.markup_escape_text(Memory().show()))))
         g.add(forget)
         g = group("")
+        about = Adw.ActionRow(title=f"Vexa {update.__version__}", subtitle=tr("Pulsa para buscar una versión nueva", "Press to look for a new version"),
+                              activatable=True)
+        about.connect("activated", lambda r: self.look_for_news(r.set_subtitle))
+        g.add(about)
+        news = Adw.SwitchRow(title=tr("Avisarme de las versiones nuevas", "Tell me of new versions"), active=bool(config.get("updates", default=True)))
+        news.connect("notify::active", lambda r, _: (config.set(r.get_active(), "updates"), config.save()))
+        g.add(news)
         leave = Adw.ActionRow(title=tr("Cerrar Vexa del todo", "Quit Vexa"), activatable=True)
         leave.connect("activated", lambda *_: self.app.quit())
         g.add(leave)
@@ -549,6 +712,13 @@ class VexaApp(Adw.Application):
     def do_command_line(self, line: Gio.ApplicationCommandLine) -> int:
         """vexa [an order]: the order goes to the open window. --hidden: only the bubble."""
         words = line.get_arguments()[1:]
+        if words == ["--call"]:
+            if self.window:
+                self.window.called()
+            else:
+                self.activate()
+                GLib.timeout_add(700, self.window._in_front)
+            return 0
         hidden = words[:1] == ["--hidden"]
         self.activate()
         if hidden:
@@ -565,7 +735,7 @@ class VexaApp(Adw.Application):
             run = Path(os.environ.get("XDG_RUNTIME_DIR") or GLib.get_user_cache_dir())
             self.bridge = Bridge(run / f"vexa-{os.getpid()}.sock", self._asked)
             self.bubble = Bubble(self, self.toggle, lambda: self.window.stop(),
-                                 lambda: self.window.ear.level)
+                                 lambda: self.window.ear.level or self.window.mouth.level)
             self.window = VexaWindow(self)
             self.bubble.present()
             if gnome.wayland() and not gnome.here():
@@ -587,6 +757,8 @@ class VexaApp(Adw.Application):
         return False
 
     def do_shutdown(self) -> None:
+        if self.window:
+            self.window.mouth.hush()
         if self.window and self.window.job:
             self.window.job.stop()
         if self.window:
@@ -635,12 +807,15 @@ class VexaApp(Adw.Application):
                     GLib.timeout_add(250, lambda: ready.set())
                 else:
                     ready.set()
-                self.window._doing(doing(str(message.get("tool")), str(message.get("words") or "")))
+                self.window.step(doing(str(message.get("tool")), str(message.get("words") or "")))
             else:
                 if kind == "pointer":
                     self.bubble.let_through()
                 GLib.timeout_add(40, lambda: ready.set())
             return False
+        if kind == "stepped":
+            GLib.idle_add(lambda: self.window.steps and self.window.steps.went(why(str(message.get("why") or "ok"))) and False)
+            return {"ok": True}
         GLib.idle_add(act)
         ready.wait(2)
         return {"said": answer[0] or []} if kind == "updates" else {"ok": True}

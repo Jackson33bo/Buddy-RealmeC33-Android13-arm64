@@ -9,6 +9,7 @@ from gi.repository import Adw, GLib, Gtk
 
 from .agent import gnome, install
 from .core_face import Core
+from .desktop_integration import shortcut
 from .core.words import tr
 
 ABOUT = {"opencode": (tr("Gratis y sin cuenta", "Free, without an account")),
@@ -217,6 +218,8 @@ class Setup(Gtk.ScrolledWindow):
         name = self.chosen()
         self.config.set(name, "agent", "engine")
         self.config.set(self.shown[1:][self.model.get_selected()], "agent", "models", name)
+        if not self.config.get("shortcut", default=False):
+            self.config.set(bool(shortcut.first()), "shortcut")
         self.config.set(True, "agent", "ready")
         self.config.save()
         self.done()

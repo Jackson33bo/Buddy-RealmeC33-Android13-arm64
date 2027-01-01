@@ -1,0 +1,34 @@
+name: Medir la rapidez de Vexa en Linux
+
+# How long an order takes with each of OpenCode's free models and where the time goes (desktop/tests/speed.py).
+on:
+  push:
+    branches-ignore: [main]
+    paths: [.github/workflows/speed-linux.yml, desktop/tests/speed.py]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  speed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        models: ["", "opencode/big-pickle opencode/big-pickle", "opencode/big-pickle@minimal opencode/big-pickle@low"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Vexa and the calculator
+        run: |
+          bash desktop/scripts/build-deb.sh
+          sudo apt-get update -q >/dev/null
+          sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr xvfb openbox picom ffmpeg feh dbus-x11 imagemagick \
+            gnome-calculator language-pack-es language-pack-gnome-es >/dev/null
+      - name: Measure
+        env:
+          LANG: es_ES.UTF-8
+          LANGUAGE: es
+          WHAT: speed.py ${{ matrix.models }}
+        run: bash desktop/tests/film.sh "-" out

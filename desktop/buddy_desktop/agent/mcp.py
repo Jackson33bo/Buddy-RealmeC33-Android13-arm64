@@ -109,6 +109,8 @@ class Tools:
                 self._log(name, args, ok, text)
 
     def _log(self, name: str, args: dict, ok: bool, text: str) -> None:
+        if name in STEP_TOOLS:
+            tell(self.socket, {"do": "stepped", "why": "" if ok else text[:120]}, 2)
         if not self.log_file or name not in STEP_TOOLS:
             return
         line = {"tool": name, "args": args, "ok": ok, "label": self.label, "error": "" if ok else text[:160]}
@@ -241,6 +243,9 @@ class Tools:
         lines += [e.line() for e in every]
         if screen.out_of_sight:
             lines.append("Further up or down (scroll to them): " + " | ".join(screen.out_of_sight[:12]))
+        if title and any(e.role == "text in the picture" for e in every) and any(n in app.lower() for n in screen.CHROMIUM):
+            lines.append("(Read from the picture: this browser was opened without letting itself be read. open_app with its name asks "
+                         "the user to open it again, and then everything in its pages can be used.)")
         if not every and title:
             lines.append("(This app shows no elements to accessibility: use screenshot and click by x,y.)")
         return "\n".join(lines)
@@ -323,6 +328,11 @@ class Tools:
         self._act()
         before = screen.active_window_id()
         opened, window = screen.open_app(name, again=bool(self.agents))
+        if window and screen.blind() and self.confirm(
+                f"{opened} está abierto de una forma en la que no puedo leer sus páginas.\n\n¿Lo cierro y lo abro otra vez con tus pestañas? "
+                "Lo que estés escribiendo en una página se pierde."):
+            screen.reopen(opened)
+            return f"{opened} was opened again with its tabs: now it can be read."
         if window:
             return f"{opened} was open: now in front."
         if self.agents:

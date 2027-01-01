@@ -70,16 +70,33 @@ def _wheels() -> list[tuple[str, str]]:
     return found
 
 
-def installed() -> bool:
+def has(*names: str) -> bool:
     return (HOME / f"lib-{sys.version_info[1]}" / "sherpa_onnx").is_dir() and all(
-        (HOME / Path(name).name / "tokens.txt").exists() for name, _ in (_KWS, _ASR))
+        any((HOME / Path(name).name / end).exists() for end in ("tokens.txt", "tts.json")) for name in names)
 
 
-def install(say: Callable[[str], None] = lambda text: None) -> None:
+def installed() -> bool:
+    return has(_KWS[0], _ASR[0])
+
+
+def library():
+    """(numpy, sherpa_onnx)"""
+    path = str(HOME / f"lib-{sys.version_info[1]}")
+    if path not in sys.path:
+        sys.path.append(path)
+    try:
+        import numpy
+        import sherpa_onnx
+    except ImportError as e:
+        raise VoiceError(tr(f"Falta una pieza de la voz: {e}", f"A piece of the voice is missing: {e}"))
+    return numpy, sherpa_onnx
+
+
+def install(say: Callable[[str], None] = lambda text: None, models: tuple = (_KWS, _ASR), what: str = "") -> None:
     with _lock:
-        if installed():
+        if has(*(name for name, _ in models)):
             return
-        what = tr("Instalando la voz (solo la primera vez)…", "Installing the voice (only the first time)…")
+        what = what or tr("Instalando la voz (solo la primera vez)…", "Installing the voice (only the first time)…")
         say(what)
         HOME.mkdir(parents=True, exist_ok=True)
         try:
@@ -91,14 +108,14 @@ def install(say: Callable[[str], None] = lambda text: None) -> None:
                             z.extractall(d)
                     shutil.rmtree(lib, ignore_errors=True)
                     shutil.copytree(d, lib)
-            for name, sha in (_KWS, _ASR):
+            for name, sha in models:
                 to = HOME / Path(name).name
-                if (to / "tokens.txt").exists():
+                if has(name):
                     continue
                 with tempfile.TemporaryDirectory(dir=HOME) as d, _download(_RELEASES + name + ".tar.bz2", sha, say, what) as f:
                     with tarfile.open(fileobj=f) as tar:
                         for m in tar:
-                            if m.isfile() and "test_wavs" not in m.name and m.name.endswith((".onnx", "tokens.txt")):
+                            if m.isfile() and "test_wavs" not in m.name and m.name.endswith((".onnx", "tokens.txt", ".json", ".bin", "LICENSE")):
                                 with open(Path(d) / Path(m.name).name, "wb") as out:
                                     shutil.copyfileobj(tar.extractfile(m), out)
                     shutil.rmtree(to, ignore_errors=True)
@@ -130,15 +147,7 @@ class Ear:
         self.quiet = threading.Event()  # set: whoever listens lets go of the microphone
 
     def _load(self):
-        path = str(HOME / f"lib-{sys.version_info[1]}")
-        if path not in sys.path:
-            sys.path.append(path)
-        try:
-            import numpy
-            import sherpa_onnx
-        except ImportError as e:
-            raise VoiceError(tr(f"Falta una pieza de la voz: {e}", f"A piece of the voice is missing: {e}"))
-        return numpy, sherpa_onnx
+        return library()
 
     def _recorder(self) -> subprocess.Popen:
         for cmd in (["arecord", "-q", "-t", "raw", "-f", "S16_LE", "-r", str(RATE), "-c", "1"],

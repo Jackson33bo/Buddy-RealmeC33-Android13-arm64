@@ -89,6 +89,12 @@
 .vexa-new { animation: vexa-in 260ms cubic-bezier(0.2, 0, 0, 1); }
 @keyframes vexa-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+.vexa-steps { color: alpha(white, 0.84); padding: 2px 4px; }
+.vexa-steps > box > label { font-size: 0.95em; }
+.vexa-steps image { color: #7fe8ff; }
+.vexa-steps .vexa-step-bad { color: #ffc46b; }
+.vexa banner > revealer > widget { margin: 0 12px 4px 12px; border-radius: 16px; color: #ffffff; background: alpha(#54dfff, 0.22); box-shadow: inset 0 0 0 1px alpha(#9dedff, 0.45); }
+
 /* where it is written (glass-input) */
 .vexa-write {
   border-radius: 26px; padding: 5px;

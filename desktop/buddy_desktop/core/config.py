@@ -74,7 +74,7 @@ def _default_config() -> dict[str, Any]:
             "stt_api_key": "",
             "stt_model": "whisper-1",
             "tts_mode": "command",  # command | speak
-            "tts_command": "spd-say -- {text}",
+            "tts_command": "",  # a program of the user's own; without it, natural.py
             "tts_voice": "",
             "auto_speak_replies": False,
         },

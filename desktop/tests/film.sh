@@ -12,6 +12,6 @@ timeout "${LIMIT:-600}" dbus-run-session -- bash -c '
   /usr/libexec/at-spi-bus-launcher --launch-immediately & openbox & picom --backend xrender &
   convert -size 1280x720 radial-gradient:"#12455f"-"#050d1a" /tmp/back.png; sleep 1; feh --no-fehbg --bg-fill /tmp/back.png; vexa > "$OUT/app.txt" 2>&1 & sleep 4
   ffmpeg -nostdin -v error -y -f x11grab -framerate 15 -video_size 1280x720 -i $DISPLAY -c:v libx264 -crf 23 -preset veryfast -pix_fmt yuv420p -movflags +faststart "$OUT/vexa.mp4" & F=$!
-  PYTHONPATH=/usr/share/vexa ${PYTHON:-/usr/bin/python3} film.py; echo $? > "$OUT/code"; sleep 4
+  PYTHONPATH=/usr/share/vexa ${PYTHON:-/usr/bin/python3} ${WHAT:-film.py}; echo $? > "$OUT/code"; sleep 4
   kill -INT $F; wait $F' 2> "$OUT/desktop.txt"
 code=$(cat "$OUT/code" 2>/dev/null || echo 1); rm -f "$OUT/code"; exit "$code"

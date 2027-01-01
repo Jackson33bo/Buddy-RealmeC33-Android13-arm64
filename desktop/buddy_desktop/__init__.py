@@ -1,4 +1,4 @@
-"""Vexa Desktop - Linux desktop assistant port of Vexa."""
+"""Vexa for Linux. pyproject.toml has the same version (tests/)."""
 
 __app_name__ = "Vexa Desktop"
-__version__ = "0.1.0"
+__version__ = "0.7.0"

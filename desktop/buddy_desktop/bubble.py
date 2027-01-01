@@ -136,7 +136,9 @@ class Bubble(Gtk.Window):
     def _shape(self) -> bool:
         """Only what shows can be clicked: the rest of its window lets the mouse through."""
         surface = self.get_surface()
-        if surface:
+        if surface and not self.core.get_width():  # not laid out yet: nothing of it could be clicked
+            GLib.timeout_add(100, self._shape)
+        elif surface:
             region = cairo.Region()
             for w in (self.said, self.stop, self.core):
                 ok, b = w.compute_bounds(self)
@@ -144,6 +146,7 @@ class Bubble(Gtk.Window):
                     region.union(cairo.RectangleInt(int(b.get_x()), int(b.get_y()), math.ceil(b.get_width()),
                                                     math.ceil(b.get_height())))
             surface.set_input_region(region)
+            self.core.queue_draw()  # (Wayland hears of it with the next drawing, and a still bubble draws nothing)
         return False
 
     def say(self, text: str, working: bool, quiet: bool = False, mood: str = "") -> None:

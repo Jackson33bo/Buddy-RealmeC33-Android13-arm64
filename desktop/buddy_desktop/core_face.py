@@ -155,7 +155,7 @@ class Core(Gtk.Widget):
         # what the microphone hears comes in at the top and runs down both sides
         want = min(1.0, max(0.0, self.hear()) * 9) ** 0.6 if self.now() == "listen" else 0.0
         if self.now() == "speak":
-            want = abs(math.sin(t * 8.7) * math.sin(t * 3.1))
+            want = min(1.0, self.hear() * 6) or 0.5 * abs(math.sin(t * 8.7) * math.sin(t * 3.1))
         self.level += (want - self.level) * (1 - math.exp(-dt * (22 if want > self.level else 9)))
         while t - self.stepped > 0.04:
             self.stepped = max(self.stepped + 0.04, t - 0.2)

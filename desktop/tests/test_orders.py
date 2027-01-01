@@ -173,5 +173,31 @@ class Hearing(unittest.TestCase):
         self.assertEqual("Dice mi madre que sí", clean("dice mi madre que sí"))
 
 
+
+class NewVersions(unittest.TestCase):
+    def test_newest(self):
+        from buddy_desktop.core import update
+        from buddy_desktop import __version__
+        from pathlib import Path
+        self.assertIn(f'version = "{__version__}"', (Path(__file__).parents[1] / "pyproject.toml").read_text())
+
+        def release(tag, name="", sha="a" * 64, **more):
+            v = tag.removeprefix("linux-v")
+            return {"tag_name": tag, "assets": [{"name": name or f"vexa_{v}_all.deb", "digest": f"sha256:{sha}", "size": 5,
+                    "browser_download_url": more.pop("url", f"https://github.com/Jackson33bo/vexa/releases/download/{tag}/vexa_{v}_all.deb")}], **more}
+        every = [release("v2.13.20"), release("linux-v0.9.0"), release("linux-v0.10.0"), release("linux-v0.11.0", draft=True),
+                 release("linux-v0.12.0", sha="x"), release("linux-v0.13.0", url="https://example.com/vexa.deb")]
+        self.assertEqual(update.newest(every, "0.9.0")["version"], "0.10.0")
+        self.assertIsNone(update.newest(every, "0.10.0"))
+
+
+class Speaking(unittest.TestCase):
+    def test_sentences(self):
+        from buddy_desktop.voice.natural import sentences
+        self.assertEqual(sentences("Listo. **He abierto** el [menú](http://a.b/c).\n- Pan\n- Leche\n¿Algo más?  Mira https://www.ejemplo.com/uno"),
+                         ["Listo. He abierto el menú.", "Pan. Leche. ¿Algo más? Mira www.ejemplo.com"])
+        self.assertEqual(sentences(" \n "), [])
+        self.assertLess(len(" ".join(sentences("Una frase cualquiera. " * 200))), 800)
+
 if __name__ == "__main__":
     unittest.main()

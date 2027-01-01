@@ -43,14 +43,15 @@ class Element:
     usable: bool = False
     single: bool = False  # a field of one line
     off: bool = False
+    on: str = ""  # checked or selected
 
     def line(self) -> str:
         extra = "".join(f" {{{t}}}" for t, on in (("editable", self.editable), ("password", self.password),
-                                                  ("focused", self.focused), ("disabled", self.off)) if on)
+                                                  ("focused", self.focused), ("disabled", self.off), (self.on, self.on)) if on)
         return f"[{self.id}] {self.role} \"{self.name}\" @{self.x + self.w // 2},{self.y + self.h // 2}{extra}"
 
     def same(self) -> tuple:
-        return self.role, self.name, self.x, self.y, self.focused
+        return self.role, self.name, self.x, self.y, self.focused, self.on
 
 
 def run(cmd: list[str], timeout: int = 20, **env: str) -> str:
@@ -325,7 +326,7 @@ def read_elements() -> list[Element]:
     budget = [3000]
     S = Atspi.StateType
 
-    def walk(node, places: _Places, here: tuple, depth: int = 0, above: str = "") -> None:
+    def walk(node, places: _Places, here: tuple, depth: int = 0, above: str = "", web: bool = False) -> None:
         if node is None or len(found) >= MAX_ELEMENTS or budget[0] <= 0 or depth > 40:
             return
         budget[0] -= 1
@@ -340,6 +341,16 @@ def read_elements() -> list[Element]:
                 if text is not None:
                     name = Atspi.Text.get_text(text, 0, min(200, Atspi.Text.get_character_count(text)))
             usable = editable or password or role in USABLE
+            web = web or role.startswith("document")
+            own = ""
+            if web and not usable:  # (in Firefox the plain words of a page are not a name)
+                text = node.get_text_iface()
+                if text is not None:
+                    own = " ".join(Atspi.Text.get_text(text, 0, min(500, Atspi.Text.get_character_count(text))).replace("\ufffc", " ").split())
+                name, own = name or own, own if name and own and own not in name and name not in own else ""
+            box_ = role in ("check box", "radio button", "switch", "toggle button", "check menu item", "radio menu item")
+            on = "checked" if box_ and (states.contains(S.CHECKED) or states.contains(S.PRESSED)) else (
+                "selected" if role in ("page tab", "list item") and states.contains(S.SELECTED) else "")
             showing = states.contains(S.SHOWING)
             if showing and node.get_component_iface() is not None:
                 x, y, w, h, here = places.of(node, here)
@@ -352,14 +363,16 @@ def read_elements() -> list[Element]:
                 box = here[1]
                 inside = not box or box[0] <= x + w // 2 < box[0] + box[2] and box[1] <= y + h // 2 < box[1] + box[3]
                 # (the words of a button are its own: its label is not told again)
-                if (name or usable) and (editable or not name or name != above) and w > 0 and h > 0 and x + w > 0 and y + h > 0 and inside:
-                    found.append(Element(len(found) + 1, role, name[:160], x, y, w, h, editable, password,
+                if (name or usable) and (editable or not name or name != above or box_) and w > 0 and h > 0 and x + w > 0 and y + h > 0 and inside:
+                    found.append(Element(len(found) + 1, role, name[:400 if web and not usable else 160], x, y, w, h, editable, password,
                                          states.contains(S.FOCUSED), usable, states.contains(S.SINGLE_LINE),
-                                         not states.contains(S.SENSITIVE)))
+                                         not states.contains(S.SENSITIVE), on))
+                    if own:  # words beside what it holds
+                        found.append(Element(len(found) + 1, "text", own, x, y, w, h))
                 elif name and usable and w > 0 and h > 0 and not inside and name not in out_of_sight:
                     out_of_sight.append(name[:60])
             for i in range(min(node.get_child_count(), 200)):
-                walk(node.get_child_at_index(i), places, here, depth + 1, name or above)
+                walk(node.get_child_at_index(i), places, here, depth + 1, name or above, web)
         except Exception:  # an app that closes or misbehaves mid-read
             return
 
@@ -546,6 +559,52 @@ def apps() -> dict[str, list[str]]:
     return found
 
 
+CHROMIUM = ("chrome", "chromium", "brave", "msedge", "microsoft-edge", "vivaldi", "opera")
+SEE = "--force-renderer-accessibility"  # without it what is made with Chromium (and Electron) tells nothing of its pages
+
+
+def _command(cmd: list[str]) -> list[str]:
+    """The command without the variables a snap puts before it: env A=b /snap/bin/firefox."""
+    rest = list(cmd)
+    if rest and Path(rest[0]).name == "env":
+        rest = rest[1:]
+        while rest and "=" in rest[0]:
+            rest = rest[1:]
+    return rest or list(cmd)
+
+
+def is_chromium(cmd: list[str]) -> bool:
+    """A browser of Chrome's family, or an app made with it, by what comes with its program."""
+    program = _command(cmd)[0]
+    if any(n in Path(program).name.lower() for n in CHROMIUM) or any(n in a.lower() for a in cmd[1:] for n in CHROMIUM):
+        return True
+    path, mark = Path(shutil.which(program) or program), "chrome_100_percent.pak"
+    if path.parent == Path("/snap/bin"):
+        here = Path("/snap") / path.name / "current"
+        return any(next(here.glob(g + mark), None) for g in ("", "*/", "usr/share/*/", "usr/lib/*/", "opt/*/"))
+    real = path.resolve()
+    return any((d / mark).exists() for d in (real.parent, real.parent.parent) if d != Path("/"))
+
+
+def blind() -> bool:
+    """The window in front is a browser of that family which was opened without letting itself be read."""
+    app = active_window()[0].lower()
+    return any(n in app for n in CHROMIUM) and not any(e.role != "text in the picture" and e.role != "frame" for e in read_elements())
+
+
+def reopen(name: str) -> None:
+    """Closes a browser as the user would and opens it again, with its tabs, so that it can be read."""
+    cmd, pid, before = apps()[name], active_window()[2], active_window_id()
+    if not pid:
+        raise ScreenError(f"{name} can't be closed")
+    os.kill(pid, 15)  # (it takes it as being told to quit: it keeps its tabs)
+    end = time.time() + 10
+    while Path(f"/proc/{pid}").exists() and "\nState:\tZ" not in Path(f"/proc/{pid}/status").read_text() and time.time() < end:
+        time.sleep(0.2)
+    _launch(cmd + ["--restore-last-session"])
+    wait_new_window(before)
+
+
 def open_app(name: str, again: bool = False) -> tuple[str, int]:
     """Opens it: its name, and its window when it was open already and it only came to the front (not with again)."""
     want = name.strip().lower()
@@ -561,9 +620,16 @@ def open_app(name: str, again: bool = False) -> tuple[str, int]:
     if window:
         bring_to_front(window)
         return match, window
+    _launch(every[match])
+    return match, 0
+
+
+def _launch(cmd: list[str]) -> None:
+    if is_chromium(cmd):
+        cmd = cmd + [SEE]
     had = {w["id"] for w in _open()} if gnome.wayland() else set()
     # (not as a child of the tools: some agents close all their children when they finish)
-    subprocess.Popen((["setsid", "-f"] if shutil.which("setsid") else []) + every[match],
+    subprocess.Popen((["setsid", "-f"] if shutil.which("setsid") else []) + cmd,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
                      env={k: v for k, v in os.environ.items() if k != "GDK_BACKEND"} if gnome.wayland() else None)  # (Vexa's own)
     if gnome.wayland():  # (there a new window stays behind when nobody clicked to open it)
@@ -577,12 +643,11 @@ def open_app(name: str, again: bool = False) -> tuple[str, int]:
                 break
     else:
         time.sleep(1.5)
-    return match, 0
 
 
 def _window_of(cmd: list[str]) -> int:
     """The newest window of the program a command starts, or 0."""
-    program = Path(cmd[0]).name.lower()
+    program = re.sub(r"-(stable|beta|dev|browser)$", "", Path(_command(cmd)[0]).name.lower())
     if program in ("flatpak", "snap", "env", "sh", "bash", "python3", "gjs"):  # (they start many programs)
         return 0
     try:
@@ -594,7 +659,7 @@ def _window_of(cmd: list[str]) -> int:
         lines = run(["wmctrl", "-lx"]).splitlines()
     except ScreenError:
         return 0
-    got = [int(f[0], 16) for f in (line.split(None, 3) for line in lines) if len(f) > 2 and program in f[2].lower().split(".")]
+    got = [int(f[0], 16) for f in (line.split(None, 3) for line in lines) if len(f) > 2 and any(p == program or p.startswith(program + "_") for p in f[2].lower().split("."))]
     return got[-1] if got else 0
 
 

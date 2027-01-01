@@ -25,3 +25,18 @@ _DOING = {
 def doing(tool: str, words: str) -> str:
     es, en = _DOING.get(tool, ("Trabajando", "Working"))
     return tr(es, en).format(f"«{words}»" if words else "").strip()
+
+
+def why(error: str) -> str:
+    """Why a step didn't go well, in the user's words."""
+    if error == "ok":
+        return error
+    for en, es, says in (("isn't on the screen", "no está en la pantalla", "it isn't on the screen"),
+                         ("didn't show", "no ha aparecido", "it didn't show"), ("DENIED", "no lo permitiste", "you did not allow it"),
+                         ("is disabled", "está desactivado", "it is disabled"), ("No installed app", "no está instalada", "it isn't installed"),
+                         ("password field", "es una contraseña: la escribes tú", "it is a password: you type it"),
+                         ("No field", "no encuentro dónde escribir", "there is nowhere to type"),
+                         ("elements are called", "hay varios que se llaman igual", "several are called the same")):
+        if en in error:
+            return tr(es, says)
+    return tr("no salió", "it didn't work")
