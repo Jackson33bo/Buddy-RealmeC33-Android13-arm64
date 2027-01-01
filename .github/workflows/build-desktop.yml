@@ -31,7 +31,12 @@ jobs:
       - name: Syntax check
         run: |
           cd desktop
-          python3 -m py_compile buddy_desktop/app.py buddy_desktop/core/*.py buddy_desktop/providers/*.py buddy_desktop/vision/*.py buddy_desktop/voice/*.py buddy_desktop/desktop_integration/*.py
+          python3 -m py_compile buddy_desktop/app.py buddy_desktop/core/*.py buddy_desktop/providers/*.py buddy_desktop/vision/*.py buddy_desktop/voice/*.py buddy_desktop/desktop_integration/*.py buddy_desktop/agent/*.py
+
+      - name: Agent tests
+        run: |
+          cd desktop
+          PYTHONPATH=. python3 -m unittest discover -s tests
 
       - name: Smoke tests (non-GUI logic)
         run: |

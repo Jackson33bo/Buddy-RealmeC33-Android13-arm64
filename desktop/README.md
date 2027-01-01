@@ -4,6 +4,34 @@ Port de escritorio Linux del proyecto [Vexa Android](../README.md), manteniendo 
 
 > **Estado:** versión inicial funcional (MVP de escritorio). No es un emulador Android ni una web app: es una aplicación GTK4/libadwaita nativa para Linux.
 
+## Memoria y agentes (fase 2)
+
+- **Sobre ti:** «recuerda que mi madre es Ana», «olvida lo de mi madre».
+- **Errores:** si una orden falla, o dices «eso está mal», no la repite igual.
+- **Atajos:** una orden que sale bien se aprende; la siguiente vez la hace en menos pasos.
+- **Ver o borrar:** `/memoria` y `/memoria borrar` en el chat; `vexa --memory` y `vexa --forget-all` en la terminal.
+  Todo se guarda en `~/.local/share/buddy/memory/`. No guarda contraseñas ni números largos.
+- **Agentes:** si la orden tiene partes independientes en aplicaciones distintas, pregunta «¿Divido la tarea?». Si dices
+  que sí, hasta 4 agentes trabajan a la vez, cada uno en su ventana (mitades o cuadrícula). El ratón es uno solo, así
+  que se turnan para actuar y piensan en paralelo. Necesita `zenity`.
+
+## Órdenes: Vexa usa el ratón y el teclado (fase 1)
+
+Escribe `/do abre el editor de texto y escribe hola` en el chat, o desde una terminal:
+
+```bash
+cd desktop
+sudo apt install python3-gi gir1.2-atspi-2.0 at-spi2-core xdotool x11-utils imagemagick zenity
+npm i -g opencode-ai          # el cerebro
+./scripts/vexa "abre el editor de texto y escribe hola"
+./scripts/vexa -m opencode/big-pickle "…"   # otro modelo (ver: opencode models)
+```
+
+- Solo en sesión **X11** (no Wayland todavía). Firefox y Chrome pueden no mostrar sus elementos a la accesibilidad; entonces Vexa usa capturas, y eso pide un modelo que admita imágenes.
+- El agente solo tiene las herramientas de Vexa: ni terminal ni archivos.
+- Pide permiso (ventana de zenity) antes de pulsar enviar, borrar, comprar, instalar…, de pulsar Intro en chats y de escribir en una terminal. No escribe contraseñas. No cubre todo: un clic sin nombre en una captura no se puede comprobar. No lo dejes solo con cosas delicadas. Se para con Ctrl+C.
+- Probado: las herramientas en una pantalla X11 virtual con una app GTK de prueba, y la conexión con OpenCode 1.19. **Sin probar** con un modelo real ni en un escritorio real.
+
 ## Qué incluye
 
 - **Ventana de escritorio + modo flotante** (ventana compacta always-on-top best-effort).

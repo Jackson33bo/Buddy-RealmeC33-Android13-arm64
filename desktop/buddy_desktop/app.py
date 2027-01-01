@@ -11,6 +11,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Pango
 
+from .agent.runner import run_order
+from .agent.memory import Memory
 from .core.chat import chat_once
 from .core.config import APP_ID, CONFIG_PATH, Config
 from .core.history import HistoryStore
@@ -397,6 +399,28 @@ class BuddyWindow(Adw.ApplicationWindow):
             buf.set_text("")
             self._handle_open_command(target)
             return
+        if text.lower().startswith("/do "):
+            buf.set_text("")
+            self._handle_do_command(text[4:].strip())
+            return
+        if text.lower() in ("/memoria", "/memoria borrar"):
+            buf.set_text("")
+            memory = Memory()
+            if text.lower().endswith("borrar"):
+                memory.clear()
+                self._append_bubble("system", "Memoria borrada.", {"timestamp": time.time()})
+            else:
+                self._append_bubble("system", memory.show(), {"timestamp": time.time()})
+            self._scroll_to_bottom()
+            return
+        remembered = Memory().command(text)
+        if remembered:
+            buf.set_text("")
+            for role, said in (("user", text), ("assistant", remembered)):
+                self.history.add_message(self.current_conversation_id, role, said, {"timestamp": time.time()})
+                self._append_bubble(role, said, {"timestamp": time.time()})
+            self._scroll_to_bottom()
+            return
         if text.lower().startswith("/run "):
             cmd = text[5:].strip()
             buf.set_text("")
@@ -427,7 +451,8 @@ class BuddyWindow(Adw.ApplicationWindow):
             hist_for_model = history[:-1] if history and history[-1].get("role") == "user" and history[-1].get("content") == text else history
             reply = chat_once(
                 provider_config=provider,
-                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Vexa.")),
+                system_prompt=str(self.config.get("chat", "system_prompt", default="You are Vexa."))
+                + "\n\n" + Memory().facts(),
                 history=hist_for_model,
                 user_text=text,
                 vision_memory=self.vision_memory,
@@ -493,6 +518,35 @@ class BuddyWindow(Adw.ApplicationWindow):
         if not cmd:
             return
         self._do_confirmed_action("Open app/command?", f"Vexa will launch:\n{cmd}", lambda: open_app(cmd))
+
+    def _handle_do_command(self, order: str) -> None:
+        """An order Vexa carries out itself with the mouse and keyboard (see agent/)."""
+        meta = {"timestamp": time.time()}
+        self.history.add_message(self.current_conversation_id, "user", "/do " + order, meta)
+        self._append_bubble("user", "/do " + order, meta)
+        self.busy = True
+        self.set_status("Vexa is working…")
+        conversation = self.current_conversation_id
+
+        def work():
+            try:
+                reply = run_order(order)
+            except Exception as e:
+                GLib.idle_add(self._on_error, f"Agent error: {e}")
+                return
+
+            def done():
+                self.history.add_message(conversation, "assistant", reply, {"timestamp": time.time()})
+                if conversation == self.current_conversation_id:
+                    self._append_bubble("assistant", reply, {"timestamp": time.time()})
+                    self._scroll_to_bottom()
+                self.set_status("Ready.")
+                self.busy = False
+                return False
+
+            GLib.idle_add(done)
+
+        threading.Thread(target=work, daemon=True).start()
 
     def _handle_run_command(self, cmd: str) -> None:
         if not bool(self.config.get("desktop", "allow_run_commands", default=False)):
