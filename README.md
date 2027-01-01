@@ -82,7 +82,7 @@ It runs inside the app, on your own plan: [Claude Code](https://docs.claude.com/
   <sub>Your chats on your computer too (Settings → Other devices)</sub>
 </p>
 
-> **Status: 2.13.18, early.** It has rough edges. The original Buddy was tested most on a OnePlus 12 (Android 16); most of what Vexa adds is tested on a computer and on emulators, not yet on a realme C33. Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
+> **Status: 2.13.19, early.** It has rough edges. The original Buddy was tested most on a OnePlus 12 (Android 16); most of what Vexa adds is tested on a computer and on emulators, not yet on a realme C33. Vexa is an independent project, not made by or affiliated with Anthropic, OpenAI, Google, xAI or GitHub.
 
 ## How it works
 

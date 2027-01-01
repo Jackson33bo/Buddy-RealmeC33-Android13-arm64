@@ -1,3 +1,9 @@
+# Vexa: más rápida, 2.13.19 (01-01-2027)
+
+- **La IA recibe la pantalla más corta.** Cada botón va en una sola línea con sus textos y ya no se envían la barra de estado ni la de navegación. En un Android simulado, un 39 % menos de texto en Ajustes y un 27 % menos en el Reloj; en Contactos, Chrome y Calendario casi no cambia.
+- **Hace más de una vez:** planea varios pasos juntos, no mira la pantalla antes de abrir una app y no comenta cada paso. Sigue avisando antes de pedirte permiso y cuando necesita algo de ti.
+- Los botones delicados (enviar, pagar, borrar…) y los de tu lista de «preguntar siempre» van siempre aparte, para que la aprobación vea justo lo que se toca.
+
 # Vexa: su propio identificador, 2.13.18 (31-12-2026)
 
 - **Vexa y Buddy pueden estar en el mismo móvil.** Vexa tiene ya su identificador (`app.vexa.assistant`), sus conexiones internas (8865 en vez de 8765, y las demás) y su ayudante en segundo plano, así que ninguna estorba a la otra. Activa la accesibilidad solo en una.
