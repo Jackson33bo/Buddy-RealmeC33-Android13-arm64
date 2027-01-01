@@ -84,11 +84,8 @@ class Service(BaseHTTPRequestHandler):
                 delta = call("phone_do_steps", {"steps": [{"action": "open_app", "app": "Settings"},
                     {"action": "tap", "text": "Connected devices"}, {"action": "tap", "text": "Connection preferences"}]})
             else: # something that isn't there, a row further down, two ways, and another place
-                delta = call("phone_do_steps", {"steps": [{"action": "open_app", "app": "Settings"},
-                    {"action": "tap", "text": "No thanks", "optional": True}, {"action": "tap", "text": "System"},
-                    {"if": "Date & time", "action": "tap", "text": "Date & time"}, {"if": "Date & time", "action": "press", "button": "back"},
-                    {"unless": "Date & time", "action": "tap", "text": "Never there"},
-                    {"action": "open_app", "page": "bluetooth"}, {"action": "wait_for", "text": "Pair new device"}]})
+                delta = call("phone_do_steps", {"plan": "open Settings\n?tap No thanks\ntap System\nif Date & time: tap Date & time\n"
+                    "if Date & time: back\nunless Date & time: tap Never there\nsettings bluetooth\nwait Pair new device"})
         elif "Conexiones" in said: # several steps, each after a think: with and without thinking ahead
             guess = results and results[-1]["content"].startswith("(From Vexa: this is being done")
             print("conexiones: %s %d" % ("ahead" if guess else "usual", len(results)), flush=True)

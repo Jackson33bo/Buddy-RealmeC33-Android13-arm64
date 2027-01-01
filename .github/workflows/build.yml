@@ -185,7 +185,7 @@ jobs:
           javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/FlorenceCore.java tests/FlorenceHarness.java
           javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/GeminiCore.java tests/GeminiHarness.java
           java -cp /tmp/classes:$cp app.buddy.assistant.GeminiHarness
-          javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/DirectCore.java app/src/main/java/app/buddy/assistant/Brief.java app/src/main/java/app/buddy/assistant/Paths.java tests/DirectHarness.java tests/PathsTests.java
+          javac -d /tmp/classes -cp $cp app/src/main/java/app/buddy/assistant/DirectCore.java app/src/main/java/app/buddy/assistant/ShortPlan.java app/src/main/java/app/buddy/assistant/Brief.java app/src/main/java/app/buddy/assistant/Paths.java tests/DirectHarness.java tests/PathsTests.java
           java -cp /tmp/classes:$cp app.buddy.assistant.PathsTests
           java -cp /tmp/classes:$cp app.buddy.assistant.DirectHarness
           java -cp /tmp/classes:$cp app.buddy.assistant.FlorenceHarness /tmp/model /tmp/pics/fruits.jpg /tmp/pics/messi5.jpg

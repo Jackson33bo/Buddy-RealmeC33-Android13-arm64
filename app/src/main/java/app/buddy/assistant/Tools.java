@@ -222,8 +222,9 @@ final class Tools {
                 until.getJSONObject("properties")));
         t.put(tool("do_steps",
                 "Do a whole task, or as much of it as you can foresee, in one call: the plan from opening the app to the "
-                        + "end, across apps. By far the fastest way to work. Each step is {\"action\": …, and its arguments "
-                        + "as in that tool}; name targets by \"text\" (visible text or description, in the phone's language), "
+                        + "end, across apps. By far the fastest way to work. Write it in \"plan\", one step a line, which is much "
+                        + "quicker to write than \"steps\"; steps is for what a line can't say (an element id, x and y, until, "
+                        + "text of several lines). In steps, each is {\"action\": …, and its arguments as in that tool}. Name targets by \"text\" (visible text or description, in the phone's language), "
                         + "since element ids only hold for the screen you have now. What may or may not come up (a permission, "
                         + "a welcome, a login, an ad) goes in the plan too: \"if\": \"words\" does the step only when they are "
                         + "on the screen, \"unless\" only when they aren't (steps in a row about the same words are decided "
@@ -231,7 +232,7 @@ final class Tools {
                         + "target by itself; \"until\" waits for something after it (as in wait_for). The same approvals apply "
                         + "to every step. It stops at the first step that fails or is blocked: correct the rest and send it "
                         + "again. Returns what each step did, then the screen as it is afterwards.",
-                props().put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", Plan.MAX)
+                props().put("plan", strProp(ShortPlan.HOW)).put("steps", new JSONObject().put("type", "array").put("minItems", 1).put("maxItems", Plan.MAX)
                         .put("items", new JSONObject().put("type", "object").put("properties", props()
                                 .put("action", enumProp("tap", "long_press", "type", "scroll", "press", "open_app", "open_url", "find",
                                         "wait_for", "wait"))
@@ -248,8 +249,7 @@ final class Tools {
                                 .put("unless", strProp("Only if these words are not on the screen"))
                                 .put("optional", boolProp("Skip it if its target isn't there"))
                                 .put("append", boolProp("type: append")).put("submit", boolProp("type: press enter/send after"))
-                                .put("until", until)).put("required", new JSONArray().put("action")))),
-                "steps"));
+                                .put("until", until)).put("required", new JSONArray().put("action"))))));
         String pcs = Computers.names(svc);
         t.put(tool("run_on_computer",
                 "Run a command on one of the user's own computers over SSH (they set these up in Vexa's Settings → "
@@ -627,6 +627,11 @@ final class Tools {
     }
 
     JSONObject call(String name, JSONObject a) throws Exception {
+        try {
+            a = DirectCore.whole(name, a); // (a plan in few words: from here on it is its steps)
+        } catch (IllegalArgumentException e) {
+            // (said by do_steps itself, as any call that fails)
+        }
         if (("tap".equals(name) || "long_press".equals(name)) && a != null && a.has("mark")) {
             ScreenMarks marks = marksByChat.get(marksKey());
             ScreenMarks.Mark m = marks == null ? null : marks.get(a.optInt("mark", -1));
@@ -1036,7 +1041,7 @@ final class Tools {
                 return text("watch_screen".equals(name) ? ScreenEye.watch(svc, a.optInt("seconds", 8), a.optString("question"))
                         : ScreenEye.locate(svc, a.getString("what")));
             case "wait_for": return text(waitFor(a));
-            case "do_steps": return text(doSteps(a.getJSONArray("steps")));
+            case "do_steps": return text(doSteps(DirectCore.whole(name, a).getJSONArray("steps")));
             case "routine": return text(routine(a));
             case "run_on_computer": return text(runOnComputer(a));
             case "collect": return text(collect(a));

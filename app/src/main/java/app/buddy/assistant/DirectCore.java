@@ -358,8 +358,8 @@ final class DirectCore {
             Call c = turn.calls.get(0);
             JSONObject args;
             try {
-                args = new JSONObject(c.args.length() == 0 ? "{}" : c.args.toString());
-            } catch (JSONException e) {
+                args = whole(c.name, new JSONObject(c.args.length() == 0 ? "{}" : c.args.toString()));
+            } catch (JSONException | IllegalArgumentException e) {
                 return false;
             }
             c.instead = fits(c.name, args, screen);
@@ -603,6 +603,13 @@ final class DirectCore {
                 return;
             }
             if (given.isEmpty()) c.args.append("{}");
+            try {
+                args = whole(c.name, args);
+            } catch (IllegalArgumentException e) {
+                c.result = "Not done: " + e.getMessage();
+                over = true;
+                return;
+            }
             if (over) {
                 c.result = "Not done: the step before it needs you to look at its result first. Decide again from there.";
                 return;
@@ -629,6 +636,42 @@ final class DirectCore {
             if (r.failed || ASKS.contains(c.name)) over = true;
             if (MOVES.contains(c.name)) moved = true;
         }
+    }
+
+    /**
+     * The arguments with a do_steps' "plan" (ShortPlan) read into its steps; any others as they are. What the model
+     * wrote stays as it wrote it in the chat: short, each time it is sent again.
+     */
+    static JSONObject whole(String name, JSONObject args) throws JSONException {
+        JSONArray given = args == null ? null : args.optJSONArray("steps");
+        if (args == null || !"do_steps".equals(name) || args.optString("plan").trim().isEmpty() || given != null && given.length() > 0) return args;
+        JSONArray steps = new JSONArray();
+        for (java.util.Map<String, Object> st : ShortPlan.read(args.getString("plan"))) {
+            JSONObject o = new JSONObject();
+            for (java.util.Map.Entry<String, Object> e : st.entrySet()) o.put(e.getKey(), e.getValue());
+            steps.put(o);
+        }
+        JSONObject out = new JSONObject(args.toString()).put("steps", steps);
+        out.remove("plan");
+        return out;
+    }
+
+    /** Steps as a plan of one line each, or null when one of them has no short form. */
+    static String inShort(JSONArray steps) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < steps.length(); i++) {
+            JSONObject o = steps.optJSONObject(i);
+            if (o == null) return null;
+            java.util.Map<String, Object> st = new java.util.LinkedHashMap<>();
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) {
+                String k = it.next();
+                st.put(k, o.opt(k));
+            }
+            String line = ShortPlan.line(st);
+            if (line == null) return null;
+            b.append(i == 0 ? "" : "\n").append(line);
+        }
+        return b.length() == 0 ? null : b.toString();
     }
 
     /** Does the call point at something by the ids or places of a screen? */
