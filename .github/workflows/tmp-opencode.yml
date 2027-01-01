@@ -1,0 +1,35 @@
+name: Temporary - OpenCode's answer
+on:
+  push:
+    branches: [vexa-linux]
+    paths: [.github/workflows/tmp-opencode.yml]
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [plain, offline, vexa]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ask
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          cd desktop; export PYTHONPATH=$PWD; sudo apt-get install -y -q python3-gi python3-requests >/dev/null
+          O=$(/usr/bin/python3 -c "from buddy_desktop.agent import install; print(install.opencode())"); "$O" --version
+          mkdir -p /tmp/w; cd /tmp/w; export PWD=/tmp/w
+          "$O" models 2>&1 | head -20 || true
+          [[ $MODE == plain ]] || export npm_config_offline=true
+          if [[ $MODE == vexa ]]; then
+            export OPENCODE_CONFIG_CONTENT=$(/usr/bin/python3 -c "
+          import json; from pathlib import Path; from buddy_desktop.agent import runner
+          print(json.dumps(runner.opencode_config(Path('/tmp/w'), runner.PROMPT, {}, {}, '')))")
+          fi
+          date +%T; timeout -s KILL 150 "$O" run --format json --print-logs --log-level DEBUG -- "Di hola" </dev/null >/tmp/out 2>/tmp/err; echo "exit $?"; date +%T
+          echo "=== OUT"; cut -c1-800 /tmp/out | tail -20
+          echo "=== ERR"; grep -iE "error|warn|retry|limit|stream|fail|status" /tmp/err | cut -c1-900 | tail -40
+          echo "=== LAST"; tail -15 /tmp/err | cut -c1-500
