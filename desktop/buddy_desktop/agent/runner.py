@@ -11,6 +11,7 @@ import sys
 import threading
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -256,7 +257,7 @@ def run_order(order: str, job: Job | None = None, memory: Memory | None = None) 
         team_file, lock, log_file = root / "team.json", root / "lock", root / "log"
         common = {"BUDDY_LOCK": str(lock), "BUDDY_SOCKET": job.socket, "BUDDY_PID": str(os.getpid()) if job.socket else ""}
         environment = {**common, "BUDDY_LOG": str(log_file), "BUDDY_TEAM_FILE": str(team_file)}
-        prompt = PROMPT + SPLIT + "\n" + memory.context(order)
+        prompt = PROMPT + SPLIT + f"\nNow it is {datetime.now():%A %Y-%m-%d %H:%M}.\n" + memory.context(order)
         turn, idle, doubted = order + (insist.RULES if job.insistent else ""), 0, False
         while True:
             before = len(read_log(log_file))

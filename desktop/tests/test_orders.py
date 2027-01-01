@@ -113,5 +113,62 @@ class Finding(unittest.TestCase):
         self.assertEqual(1, len(asked))
 
 
+class Later(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from buddy_desktop.core import tasks
+        self.tasks, folder = tasks, tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        patch = mock.patch.object(tasks, "FILE", Path(folder.name) / "tasks.json")
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.now = self.at(2027, 1, 1, 9)  # a Friday
+
+    @staticmethod
+    def at(*when):
+        from datetime import datetime
+        return datetime(*when).timestamp()
+
+    def test_once(self):
+        t = self.tasks.add("abre el correo", "08:00", now=self.now)
+        self.assertEqual(self.at(2027, 1, 2, 8), t["at"])
+        self.assertEqual(([], []), self.tasks.due(self.now))
+        self.assertEqual("abre el correo", self.tasks.due(t["at"] + 5)[0][0]["order"])
+        self.assertEqual([], self.tasks.every())
+        for when, repeat in (("2026-12-31 08:00", "once"), ("mañana", "once"), ("08:00", "always")):
+            with self.assertRaises(ValueError):
+                self.tasks.add("x", when, repeat, now=self.now)
+
+    def test_again(self):
+        self.tasks.add("lee las noticias", "08:00", "weekdays", now=self.now)
+        t = self.tasks.every()[0]
+        self.assertEqual(self.at(2027, 1, 4, 8), t["at"])  # Monday
+        self.assertEqual(1, len(self.tasks.due(t["at"] + 60)[0]))
+        self.assertEqual(self.at(2027, 1, 5, 8), self.tasks.every()[0]["at"])
+        do, missed = self.tasks.due(self.at(2027, 1, 8, 20))  # it was off for days
+        self.assertEqual((0, 1), (len(do), len(missed)))
+        self.assertEqual(self.at(2027, 1, 11, 8), self.tasks.every()[0]["at"])
+        self.assertTrue(self.tasks.remove(t["id"]))
+        self.assertFalse(self.tasks.remove(t["id"]))
+
+    def test_the_user_allows_it(self):
+        t = mcp.Tools(confirm=lambda q: False, env={})
+        self.assertIn("DENIED", t.call("schedule_task", {"order": "x", "when": "08:00", "repeat": "day"}))
+        self.assertEqual([], self.tasks.every())
+
+
+class Hearing(unittest.TestCase):
+    def test_without_its_name(self):
+        from buddy_desktop.voice.offline import clean
+        for said, want in {"Vexa, abre el reloj.": "Abre el reloj.", "Oye, bexa abre el reloj": "Abre el reloj", "¿Vexa?": "",
+                           "Bexa, ¿qué hora es?": "Qué hora es?", "Becas para estudiar": "Becas para estudiar",
+                           "abre el reloj": "Abre el reloj"}.items():
+            self.assertEqual(want, clean(said), said)
+        self.assertEqual("Abre el reloj.", clean("Vex abre el reloj.", True))
+        self.assertEqual("Abre el reloj.", clean("Abre el reloj.", True))
+        self.assertEqual("Dice mi madre que sí", clean("dice mi madre que sí"))
+
+
 if __name__ == "__main__":
     unittest.main()

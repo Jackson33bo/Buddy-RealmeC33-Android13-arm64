@@ -23,7 +23,7 @@ Priority: optional
 Architecture: all
 Maintainer: Vexa contributors <noreply@example.com>
 Installed-Size: $(du -sk "$PKG/usr" | cut -f1)
-Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-atspi-2.0, at-spi2-core, python3-requests, xdotool, wmctrl, x11-utils, imagemagick
+Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-atspi-2.0, at-spi2-core, python3-requests, python3-numpy, xdotool, wmctrl, x11-utils, imagemagick
 Recommends: tesseract-ocr, tesseract-ocr-spa, alsa-utils, speech-dispatcher, playerctl, pulseaudio-utils, zenity
 Conflicts: buddy-desktop
 Replaces: buddy-desktop

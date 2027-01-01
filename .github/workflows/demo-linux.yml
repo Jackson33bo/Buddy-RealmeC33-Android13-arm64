@@ -25,7 +25,7 @@ jobs:
         run: |
           bash desktop/scripts/build-deb.sh
           sudo apt-get update -q >/dev/null
-          sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr tesseract-ocr-spa xvfb openbox picom ffmpeg dbus-x11 \
+          sudo apt-get install -y -q ./desktop/build/deb/*.deb tesseract-ocr tesseract-ocr-spa xvfb openbox picom ffmpeg feh dbus-x11 \
             gnome-text-editor gnome-calculator language-pack-es language-pack-gnome-es adwaita-icon-theme-full fonts-inter >/dev/null
       - name: The order
         env:
@@ -41,7 +41,7 @@ jobs:
       - name: The video in the log
         if: always()
         run: |
-          tail -20 demo/app.txt demo/desktop.txt | cut -c1-300 || true
+          tail -n 20 demo/app.txt demo/desktop.txt | cut -c1-300 || true
           ffmpeg -v error -y -i demo/vexa.mp4 -vf "fps=12,scale=960:-2" -c:v libx264 -crf 28 -preset slow -an -movflags +faststart /tmp/v.mp4 \
             && { echo "FILE vexa-linux.mp4"; base64 -w 1000 /tmp/v.mp4; echo ENDFILE; }
       - name: What Vexa answered

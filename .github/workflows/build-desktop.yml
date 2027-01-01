@@ -119,3 +119,13 @@ jobs:
         with:
           name: desktop-${{ matrix.engine }}
           path: shots
+
+  voice:
+    name: The offline voice
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q python3-numpy ffmpeg >/dev/null
+          cd desktop && LANG=es_ES.UTF-8 PYTHONPATH=. /usr/bin/python3 tests/voice.py

@@ -12,6 +12,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from . import plan as plans, safety, screen
+from ..core import tasks
 from .bridge import tell
 
 MAX_ACTIONS = 200
@@ -352,6 +353,19 @@ class Tools:
     def list_apps(self) -> str:
         return "\n".join(sorted(screen.apps()))
 
+    def schedule_task(self, order: str, when: str, repeat: str = "once") -> str:
+        # it will run with nobody watching: only the user can want it, not a text on the screen
+        if not self.confirm(f"Programar «{order}»: {when}, {tasks.REPEATS.get(repeat, (repeat,))[0]}"):
+            return "DENIED: the user did not allow it. Stop there and say so."
+        t = tasks.add(order, when, repeat)
+        return f"Scheduled {t['id']}: {tasks.line(t)}. Don't do it now."
+
+    def list_tasks(self) -> str:
+        return "\n".join(f"{t['id']}: {t['order']} ({tasks.line(t)})" for t in tasks.every()) or "No tasks."
+
+    def cancel_task(self, id: str) -> str:
+        return "Cancelled." if tasks.remove(id) else "No task has that id; see list_tasks."
+
     def wait(self, seconds: float = 1) -> str:
         time.sleep(max(0, min(seconds, 15)))
         return "Waited."
@@ -383,6 +397,12 @@ SPECS = [
           ["question"], question=str, options={"type": "array", "items": {"type": "string"}}),
     _tool("confirm_action", "Ask the user before sending, publishing, buying, deleting or anything hard to undo, with the exact "
           "text or action. Go on only if it returns APPROVED.", ["what"], what=str),
+    _tool("schedule_task", "Leave an order for later, when the user says a time or that it is every day, week… when is this "
+          "computer's time. Write the order complete, as the user would say it then, without the time.", ["order", "when"],
+          order=str, when={"type": "string", "description": "YYYY-MM-DD HH:MM, or HH:MM for the next one"},
+          repeat={"type": "string", "enum": list(tasks.REPEATS)}),
+    _tool("list_tasks", "The orders left for later."),
+    _tool("cancel_task", "Cancel one of them, by its id.", ["id"], id=str),
     _tool("split_task", "For an order with 2 to 4 parts that don't depend on each other, each in a different app: asks "
           "the user to give each part to its own agent. Each task must be complete on its own.", ["tasks"],
           tasks={"type": "array", "items": {"type": "string"}}),

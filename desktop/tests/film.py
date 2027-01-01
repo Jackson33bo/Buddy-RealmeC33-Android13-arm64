@@ -11,13 +11,14 @@ from buddy_desktop.core.config import HISTORY_DB
 
 
 def said():
+    if not HISTORY_DB.exists():
+        return []
     with sqlite3.connect(HISTORY_DB) as c:
         return [{"k": {"user": "USER", "assistant": "BUDDY"}.get(r, "ERROR"), "t": t}
                 for r, t in c.execute("SELECT role, content FROM messages ORDER BY created_at")]
 
 
 time.sleep(1)
-subprocess.run(["wmctrl", "-a", "Vexa"])
 subprocess.run(["xdotool", "type", "--delay", "45", "--", os.environ["ORDER"]])
 time.sleep(1)
 subprocess.run(["xdotool", "key", "Return"])

@@ -24,6 +24,8 @@ from .bubble import Bubble, Card, Core, place, screen_size
 from .core.config import APP_ID, Config
 from .core.history import HistoryStore
 from .core.words import doing, tr
+from .core import tasks
+from .voice.offline import Ear, install as install_voice
 from .voice.stt import record_and_transcribe
 from .voice.tts import speak
 
@@ -43,6 +45,17 @@ def _button(icon: str, tip: str, act) -> Gtk.Button:
     return b
 
 
+AUTOSTART = Path(GLib.get_user_config_dir()) / "autostart" / "vexa.desktop"
+
+
+def _autostart(on: bool) -> None:
+    if on:
+        AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
+        AUTOSTART.write_text("[Desktop Entry]\nType=Application\nName=Vexa\nExec=vexa --hidden\nIcon=vexa\n", encoding="utf-8")
+    else:
+        AUTOSTART.unlink(missing_ok=True)
+
+
 class VexaWindow(Adw.ApplicationWindow):
     def __init__(self, app: "VexaApp"):
         super().__init__(application=app, title="Vexa")
@@ -50,17 +63,21 @@ class VexaWindow(Adw.ApplicationWindow):
         self.chat: str | None = None
         self.job: Job | None = None
         self.late: list[str] = []  # said while it works, not heard yet
-        self.set_default_size(440, 680)
+        self.due: list[dict] = []  # tasks whose time has come
+        self.ear, self.hearing, self.waking = Ear(), False, False
+        self.set_default_size(440, min(680, screen_size()[1] - 110))
         self.add_css_class("vexa")
         self._build()
         last = self.history.list_conversations(limit=1)
         self.open_chat(last[0]["id"]) if last else self.new_chat()
         self.connect("close-request", lambda *_: self.set_visible(False) or True)  # the bubble stays
         self.connect("map", lambda *_: GLib.timeout_add(80, self._beside))
+        GLib.timeout_add_seconds(10, self._tasks)
+        self.wake()
 
     def _beside(self) -> bool:
         """Next to the bubble, not under it."""
-        place(self, max(0, screen_size()[0] - self.get_width() - 112), 64)
+        place(self, max(0, screen_size()[0] - self.get_width() - 152), 64)
         return False
 
     # ---------- what it looks like ----------
@@ -217,6 +234,19 @@ class VexaWindow(Adw.ApplicationWindow):
         self._write("user", text, self.chat)
         self._start(text)
 
+    def _tasks(self) -> bool:
+        """Does what was left for now, in a chat of its own."""
+        do, missed = tasks.due()
+        self.due += do
+        if missed:
+            self.app.bubble.say(tr("Vexa estaba cerrada y no hizo: ", "Vexa was closed and did not do: ")
+                                + "; ".join(t["order"] for t in missed), False, self.is_visible())
+        if self.due and not self.job and not self.hearing:
+            task = self.due.pop(0)
+            self.new_chat()
+            self.order(task["order"])
+        return True
+
     def _start(self, text: str) -> None:
         chat, engine = self.chat, self.engines[self.engine.get_selected()]
         self.title.set_subtitle(next((c["title"] for c in self.history.list_conversations() if c["id"] == chat), ""))
@@ -233,6 +263,7 @@ class VexaWindow(Adw.ApplicationWindow):
         self.job = job = Job(engine=engine, model=model, api=api, insistent=self.insist.get_active(), session=session,
                              socket=str(self.app.bridge.path),
                              heard=lambda said: GLib.idle_add(self._doing, said.splitlines()[0][:90] if said else ""))
+        self.ear.quiet.set()  # (no listening while it works)
         self.send.set_icon_name("media-playback-stop-symbolic")
         self.send.set_tooltip_text(tr("Parar", "Stop"))
         self._doing(tr("Pensando…", "Thinking…"))
@@ -277,35 +308,80 @@ class VexaWindow(Adw.ApplicationWindow):
 
     # ---------- voice ----------
     def listen(self) -> None:
-        if self.job or not self.mic.get_sensitive():
+        if self.job or self.hearing:
             return
+        self.hearing = True
         self.mic.set_sensitive(False)
-        self.status.set_label(tr("Te escucho…", "Listening…"))
+        self._hearing(tr("Te escucho…", "Listening…"))
+        voice = self.config.data.get("voice", {})
+        # the user's own service or program when there is one; otherwise, here, without internet
+        own = voice.get("stt_transcribe_command") or voice.get("stt_mode") == "openai_compatible" and voice.get("stt_endpoint")
 
         def work() -> None:
             try:
-                text, error = record_and_transcribe(self.config.data.get("voice", {})), ""
+                text = record_and_transcribe(voice) if own else self.ear.once(lambda t: GLib.idle_add(self._hearing, t))
+                error = ""
             except Exception as e:
                 text, error = "", str(e)
             GLib.idle_add(heard, text, error)
 
         def heard(text: str, error: str) -> bool:
+            self.hearing = False
             self.mic.set_sensitive(True)
             self.status.set_label("")
             if error:
-                self._show("system", tr("No te he podido escuchar. Pon en Ajustes cómo pasar la voz a texto.\n",
-                                        "I couldn't hear you. Set up speech to text in Settings.\n") + error[:200])
+                self._show("system", tr("No te he podido escuchar. ", "I couldn't hear you. ") + error[:200])
+                self.app.bubble.say(tr("No te he podido escuchar", "I couldn't hear you"), False, self.is_visible())
             elif text:
                 self.order(text)
+            else:
+                self.app.bubble.say(tr("No he oído nada", "I heard nothing"), False, self.is_visible())
             return False
 
         threading.Thread(target=work, daemon=True).start()
 
+    def _hearing(self, text: str) -> bool:
+        self.status.set_label(text)
+        self.app.bubble.say(text, False, self.is_visible())
+        return False
+
+    def wake(self) -> None:
+        """Waits for someone to say "Vexa", while the setting is on."""
+        if self.waking or not self.config.get("voice", "wake", default=False):
+            return
+        self.waking = True
+
+        def work() -> None:
+            try:
+                install_voice(lambda t: GLib.idle_add(self._hearing, t))
+                while self.config.get("voice", "wake", default=False):
+                    if self.job or self.hearing or self.speaking:
+                        time.sleep(0.3)
+                        continue
+                    self.ear.quiet.clear()
+                    said = self.ear.wait_for_name(lambda: GLib.idle_add(self._hearing, tr("Te escucho…", "Listening…")))
+                    if said:
+                        GLib.idle_add(lambda s=said: self.order(s) and False)
+                        time.sleep(1)
+                    elif said == "":  # only its name: it asks
+                        GLib.idle_add(self.listen)
+                        time.sleep(1)
+            except Exception as e:
+                GLib.idle_add(self._show, "system", tr("No puedo esperar a que me llames: ", "I can't wait for you to call me: ") + str(e)[:200])
+            self.waking = False
+
+        threading.Thread(target=work, daemon=True).start()
+
+    speaking = False
+
     def _speak(self, text: str) -> None:
+        self.speaking = True  # (so as not to hear itself)
+        self.ear.quiet.set()
         try:
             speak(text, self.config.data.get("voice", {}))
         except Exception as e:
             GLib.idle_add(self.status.set_label, str(e)[:80])
+        self.speaking = False
 
     # ---------- earlier chats ----------
     def show_chats(self) -> None:
@@ -356,9 +432,9 @@ class VexaWindow(Adw.ApplicationWindow):
             row.connect("apply", lambda r: (keep(r.get_text().strip()), config.save()))
             g.add(row)
 
-        def switch(g, title: str, *path: str) -> None:
+        def switch(g, title: str, *path: str, then=lambda: None) -> None:
             row = Adw.SwitchRow(title=title, active=bool(config.get(*path, default=False)))
-            row.connect("notify::active", lambda r, _: (config.set(r.get_active(), *path), config.save()))
+            row.connect("notify::active", lambda r, _: (config.set(r.get_active(), *path), config.save(), then()))
             g.add(row)
 
         g = group(tr("Quién hace las órdenes", "Who carries out the orders"),
@@ -383,8 +459,9 @@ class VexaWindow(Adw.ApplicationWindow):
         line(g, tr("Modelo", "Model"), str(p.get("model", "")), provider("model"))
         line(g, tr("Clave", "Key"), str(p.get("api_key", "")), provider("api_key"), secret=True)
 
-        g = group(tr("Voz", "Voice"), tr("Para hablarle hace falta un servicio o un programa que pase la voz a texto.",
-                                         "To speak to it you need a service or a program that turns speech into text."))
+        g = group(tr("Voz", "Voice"), tr("Te entiende sin internet. La primera vez descarga unos 130 MB. Si prefieres otro servicio, ponlo aquí.",
+                                         "It understands you without internet. The first time it downloads about 130 MB. For another service, put it here."))
+        switch(g, tr("Di «Vexa» para llamarla", "Say \"Vexa\" to call it"), "voice", "wake", then=self.wake)
         switch(g, tr("Leer las respuestas en voz alta", "Read answers aloud"), "voice", "auto_speak_replies")
 
         def service(value: str) -> None:
@@ -401,6 +478,21 @@ class VexaWindow(Adw.ApplicationWindow):
              str(config.get("voice", "stt_transcribe_command", default="")), program)
         line(g, tr("Programa que lee en voz alta: {text}", "Program that reads aloud: {text}"),
              str(config.get("voice", "tts_command", default="")), lambda v: config.set(v, "voice", "tts_command"))
+
+        left = tasks.every()
+        g = group(tr("Tareas programadas", "Scheduled tasks"), "" if left else tr(
+            "Pídelas hablando: «cada día a las 8 abre el correo». Vexa tiene que estar abierta.",
+            "Ask for them: \"every day at 8 open my mail\". Vexa has to be open."))
+        for t in left:
+            row = Adw.ActionRow(title=GLib.markup_escape_text(t["order"]), subtitle=GLib.markup_escape_text(tasks.line(t)))
+            bin_ = _button("user-trash-symbolic", tr("Borrar", "Delete"), lambda t=t, r=row, g=g: (tasks.remove(t["id"]), g.remove(r)))
+            bin_.add_css_class("flat")
+            bin_.set_valign(Gtk.Align.CENTER)
+            row.add_suffix(bin_)
+            g.add(row)
+        start = Adw.SwitchRow(title=tr("Abrir Vexa al encender el ordenador", "Open Vexa when the computer starts"), active=AUTOSTART.exists())
+        start.connect("notify::active", lambda r, _: _autostart(r.get_active()))
+        g.add(start)
 
         g = group(tr("Memoria", "Memory"), GLib.markup_escape_text(Memory().show()))
         forget = Adw.ActionRow(title=tr("Borrar lo que recuerda", "Forget everything"), activatable=True)
@@ -421,9 +513,13 @@ class VexaApp(Adw.Application):
         self.cards: set[Card] = set()
 
     def do_command_line(self, line: Gio.ApplicationCommandLine) -> int:
-        """buddy-desktop [an order]: the order goes to the open window."""
+        """vexa [an order]: the order goes to the open window. --hidden: only the bubble."""
+        words = line.get_arguments()[1:]
+        hidden = words[:1] == ["--hidden"]
         self.activate()
-        said = " ".join(line.get_arguments()[1:]).strip()
+        if hidden:
+            self.window.set_visible(False)
+        said = " ".join(words[hidden:]).strip()
         if said and self.window:
             self.window.order(said)
         return 0
