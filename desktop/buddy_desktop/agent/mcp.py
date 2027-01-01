@@ -455,8 +455,9 @@ def handle(tools: Tools, msg: dict) -> dict | None:
                 if new:
                     text += f"\n\n{UPDATE}\n" + "\n".join(new)
                 result = {"content": [{"type": "text", "text": text}]}
-        except (screen.ScreenError, TypeError, ValueError) as e:
-            result = {"content": [{"type": "text", "text": f"Error: {e}"}], "isError": True}
+        except Exception as e:  # (whatever it is: if this ended, the agent would be left without tools)
+            said = str(e) if isinstance(e, (screen.ScreenError, TypeError, ValueError)) else f"{type(e).__name__}: {e}"
+            result = {"content": [{"type": "text", "text": f"Error: {said}"}], "isError": True}
     elif method == "ping":
         result = {}
     else:

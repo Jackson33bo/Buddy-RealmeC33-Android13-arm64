@@ -164,8 +164,8 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
             job.warm.start(exe, env, workdir)
             variant = cmd[cmd.index("--variant") + 1] if "--variant" in cmd[:-1] else ""
             return _warm_turn(job, order, cmd[cmd.index("-m") + 1], variant, session)
-        except Gone:
-            pass  # as if it had never been there
+        except (Gone, OSError):
+            job.warm.stop()  # as if it had never been there
     with open(workdir / "errors", "w+", encoding="utf-8") as errors:
         p = subprocess.Popen(cmd, cwd=workdir, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=errors,
                              text=True, encoding="utf-8", errors="replace", start_new_session=True)
@@ -214,9 +214,11 @@ def _turn(job: Job, order: str, workdir: Path, prompt: str, environment: dict, s
 
 def _warm_turn(job: Job, order: str, model: str, variant: str, session: str) -> tuple[bool, str, str]:
     said = error = late = ""
+    began = False
     for event in job.warm.turn(order, model, variant, session, job.stopped, job.timeout):
         got = _hear(job.engine, event)
         session = got[0] or session
+        began = began or event["type"] != "error"
         if got[1].strip():
             said = got[1].strip()
             job.heard(insist.strip(said))
@@ -224,6 +226,8 @@ def _warm_turn(job: Job, order: str, model: str, variant: str, session: str) -> 
         error = got[2] or error
     if job.stopped.is_set():
         raise Stopped
+    if error and not began and not late and not any(w in error.lower() for w in ("limit", "model not found")):
+        raise Gone(error)  # nothing was done yet: once more, started anew
     if late == "time":
         return False, "Vexa ha tardado demasiado y se ha parado.", session
     if late and error in ("", "error"):

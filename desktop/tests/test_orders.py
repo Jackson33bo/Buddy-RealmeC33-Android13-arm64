@@ -174,6 +174,17 @@ class Hearing(unittest.TestCase):
 
 
 
+class ToolsGoOn(unittest.TestCase):
+    def test_any_error_is_told(self):
+        """One that ended the process would leave the agent without tools."""
+        from unittest import mock
+        from buddy_desktop.agent import mcp
+        tools = mcp.Tools({})
+        with mock.patch.object(tools, "call", side_effect=KeyError("x")):
+            got = mcp.handle(tools, {"id": 1, "method": "tools/call", "params": {"name": "read_screen", "arguments": {}}})
+        self.assertTrue(got["result"]["isError"])
+
+
 class NewVersions(unittest.TestCase):
     def test_newest(self):
         from buddy_desktop.core import update

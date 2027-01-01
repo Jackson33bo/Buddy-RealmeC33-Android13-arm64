@@ -53,7 +53,7 @@ class Warm:
         key = json.dumps([exe, env.get("OPENCODE_CONFIG_CONTENT"), str(where)])
         with self._one:
             self.used = time.monotonic()
-            if self.alive() and key == self.key:
+            if self.alive() and key == self.key and self._linked():
                 return
             self._end()
             if not room():
@@ -79,12 +79,21 @@ class Warm:
             if not self.url:
                 self._end()
                 raise Gone("start")
+            if not self._linked():  # (this also starts Vexa's tools now, not with the first order)
+                self._end()
+                raise Gone("tools")
             self.key = key
-            for slow in ("/mcp", "/config/providers"):  # Vexa's tools and the models: now, not with the first order
-                try:
-                    self.ask(slow)
-                except (OSError, ValueError):
-                    pass
+            try:
+                self.ask("/config/providers")  # (the same for the models)
+            except (OSError, ValueError):
+                pass
+
+    def _linked(self) -> bool:
+        """Whether it has Vexa's tools. Once it loses them it never looks for them again."""
+        try:
+            return self.ask("/mcp")["buddy"]["status"] == "connected"
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
 
     def _end(self) -> None:
         p, self._p, self.url, self.key = self._p, None, "", ""
