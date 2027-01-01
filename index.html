@@ -116,6 +116,12 @@ section{padding:104px 0}
 .saved b{font:400 7.4rem/.9 Bagel,Geist,sans-serif}
 .read.now .saved{opacity:1;transform:none;transition:opacity .2s .45s,transform .7s .45s cubic-bezier(.3,1.7,.5,1)}
 
+/* the film about Vexa: as wide as the page */
+.cine h2{margin-bottom:36px}
+.cine .glass{padding:10px;border-radius:38px}
+.cine video{display:block;width:100%;aspect-ratio:16/9;border-radius:28px;background:#05060a}
+@media(max-width:600px){.cine h2{margin-bottom:24px}.cine .glass{padding:6px;border-radius:24px}.cine video{border-radius:18px}}
+
 .chess{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:48px 80px;align-items:center}
 .chess video{aspect-ratio:654/1452}
 .hop{--q:min(70px,10.5vw);position:relative;width:calc(var(--q)*8);height:calc(var(--q)*3);margin-top:48px;border-radius:18px;background:conic-gradient(#24102f 25%,rgba(255,255,255,.75) 0 50%,#24102f 0 75%,rgba(255,255,255,.75) 0) 0 0/calc(var(--q)*2) calc(var(--q)*2)}
@@ -272,6 +278,7 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
 <header class="bar glass">
   <a class="name" href="#inicio"><img src="web/core.svg" alt="">Vexa</a>
   <nav aria-label="Principal">
+    <a href="#video">Vídeo</a>
     <a href="#pide">Pruébalo</a>
     <a href="#control">Tú decides</a>
     <a href="#novedades">Novedades</a>
@@ -309,6 +316,11 @@ footer{padding:36px 0 130px;color:var(--soft);font-size:.97rem;display:grid;gap:
   </ol>
   <p class="note">Grabado en un Android simulado con la 2.13.17 y el modelo gratis de OpenCode, a velocidad real. Solo se ha cortado la espera del final.</p>
 </div>
+
+<section id="video" data-field="#2b0f3a"><div class="wide cine">
+  <h2>Vexa en minuto y medio</h2>
+  <div class="glass"><video src="docs/video/vexa-promo.mp4" poster="web/promo.jpg" controls playsinline preload="none" aria-label="Vídeo de presentación de Vexa, con voz y subtítulos en español"></video></div>
+</div></section>
 
 <div class="strip" aria-hidden="true">
   <p><span>Pon una alarma</span><img src="web/core.svg" alt=""><span>Sube el volumen</span><img src="web/core.svg" alt=""><span>Responde a Sam</span><img src="web/core.svg" alt=""><span>Abre YouTube</span><img src="web/core.svg" alt=""><span>Enciende la linterna</span></p>
